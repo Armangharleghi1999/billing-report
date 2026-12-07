@@ -56,7 +56,7 @@ class ItemOut(BaseModel):
     is_credit: bool
     status: str  # booked | pending | tap
     category: str | None
-    pot_id: int | None
+    pot_id: int | None = None
     pot_source: str | None
     card_name: str | None = None
 
@@ -79,14 +79,14 @@ class TapOut(BaseModel):
     amount: Decimal
     currency: str
     category: str | None
-    pot_id: int | None
+    pot_id: int | None = None
     pot_name: str | None
     pot_remaining: Decimal | None
     message: str  # ready to show in a notification
 
 
 class SetPotIn(BaseModel):
-    pot_id: int | None
+    pot_id: int | None = None
     # For incoming money: also create an income rule for this payer.
     save_rule: bool = False
     # When saving a rule, require this exact amount too (standing orders).

@@ -32,3 +32,10 @@ Thumbs.db
 # LLM
 .claude/
 .github/
+# Xcode (project is generated from ios/project.yml)
+ios/*.xcodeproj/
+ios/BudgetPots/Info.plist
+ios/BudgetPotsWidget/Info.plist
+ios/**/*.entitlements
+xcuserdata/
+DerivedData/
