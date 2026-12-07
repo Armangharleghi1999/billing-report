@@ -7,6 +7,11 @@ dist/
 
 # Database
 data/*.db
+/data/
+backend/data/*.db-*
+
+# Personal live-pots seed (payee names, budgets)
+backend/seed.json
 
 # Environment
 .env

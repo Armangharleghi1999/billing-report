@@ -2,6 +2,10 @@
 
 A full-stack app that ingests PDF bank statements (AMEX and Chase), persists data to SQLite, and presents month-to-month financial analytics via an interactive dashboard.
 
+## Live pots (iPhone)
+
+The backend can also sync your bank through Lunch Flow and take Apple Pay taps from an iPhone Shortcut, to show what is left in each monthly pot. See [docs/live-pots-setup.md](docs/live-pots-setup.md).
+
 ## Prerequisites
 
 - Python 3.11+

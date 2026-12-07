@@ -13,6 +13,8 @@ dependencies = [
     "pandas",
     "pydantic-settings",
     "python-multipart",
+    "httpx",
+    "tzdata",
 ]
 
 [project.optional-dependencies]

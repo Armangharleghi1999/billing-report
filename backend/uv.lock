@@ -1277,11 +1277,13 @@ dependencies = [
     { name = "aiosqlite" },
     { name = "alembic" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "pandas" },
     { name = "pdfplumber" },
     { name = "pydantic-settings" },
     { name = "python-multipart" },
     { name = "sqlalchemy", extra = ["asyncio"] },
+    { name = "tzdata" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -1301,6 +1303,7 @@ requires-dist = [
     { name = "alembic" },
     { name = "black", marker = "extra == 'dev'" },
     { name = "fastapi", specifier = ">=0.111" },
+    { name = "httpx" },
     { name = "httpx", marker = "extra == 'dev'" },
     { name = "pandas" },
     { name = "pdfplumber" },
@@ -1311,6 +1314,7 @@ requires-dist = [
     { name = "python-multipart" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0" },
+    { name = "tzdata" },
     { name = "uvicorn", extras = ["standard"] },
 ]
 provides-extras = ["dev"]

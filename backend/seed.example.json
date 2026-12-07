@@ -1,0 +1,21 @@
+{
+  "_note": "Copy to backend/seed.json (git-ignored), edit, then: python -m app.cli setup seed.json",
+  "pots": [
+    {"name": "Rent & bills", "budget": 1500, "categories": ["Housing", "Utilities", "Telecoms", "Subscriptions"]},
+    {"name": "Groceries", "budget": 400, "categories": ["Groceries"]},
+    {"name": "Eating out", "budget": 300, "categories": ["Dining Out", "Pubs & Bars", "Takeaway", "Coffee & Snacks"]},
+    {"name": "Transport", "budget": 150, "categories": ["Transport"]},
+    {"name": "Everything else", "budget": 200, "categories": [], "default": true}
+  ],
+  "income_rules": [
+    {"pattern": "FLATMATE NAME", "amount": 750.00, "pot": "Rent & bills"},
+    {"pattern": "DINNER|FOOD", "pot": "Eating out"}
+  ],
+  "categorisation_rules": [
+    {"pattern": "AMERICAN EXP|BARCLAYCARD", "category": "Transfers", "priority": 5000},
+    {"pattern": "SAVER|ROUND ?UP", "category": "Savings", "priority": 5000}
+  ],
+  "wallet_cards": [
+    {"account_contains": "chase", "card_names": "chase"}
+  ]
+}

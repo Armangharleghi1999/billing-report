@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -19,11 +20,14 @@ from app.routers import (
     categories,
     ingest,
     merchant_notes,
+    phone,
     rules,
     transactions,
 )
 from app.services.categoriser import load_rules
 from app.services.rule_migration import migrate_rules_from_json
+from app.services.scheduler import run_scheduler
+from app.services.schema_upgrade import upgrade_schema
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +41,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Create tables if they don't exist (dev convenience; use Alembic in prod)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # Add live-sync columns to a transactions table created before them
+        await conn.run_sync(upgrade_schema)
 
     # Auto-migrate rules from JSON if DB table is empty
     async with async_session() as session:
@@ -65,7 +71,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await session.commit()
             logger.info("Seeded category_names table")
 
+    # Pull from Lunch Flow on a timer (no-op until LUNCHFLOW_API_KEY is set)
+    stop = asyncio.Event()
+    sync_task = (
+        asyncio.create_task(run_scheduler(stop)) if settings.SYNC_ENABLED else None
+    )
+
     yield
+
+    stop.set()
+    if sync_task is not None:
+        try:
+            await asyncio.wait_for(sync_task, timeout=10)
+        except asyncio.TimeoutError:
+            sync_task.cancel()
 
 
 app = FastAPI(
@@ -90,6 +109,7 @@ app.include_router(rules.router)
 app.include_router(analytics.router)
 app.include_router(merchant_notes.router)
 app.include_router(auth.router)
+app.include_router(phone.router)
 
 
 @app.get("/api/health")

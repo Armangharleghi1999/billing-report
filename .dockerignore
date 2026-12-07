@@ -1,0 +1,10 @@
+**/__pycache__
+**/*.pyc
+**/.venv
+**/node_modules
+frontend
+data
+backend/data
+backend/.env
+backend/seed.json
+.git
