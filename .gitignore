@@ -7,6 +7,15 @@ dist/
 
 # Database
 data/*.db
+/data/
+backend/data/
+
+# Personal live-pots seed (payee names, budgets) and legacy rules (names)
+backend/seed.json
+backend/categorisation_rules.json
+
+# Your own terms for the pre-commit personal data check
+.personal-terms
 
 # Environment
 .env
@@ -27,3 +36,14 @@ Thumbs.db
 # LLM
 .claude/
 .github/
+# Xcode (project is generated from ios/project.yml)
+ios/*.xcodeproj/
+ios/BudgetPots/Info.plist
+ios/BudgetPotsWidget/Info.plist
+ios/**/*.entitlements
+xcuserdata/
+DerivedData/
+
+# Bank statements and payslips (personal)
+/Statements/
+*.tsbuildinfo

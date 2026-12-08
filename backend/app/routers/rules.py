@@ -22,7 +22,12 @@ from app.schemas.rules import (
     TestPatternRequest,
     TestPatternResponse,
 )
-from app.services.categoriser import categorise, reload_rules, update_match_stats
+from app.services.categoriser import (
+    categorise,
+    reload_rules,
+    text_for,
+    update_match_stats,
+)
 
 router = APIRouter(prefix="/api/rules", tags=["rules"])
 
@@ -232,7 +237,7 @@ async def rescan_rules(session: AsyncSession = Depends(get_session)) -> dict:
     updated = 0
     matched_rule_ids: list[int] = []
     for txn in transactions:
-        new_cat, rule_id = categorise(txn.description)
+        new_cat, rule_id = categorise(text_for(txn))
         if rule_id is not None:
             matched_rule_ids.append(rule_id)
         if txn.category_source == "rule" and new_cat != txn.category:

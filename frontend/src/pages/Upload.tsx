@@ -202,6 +202,8 @@ export default function Upload() {
                 ) : (
                   <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
                     {fr.result?.new_count} new · {fr.result?.duplicate_count} duplicates
+                    {!!fr.result?.skipped_live_sync &&
+                      ` · ${fr.result.skipped_live_sync} already from live bank sync`}
                   </span>
                 )}
               </div>

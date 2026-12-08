@@ -32,7 +32,7 @@ interface Props {
 
 export default function MonthlySpendByCategory({ data }: Props) {
   const { chartData, categories } = useMemo(() => {
-    const months = new Map<string, Record<string, number>>();
+    const months = new Map<string, Record<string, number | string>>();
     const catSet = new Set<string>();
 
     for (const item of data) {
