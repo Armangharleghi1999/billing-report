@@ -8,7 +8,7 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    DEVELOPMENT_TEAM: ""                       # CHANGE ME: your Apple Team ID (Xcode > Settings > Accounts)
+    DEVELOPMENT_TEAM: ""                       # CHANGE ME: your 10-character Team ID, e.g. "AB12CD34EF", not the team name (see README)
     BUNDLE_ID_BASE: com.example.budgetpots     # CHANGE ME: e.g. com.yourname.budgetpots
     APP_GROUP_ID: group.$(BUNDLE_ID_BASE)
     SWIFT_VERSION: "5.0"
@@ -19,6 +19,7 @@ targets:
   BudgetPots:
     type: application
     platform: iOS
+    scheme: {}                                 # so Xcode has a BudgetPots scheme to Run
     sources:
       - BudgetPots
       - Shared

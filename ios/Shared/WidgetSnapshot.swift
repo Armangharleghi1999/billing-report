@@ -41,13 +41,13 @@ struct WidgetSnapshot: Codable {
         updatedAt: .now,
         month: "2026-12",
         totalRemaining: 1842.50,
-        totalBudget: 5328,
+        totalBudget: 5000,
         monthFraction: 0.45,
         pots: [
-            PotLine(name: "Groceries", remaining: 212.40, budget: 466, status: "ok"),
-            PotLine(name: "Eating out", remaining: 96.10, budget: 708, status: "ahead"),
-            PotLine(name: "Transport", remaining: 131.00, budget: 224, status: "ok"),
-            PotLine(name: "Shopping", remaining: -24.99, budget: 350, status: "over"),
+            PotLine(name: "Groceries", remaining: 212.40, budget: 400, status: "ok"),
+            PotLine(name: "Eating out", remaining: 96.10, budget: 600, status: "ahead"),
+            PotLine(name: "Transport", remaining: 131.00, budget: 200, status: "ok"),
+            PotLine(name: "Shopping", remaining: -24.99, budget: 300, status: "over"),
         ]
     )
 }
