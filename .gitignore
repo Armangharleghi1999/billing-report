@@ -8,10 +8,14 @@ dist/
 # Database
 data/*.db
 /data/
-backend/data/*.db-*
+backend/data/
 
-# Personal live-pots seed (payee names, budgets)
+# Personal live-pots seed (payee names, budgets) and legacy rules (names)
 backend/seed.json
+backend/categorisation_rules.json
+
+# Your own terms for the pre-commit personal data check
+.personal-terms
 
 # Environment
 .env
@@ -39,3 +43,7 @@ ios/BudgetPotsWidget/Info.plist
 ios/**/*.entitlements
 xcuserdata/
 DerivedData/
+
+# Bank statements and payslips (personal)
+/Statements/
+*.tsbuildinfo

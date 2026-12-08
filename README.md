@@ -66,7 +66,7 @@ backend/
     models/         # SQLAlchemy ORM models
     schemas/        # Pydantic request/response schemas
   tests/            # pytest test suite
-  categorisation_rules.json  # Legacy seed file — rules now live in the database
+  categorisation_rules.json  # Legacy seed file (personal, git-ignored) — rules live in the database
 frontend/
   src/
     pages/          # Dashboard, Upload, Transactions, Rules, Settings, Budgeting

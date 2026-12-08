@@ -1,0 +1,10 @@
+#!/bin/sh
+# Stop personal financial data reaching the (public) repo. See scripts/check_personal_data.py.
+for candidate in python3 python py; do
+  # Skip the Windows Store placeholder, which exists but can't run scripts.
+  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "" >/dev/null 2>&1; then
+    exec "$candidate" "$(git rev-parse --show-toplevel)/scripts/check_personal_data.py"
+  fi
+done
+echo "pre-commit: Python not found, personal data check skipped" >&2
+exit 0
