@@ -35,19 +35,19 @@ SEED = {
     "pots": [
         {
             "name": "Rent & bills",
-            "budget": 2665,
+            "budget": 2000,
             "categories": ["Housing", "Utilities"],
         },
-        {"name": "Groceries", "budget": 466, "categories": ["Groceries"]},
+        {"name": "Groceries", "budget": 400, "categories": ["Groceries"]},
         {
             "name": "Eating out",
-            "budget": 708,
+            "budget": 600,
             "categories": ["Dining Out", "Coffee & Snacks"],
         },
-        {"name": "Everything else", "budget": 170, "categories": [], "default": True},
+        {"name": "Everything else", "budget": 200, "categories": [], "default": True},
     ],
     "income_rules": [
-        {"pattern": "J SMITH", "amount": 906.31, "pot": "Rent & bills"},
+        {"pattern": "J SMITH", "amount": 900.00, "pot": "Rent & bills"},
         {"pattern": "J SMITH.*GROCER", "pot": "Groceries"},
     ],
     "categorisation_rules": [
@@ -308,7 +308,7 @@ async def test_sync_inserts_categorises_and_allocates(seeded: AsyncSession) -> N
     p.add(
         "t2",
         TODAY - timedelta(days=2),
-        "906.31",
+        "900.00",
         "From J SMITH - RENT AND BILLS",
         credit=True,
     )
@@ -339,8 +339,8 @@ async def test_sync_inserts_categorises_and_allocates(seeded: AsyncSession) -> N
     pots = {line.name: line for line in summary.pots}
     assert pots["Groceries"].spent == Decimal("45.20")
     assert pots["Groceries"].income == Decimal("20.00")
-    assert pots["Rent & bills"].income == Decimal("906.31")
-    assert pots["Rent & bills"].remaining == Decimal(2665) + Decimal("906.31")
+    assert pots["Rent & bills"].income == Decimal("900.00")
+    assert pots["Rent & bills"].remaining == Decimal(2000) + Decimal("900.00")
     assert summary.salary == Decimal("3100.00")
     assert summary.unallocated_income == Decimal("15.00")
     # the Amex repayment is a transfer, not spending
@@ -527,12 +527,12 @@ async def test_phone_api_flow(client, seeded: AsyncSession) -> None:
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["pot_name"] == "Eating out"
-    assert body["message"] == "Eating out: £695.50 left this month"
+    assert body["message"] == "Eating out: £587.50 left this month"
 
     pots = (await client.get("/api/app/pots", headers=headers)).json()
     assert pots["month"] == "2026-12" and pots["unallocated_count"] == 1
     eating = next(x for x in pots["pots"] if x["name"] == "Eating out")
-    assert Decimal(eating["remaining"]) == Decimal("695.50")
+    assert Decimal(eating["remaining"]) == Decimal("587.50")
 
     to_sort = (await client.get("/api/app/to-sort", headers=headers)).json()
     assert [i["description"] for i in to_sort] == ["From SOMEONE - DINNER"]
@@ -546,7 +546,7 @@ async def test_phone_api_flow(client, seeded: AsyncSession) -> None:
     assert resp.status_code == 200
     pots = (await client.get("/api/app/pots", headers=headers)).json()
     eating = next(x for x in pots["pots"] if x["name"] == "Eating out")
-    assert Decimal(eating["remaining"]) == Decimal("710.50")
+    assert Decimal(eating["remaining"]) == Decimal("602.50")
     assert pots["unallocated_count"] == 0
 
     items = (
@@ -560,7 +560,7 @@ async def test_phone_api_flow(client, seeded: AsyncSession) -> None:
     ).status_code == 204
     pots = (await client.get("/api/app/pots", headers=headers)).json()
     eating = next(x for x in pots["pots"] if x["name"] == "Eating out")
-    assert Decimal(eating["remaining"]) == Decimal("723.00")
+    assert Decimal(eating["remaining"]) == Decimal("615.00")
 
     resp = await client.put(
         f"/api/app/pots/{eating['id']}", json={"monthly_budget": 800}, headers=headers
@@ -676,7 +676,7 @@ async def test_income_rule_applies_to_uploaded_statement(
     from app.services.pdf_parser.base import ParsedTransaction
 
     line = ParsedTransaction(
-        date(2026, 11, 1), "From J SMITH - RENT AND BILLS", Decimal("906.31"), True
+        date(2026, 11, 1), "From J SMITH - RENT AND BILLS", Decimal("900.00"), True
     )
     monkeypatch.setattr(ingest, "_detect_source", lambda _b: "chase")
     monkeypatch.setattr(ingest.ChaseParser, "parse", lambda self, _b: [line])
@@ -691,5 +691,5 @@ async def test_income_rule_applies_to_uploaded_statement(
 
     # Assert: it lands in Rent & bills, not in To sort
     assert resp.status_code == 200, resp.text
-    assert _pot(summary, "Rent & bills").income == Decimal("906.31")
+    assert _pot(summary, "Rent & bills").income == Decimal("900.00")
     assert summary.unallocated_count == 0

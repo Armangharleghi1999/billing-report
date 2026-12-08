@@ -29,11 +29,23 @@ SwiftUI app and home-screen widget for the live pots backend
    open BudgetPots.xcodeproj
    ```
 3. In `project.yml`, set `BUNDLE_ID_BASE` to something unique to you
-   (e.g. `com.yourname.budgetpots`) and `DEVELOPMENT_TEAM` to your Team ID,
-   then run `xcodegen` again. Alternatively pick your team under
-   *Signing & Capabilities* for both targets in Xcode.
+   (e.g. `com.yourname.budgetpots`) and run `xcodegen` again. Then click the
+   blue project icon, and for both targets (BudgetPots and BudgetPotsWidget)
+   open *Signing & Capabilities* and pick your team.
+   - To keep the team when you regenerate, copy its ID into
+     `DEVELOPMENT_TEAM`. It is the 10-character code, not the team's name:
+     `grep DEVELOPMENT_TEAM BudgetPots.xcodeproj/project.pbxproj` shows it
+     once the team is picked.
+   - With a free Apple ID, if signing fails on *App Groups*, remove that
+     capability from both targets. The app works; the widget just can't show
+     live numbers.
 4. Plug in the iPhone, turn on Developer Mode (Settings > Privacy & Security),
    choose it as the run destination and press Run.
+   - Turn Tailscale (or any VPN) off on the phone and the Mac while Xcode
+     installs; it breaks the cable connection ("tunnel connection failed").
+     Turn it back on on the phone afterwards.
+   - The first time, trust your developer certificate on the phone:
+     Settings > General > VPN & Device Management.
    - With a free Apple ID the app expires after 7 days; press Run again to renew.
    - With the paid Apple Developer Program, use Product > Archive >
      Distribute App > TestFlight Internal Only, then install from TestFlight
