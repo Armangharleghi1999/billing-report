@@ -22,9 +22,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.income_rule import IncomeRule
 from app.models.pot import Pot
-from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
 from app.services.categoriser import DEFAULT_CATEGORY
+from app.services.sources import countable_taps, countable_transactions
 
 # Categories that move money between your own accounts. Never spending.
 INTERNAL_CATEGORIES = {"Transfers", "Savings", "Investments", "Payment"}
@@ -170,21 +170,9 @@ async def compute_month(
         pots=[],
     )
 
-    # Live pots use bank-synced data only: PDF statements cover past months
-    # and would double count the same payments.
-    txns = (
-        (
-            await session.execute(
-                select(Transaction).where(
-                    Transaction.account_id.is_not(None),
-                    Transaction.date >= start,
-                    Transaction.date <= end,
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
+    # Statements and live bank sync together, live sync winning where both
+    # cover a day (see services/sources.py).
+    txns = await countable_transactions(session, start, end)
     for txn in txns:
         kind = classify(txn)
         amount = Decimal(txn.amount)
@@ -210,19 +198,7 @@ async def compute_month(
                 lines[pot_id].pending += amount
         summary.transaction_ids_by_pot.setdefault(pot_id, []).append(txn.id)
 
-    taps = (
-        (
-            await session.execute(
-                select(TapEvent).where(
-                    TapEvent.status == "live",
-                    TapEvent.date >= start,
-                    TapEvent.date <= end,
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
+    taps = await countable_taps(session, start, end)
     for tap in taps:
         if tap.category in INTERNAL_CATEGORIES:
             continue

@@ -47,15 +47,28 @@ cd billing-report
 cp backend/.env.example backend/.env       # then paste your Lunch Flow API key
 cp /path/to/seed.json backend/seed.json    # your personal pots and rules (git-ignored)
 mkdir -p data
-# Optional: start from your existing database (keeps your categorisation rules)
-cp backend/data/spending.db data/spending.db
+# Optional: start from a database you already have (keeps your rules).
+# It is personal, so it is not in git. Never copy over an existing
+# data/spending.db: it would overwrite your history.
 ```
+
+In Lunch Flow, make sure each bank account is **activated** for the API;
+until then `lunchflow-check` lists 0 accounts.
+
+On Windows with Docker Desktop, run the commands below from PowerShell or Git
+Bash in the repo folder. If `docker` is not found, open a new terminal after
+Docker Desktop has started, or use
+`%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin\docker.exe`.
+In a WSL (Ubuntu) terminal, turn on your distro under Docker Desktop
+**Settings → Resources → WSL integration** instead of installing Docker inside
+WSL (a second engine there cannot see Docker Desktop's containers).
 
 ## 3. Start and set up
 
 ```bash
 docker compose up -d --build
 docker compose exec api python -m app.cli lunchflow-check   # card payments should say OUT
+docker compose cp backend/seed.json api:/app/backend/seed.json   # the image leaves it out
 docker compose exec api python -m app.cli setup seed.json   # pots, rules, first sync
 docker compose exec api python -m app.cli create-device "iPhone"   # copy the token
 docker compose exec api python -m app.cli pots              # what's left this month
@@ -65,8 +78,27 @@ If `lunchflow-check` shows your spending as `IN`, set
 `LUNCHFLOW_OUTFLOW_NEGATIVE=false` in `backend/.env` and run
 `docker compose up -d` again.
 
+Rerun the `cp` and `setup` lines after editing `seed.json`; setup is safe to
+repeat.
+
+The web app is served by the same container at <http://localhost:8000>: **Pots**,
+**To sort** and **Setup & accounts** (paste a device token there, created with
+`create-device "Firefox"`), plus the older dashboards under **History**. Setup
+also has a form that sends a test Apple Pay tap exactly as the Shortcut does.
+
 Running without Docker (from `backend/`): `pip install -e .`, then
-`python -m app.cli ...` and `uvicorn app.main:app --port 8000`.
+`python -m app.cli ...` and `uvicorn app.main:app --port 8000`. For the web app
+in development, run `npm run dev` in `frontend/` and open <http://localhost:5173>.
+
+### Lunch Flow quirks seen with Chase
+
+- Transfers carry their reference in Lunch Flow's `merchant` field; the backend
+  joins it back as `From J SMITH - RENT AND BILLS`, the same as on statements.
+- Salary arrives as `Credit` with the payroll reference as the merchant, so a
+  categorisation rule on that reference marks it as `Income`.
+- During British Summer Time, Faster Payments made just after midnight are
+  dated a day early (for example rent sent on the 1st shows on the last day of
+  the previous month). Direct debits and card payments are dated correctly.
 
 ## 4. Make it reachable from your phone (Tailscale)
 
@@ -123,3 +155,19 @@ All routes need `Authorization: Bearer <device token>`.
 | `PUT /api/app/taps/{id}/pot`, `DELETE /api/app/taps/{id}` | Fix or remove a tap |
 | `PUT /api/app/pots/{id}` | Change a pot's monthly budget |
 | `GET /api/app/accounts` | Linked accounts, balance, last sync, errors |
+
+## Keeping personal data out of git
+
+The repo is public. Statements, databases, `backend/seed.json` and
+`backend/categorisation_rules.json` are git-ignored. A pre-commit check
+(`scripts/check_personal_data.py`) blocks a commit that adds data files, or
+lines that look like card numbers, sort codes, IBANs, NI numbers or email
+addresses. Turn it on once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+List your own names, payees and account references in `.personal-terms`
+(git-ignored, one regex a line) and the check blocks those too. Use made-up
+values in tests and docs. For a false alarm: `git commit --no-verify`.

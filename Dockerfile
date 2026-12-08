@@ -1,5 +1,15 @@
-# Backend for the live pots iPhone app (and the existing web dashboards' API).
+# Backend for the live pots iPhone app, plus the web app served at /.
 # Build:  docker compose build      Run: docker compose up -d
+
+# 1. Build the web app
+FROM node:22-slim AS web
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# 2. API
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -10,6 +20,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app/backend
 COPY backend/ /app/backend/
 RUN pip install --no-cache-dir /app/backend && mkdir -p /data
+COPY --from=web /app/frontend/dist /app/frontend/dist
 
 VOLUME ["/data"]
 EXPOSE 8000

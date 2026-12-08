@@ -118,12 +118,12 @@ async def apply_seed(session: AsyncSession, data: dict[str, Any]) -> dict[str, i
     if counts["rules"]:
         await recategorise_all(session)
 
-    # Income rules apply to money that has already arrived, too.
+    # Income rules apply to money that has already arrived, too, whether it
+    # came from live bank sync or an uploaded statement.
     credits = (
         (
             await session.execute(
                 select(Transaction).where(
-                    Transaction.account_id.is_not(None),
                     Transaction.is_credit == True,
                     Transaction.pot_source.is_(None),
                 )

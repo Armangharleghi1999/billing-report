@@ -7,6 +7,7 @@ once a day, so polling it more often only picks up its latest copy.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -71,6 +72,16 @@ def parse_transaction(
     is_outflow = signed < 0 if outflow_negative else signed > 0
     merchant = (item.get("merchant") or "").strip() or None
     description = (item.get("description") or "").strip() or merchant or "Unknown"
+    # For bank transfers Lunch Flow puts the payer in `description` and the
+    # payment reference in `merchant` ("From J SMITH" + "RENT AND BILLS").
+    # Join them the way Chase statements do ("From J SMITH - RENT AND BILLS")
+    # so categorisation and income rules can see the reference.
+    if (
+        merchant
+        and re.match(r"(from|to) ", description, re.IGNORECASE)
+        and merchant.upper() not in description.upper()
+    ):
+        description = f"{description} - {merchant}"
     raw_date = str(item.get("date") or "")[:10]
     try:
         txn_date = date.fromisoformat(raw_date)
@@ -127,7 +138,15 @@ class LunchFlowClient:
             raise LunchFlowError(
                 f"Lunch Flow {path} returned {resp.status_code} ({detail})"
             )
-        return resp.json()
+        data = resp.json()
+        # Lunch Flow answers a wrong host with 200 and {"redirect", "status"}
+        # in the body; reading that as "no accounts" would hide the problem.
+        if isinstance(data, dict) and "redirect" in data and "status" in data:
+            raise LunchFlowError(
+                f"Lunch Flow redirected {path} to {data['redirect']}: "
+                "set LUNCHFLOW_BASE_URL to that host"
+            )
+        return data
 
     async def list_accounts(self) -> list[ProviderAccount]:
         data = await self._get("/accounts")

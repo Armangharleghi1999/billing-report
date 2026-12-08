@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import get_session
+from app.services.pots import INTERNAL_CATEGORIES
 from app.models import (
     Budget,
     BudgetCategory,
@@ -21,10 +22,15 @@ from app.schemas.budget import (
     BudgetCreate,
     BudgetOut,
     BudgetSummaryOut,
+    BudgetTemplateOut,
     BudgetUpdate,
     CategoryComparison,
     IncomeComparison,
 )
+
+# Money between your own accounts that is never spending: a card repayment
+# (Chase -> Amex) and the card's matching "payment received".
+CARD_REPAYMENT_CATEGORIES = ("Transfers", "Payment")
 
 router = APIRouter(prefix="/api/budgets", tags=["budgets"])
 
@@ -120,6 +126,16 @@ async def create_budget(
     )
     fetched = result.scalar_one()
     return _budget_to_out(fetched)
+
+
+# Must stay above /{budget_id}, or "template" is read as a budget id.
+@router.get("/template", response_model=BudgetTemplateOut)
+async def get_budget_template(
+    session: AsyncSession = Depends(get_session),
+) -> BudgetTemplateOut:
+    from app.services.budget_template import generate_budget_template
+
+    return await generate_budget_template(session)
 
 
 @router.get("/{budget_id}", response_model=BudgetOut)
@@ -247,6 +263,9 @@ async def compare_budget(
         .where(Transaction.date >= first_day)
         .where(Transaction.date < next_month_first)
         .where(Transaction.is_credit == False)
+        # Card repayments re-count purchases already made on the card.
+        # Savings and investments stay: a budget can plan for them.
+        .where(Transaction.category.not_in(CARD_REPAYMENT_CATEGORIES))
         .group_by(Transaction.category)
     )
     actual_expenses = {
@@ -258,6 +277,8 @@ async def compare_budget(
         .where(Transaction.date >= first_day)
         .where(Transaction.date < next_month_first)
         .where(Transaction.is_credit == True)
+        # Own money moving back (a card's "payment received", savings) isn't income.
+        .where(Transaction.category.not_in(INTERNAL_CATEGORIES))
         .group_by(Transaction.category)
     )
     actual_income_raw = {

@@ -5,6 +5,8 @@ services:
     env_file: backend/.env
     environment:
       DATABASE_URL: sqlite+aiosqlite:////data/spending.db
+      # Overrides a development value in .env (which would log every SQL query)
+      APP_ENV: production
     volumes:
       - ./data:/data
     # Only reachable from this machine; Tailscale Serve publishes it to your

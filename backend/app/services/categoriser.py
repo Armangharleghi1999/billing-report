@@ -32,6 +32,27 @@ async def load_rules(session: AsyncSession) -> None:
     ]
 
 
+def categorisation_text(description: str, merchant: str | None) -> str:
+    """What the rules match for a bank-synced transaction.
+
+    The aggregator's merchant field can hold what the description lacks (a
+    payroll reference for "Credit", a card merchant), so rules see both.
+    """
+    if merchant and merchant.upper() not in description.upper():
+        return f"{merchant} | {description}"
+    return description
+
+
+def text_for(txn: Transaction) -> str:
+    """Rule-matching text for a stored transaction.
+
+    PDF imports match on the statement line alone, as they always have.
+    """
+    if txn.account_id is None:
+        return txn.description
+    return categorisation_text(txn.description, txn.merchant)
+
+
 def categorise(description: str) -> tuple[str, int | None]:
     """Return (category, rule_id) for a transaction description.
 
@@ -87,7 +108,7 @@ async def recategorise_all(session: AsyncSession) -> int:
     count = 0
     matched_rule_ids: list[int] = []
     for txn in transactions:
-        new_cat, rule_id = categorise(txn.description)
+        new_cat, rule_id = categorise(text_for(txn))
         if rule_id is not None:
             matched_rule_ids.append(rule_id)
         if txn.category_source == "rule" and new_cat != txn.category:

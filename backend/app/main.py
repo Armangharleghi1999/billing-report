@@ -115,3 +115,40 @@ app.include_router(phone.router)
 @app.get("/api/health")
 async def health() -> dict:
     return {"status": "ok"}
+
+
+# Serve the built web app (frontend/dist) from the same origin, so the
+# container alone gives you the UI at http://localhost:8000. In development
+# use the Vite dev server instead (npm run dev, port 5173).
+WEB_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
+def serve_web_app(app: FastAPI, dist: Path) -> None:
+    """Serve files from dist, and the app shell for any other page.
+
+    This is a 404 handler, not a catch-all route: a catch-all would match
+    /api/budgets before FastAPI could redirect it to its /api/budgets/ route.
+    """
+    from fastapi.exception_handlers import http_exception_handler
+    from fastapi.responses import FileResponse
+    from fastapi.staticfiles import StaticFiles
+    from starlette.exceptions import HTTPException as StarletteHTTPException
+    from starlette.requests import Request
+
+    app.mount("/assets", StaticFiles(directory=dist / "assets", check_dir=False), name="assets")
+    root = dist.resolve()
+
+    @app.exception_handler(StarletteHTTPException)
+    async def web_app_or_error(request: Request, exc: StarletteHTTPException):
+        path = request.url.path.lstrip("/")
+        is_api = path == "api" or path.startswith("api/")
+        if exc.status_code != 404 or request.method != "GET" or is_api:
+            return await http_exception_handler(request, exc)
+        candidate = (root / path).resolve()
+        if path and candidate.is_file() and root in candidate.parents:
+            return FileResponse(candidate)
+        # Client-side routes (/pots/3, /to-sort) all load the app shell.
+        return FileResponse(root / "index.html")
+
+if (WEB_DIST / "index.html").is_file():
+    serve_web_app(app, WEB_DIST)

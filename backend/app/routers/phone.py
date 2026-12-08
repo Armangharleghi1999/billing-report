@@ -33,6 +33,11 @@ from app.schemas.phone import (
 from app.services.categoriser import DEFAULT_CATEGORY
 from app.services.clock import local_today
 from app.services.device_auth import require_device
+from app.services.sources import (
+    countable_taps,
+    countable_transactions,
+    statement_source_by_id,
+)
 from app.services.pots import (
     INTERNAL_CATEGORIES,
     classify,
@@ -165,41 +170,19 @@ async def refresh(session: AsyncSession = Depends(get_session)) -> RefreshOut:
 async def _items_for_month(
     session: AsyncSession, year: int, mon: int
 ) -> tuple[list[Transaction], list[TapEvent]]:
+    """The same rows the pot totals count (services/sources.py)."""
     start, end = month_bounds(year, mon)
-    txns = (
-        (
-            await session.execute(
-                select(Transaction)
-                .where(
-                    Transaction.account_id.is_not(None),
-                    Transaction.date >= start,
-                    Transaction.date <= end,
-                )
-                .order_by(Transaction.date.desc(), Transaction.id.desc())
-            )
-        )
-        .scalars()
-        .all()
+    return (
+        await countable_transactions(session, start, end),
+        await countable_taps(session, start, end),
     )
-    taps = (
-        (
-            await session.execute(
-                select(TapEvent)
-                .where(
-                    TapEvent.status == "live",
-                    TapEvent.date >= start,
-                    TapEvent.date <= end,
-                )
-                .order_by(TapEvent.occurred_at.desc())
-            )
-        )
-        .scalars()
-        .all()
-    )
-    return list(txns), list(taps)
 
 
-def _txn_item(t: Transaction) -> ItemOut:
+_ORIGIN = {"lunchflow": "bank", "amex": "amex statement", "chase": "chase statement"}
+
+
+def _txn_item(t: Transaction, sources: dict[int, str] | None = None) -> ItemOut:
+    source = (sources or {}).get(t.statement_id or 0)
     return ItemOut(
         kind="transaction",
         id=t.id,
@@ -212,6 +195,7 @@ def _txn_item(t: Transaction) -> ItemOut:
         category=t.category,
         pot_id=t.pot_id,
         pot_source=t.pot_source,
+        origin="bank" if t.account_id is not None else _ORIGIN.get(source or "", source),
     )
 
 
@@ -229,6 +213,7 @@ def _tap_item(t: TapEvent) -> ItemOut:
         pot_id=t.pot_id,
         pot_source="manual" if t.pot_id else None,
         card_name=t.card_name,
+        origin="apple pay",
     )
 
 
@@ -243,6 +228,7 @@ async def pot_items(
     if pot_id not in {p.id for p in pot_map.pots}:
         raise HTTPException(404, "Pot not found")
     txns, taps = await _items_for_month(session, year, mon)
+    sources = await statement_source_by_id(session)
     items: list[ItemOut] = []
     for t in txns:
         kind = classify(t)
@@ -252,7 +238,7 @@ async def pot_items(
             or kind == "income"
             and pot_map.pot_for_income(t.category, t.pot_id) == pot_id
         ):
-            items.append(_txn_item(t))
+            items.append(_txn_item(t, sources))
     for tap in taps:
         if tap.category in INTERNAL_CATEGORIES:
             continue
@@ -270,6 +256,7 @@ async def to_sort(
     year, mon = _parse_month(month)
     pot_map = await load_pot_map(session)
     txns, taps = await _items_for_month(session, year, mon)
+    sources = await statement_source_by_id(session)
     items: list[ItemOut] = []
     for t in txns:
         kind = classify(t)
@@ -280,7 +267,7 @@ async def to_sort(
             and t.pot_id is None
             and t.category in (None, DEFAULT_CATEGORY)
         ):
-            items.append(_txn_item(t))
+            items.append(_txn_item(t, sources))
     for tap in taps:
         if tap.pot_id is None and tap.category in (None, DEFAULT_CATEGORY):
             items.append(_tap_item(tap))
@@ -308,7 +295,7 @@ async def set_transaction_pot(
     txn_id: int, body: SetPotIn, session: AsyncSession = Depends(get_session)
 ) -> ItemOut:
     txn = await session.get(Transaction, txn_id)
-    if txn is None or txn.account_id is None:
+    if txn is None:
         raise HTTPException(404, "Transaction not found")
     await _check_pot(session, body.pot_id)
     txn.pot_id = body.pot_id
@@ -323,7 +310,7 @@ async def set_transaction_pot(
             )
         )
     await session.commit()
-    return _txn_item(txn)
+    return _txn_item(txn, await statement_source_by_id(session))
 
 
 @router.post("/taps", response_model=TapOut)

@@ -59,6 +59,9 @@ class ItemOut(BaseModel):
     pot_id: int | None = None
     pot_source: str | None
     card_name: str | None = None
+    # Where the row comes from: bank (live sync), amex statement,
+    # chase statement, or apple pay
+    origin: str | None = None
 
 
 class TapIn(BaseModel):

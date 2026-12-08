@@ -26,7 +26,7 @@ from app.models.statement import Statement
 from app.models.sync_run import SyncRun
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
-from app.services.categoriser import categorise
+from app.services.categoriser import categorisation_text, categorise
 from app.services.clock import local_now, local_today
 from app.services.lunchflow import (
     AccountDataProvider,
@@ -61,9 +61,7 @@ class AccountSyncResult:
 
 
 def _categorise_text(pt: ProviderTransaction) -> str:
-    if pt.merchant and pt.merchant.upper() not in pt.description.upper():
-        return f"{pt.merchant} | {pt.description}"
-    return pt.description
+    return categorisation_text(pt.description, pt.merchant)
 
 
 async def _upsert_account(

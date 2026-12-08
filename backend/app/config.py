@@ -18,7 +18,8 @@ class Settings(BaseSettings):
     # --- Live pots (phone app) -------------------------------------------
     # Lunch Flow personal API (https://www.lunchflow.app/docs/api/personal-api-overview)
     LUNCHFLOW_API_KEY: str = ""
-    LUNCHFLOW_BASE_URL: str = "https://lunchflow.app/api/v1"
+    # The bare lunchflow.app host answers API calls with a 308 to www.
+    LUNCHFLOW_BASE_URL: str = "https://www.lunchflow.app/api/v1"
     # Lunch Flow does not document its sign convention. True means money
     # leaving the account arrives as a negative number. Check with
     # `python -m app.cli lunchflow-check` and flip if your spending shows positive.

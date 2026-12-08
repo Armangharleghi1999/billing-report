@@ -52,7 +52,7 @@ SEED = {
     ],
     "categorisation_rules": [
         {"pattern": "AMERICAN EXP", "category": "Transfers"},
-        {"pattern": "JPMCB", "category": "Income"},
+        {"pattern": "ACMEPAY", "category": "Income"},
         {"pattern": "TESCO", "category": "Groceries"},
         {"pattern": "PRET", "category": "Coffee & Snacks"},
         {"pattern": "OCTOPUS ENERGY", "category": "Utilities"},
@@ -92,6 +92,7 @@ class FakeProvider:
         desc: str,
         credit: bool = False,
         pending: bool = False,
+        merchant: str | None = None,
     ) -> None:
         self.txns.append(
             ProviderTransaction(
@@ -101,7 +102,7 @@ class FakeProvider:
                 is_credit=credit,
                 currency="GBP",
                 description=desc,
-                merchant=None,
+                merchant=merchant,
                 pending=pending,
             )
         )
@@ -144,7 +145,7 @@ def test_parse_transaction_negative_outflow() -> None:
         "GBP",
     )
     salary = parse_transaction(
-        {"id": "8", "amount": 3000, "date": "2026-12-01", "description": "JPMCB"}
+        {"id": "8", "amount": 3000, "date": "2026-12-01", "description": "ACMEPAY"}
     )
     assert salary.is_credit
 
@@ -155,6 +156,58 @@ def test_parse_transaction_flipped_convention() -> None:
         outflow_negative=False,
     )
     assert not t.is_credit and t.description == "Pret"
+
+
+def test_parse_transfer_joins_reference_like_chase_statements() -> None:
+    # Arrange: Lunch Flow puts a transfer's reference in `merchant`
+    raw = {
+        "id": "r1",
+        "amount": 940.45,
+        "date": "2026-12-01",
+        "description": "From J SMITH",
+        "merchant": "RENT AND BILLS",
+    }
+
+    # Act
+    t = parse_transaction(raw)
+
+    # Assert: same shape as a Chase PDF line, so income rules see the reference
+    assert t.description == "From J SMITH - RENT AND BILLS"
+    assert t.merchant == "RENT AND BILLS"
+
+
+def test_parse_card_payment_keeps_description() -> None:
+    # Arrange: a card payment, not a transfer
+    raw = {
+        "id": "c1",
+        "amount": -3.1,
+        "date": "2026-12-06",
+        "description": "TFL - Transport for London",
+        "merchant": "TfL",
+    }
+
+    # Act
+    t = parse_transaction(raw)
+
+    # Assert
+    assert t.description == "TFL - Transport for London"
+
+
+async def test_redirect_body_raises_instead_of_reading_no_accounts() -> None:
+    # Arrange: the bare host answers 200 with a redirect notice in the body
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200, json={"redirect": "https://www.lunchflow.app/api/v1/accounts", "status": 308}
+        )
+
+    client = LunchFlowClient(
+        api_key="k", base_url="https://lunchflow.app/api/v1",
+        transport=httpx.MockTransport(handler),
+    )
+
+    # Act / Assert
+    with pytest.raises(LunchFlowError, match="redirected"):
+        await client.list_accounts()
 
 
 @pytest.mark.parametrize(
@@ -269,7 +322,7 @@ async def test_sync_inserts_categorises_and_allocates(seeded: AsyncSession) -> N
         "t4",
         TODAY - timedelta(days=1),
         "3100.00",
-        "From EMPLOYER JPMCB - PAY",
+        "From EMPLOYER ACMEPAY - PAY",
         credit=True,
     )
     p.add(
@@ -297,6 +350,37 @@ async def test_sync_inserts_categorises_and_allocates(seeded: AsyncSession) -> N
     results = await sync_all(seeded, provider=p, trigger="test")
     assert results[0].inserted == 0 and results[0].updated == 0
     assert p.calls[-1][0] == TODAY - timedelta(days=10)
+
+
+@pytest.mark.asyncio
+async def test_rescan_keeps_category_matched_on_merchant_field(
+    seeded: AsyncSession,
+) -> None:
+    # Arrange: Lunch Flow sends salary as "Credit" with the payroll reference
+    # in `merchant`; only a rule on that reference recognises it.
+    from app.models.categorization_rule import CategorizationRule
+
+    seeded.add(
+        CategorizationRule(
+            pattern=r"0123456700\d+ \| CREDIT", category="Income", priority=900, enabled=True
+        )
+    )
+    await seeded.commit()
+    await categoriser.reload_rules(seeded)
+    p = FakeProvider()
+    p.add("s1", TODAY - timedelta(days=1), "3500.00", "Credit", credit=True,
+          merchant="0801 0123456700012")
+    await sync_all(seeded, provider=p, trigger="test")
+
+    # Act: the Rules page's rescan and setup both re-run every rule
+    await categoriser.recategorise_all(seeded)
+
+    # Assert: still salary, not "Other" waiting to be sorted
+    row = (await seeded.execute(select(Transaction))).scalars().one()
+    assert row.category == "Income"
+    summary = await compute_month(seeded, 2026, 12, TODAY)
+    assert summary.salary == Decimal("3500.00")
+    assert summary.unallocated_income == 0
 
 
 @pytest.mark.asyncio
@@ -483,3 +567,129 @@ async def test_phone_api_flow(client, seeded: AsyncSession) -> None:
     )
     eating = next(x for x in resp.json()["pots"] if x["name"] == "Eating out")
     assert Decimal(eating["budget"]) == Decimal(800)
+
+
+# --- statements in pots --------------------------------------------------------
+
+
+async def _statement_with(
+    session: AsyncSession, source: str, period: tuple[date, date], rows: list[tuple]
+) -> None:
+    """rows: (date, description, amount, category, is_credit)"""
+    from app.models.statement import Statement
+
+    stmt = Statement(
+        source=source, filename=f"{source}-{period[0]}.pdf", file_hash=f"{source}{period[0]}",
+        period_start=period[0], period_end=period[1],
+    )
+    session.add(stmt)
+    await session.flush()
+    for day, desc, amount, category, credit in rows:
+        session.add(
+            Transaction(
+                statement_id=stmt.id, date=day, description=desc, amount=Decimal(amount),
+                category=category, category_source="rule", is_credit=credit,
+            )
+        )
+    await session.commit()
+
+
+def _pot(summary, name: str):
+    return next(line for line in summary.pots if line.name == name)
+
+
+@pytest.mark.asyncio
+async def test_statement_spending_counts_in_pots(client, seeded: AsyncSession) -> None:
+    # Arrange: an Amex statement, no live link for Amex
+    await _statement_with(
+        seeded, "amex", (date(2026, 10, 20), date(2026, 11, 19)),
+        [(date(2026, 11, 5), "TESCO STORES", "40.00", "Groceries", False)],
+    )
+    _, token = await create_device(seeded, "web")
+    await seeded.commit()
+
+    # Act
+    summary = await compute_month(seeded, 2026, 11, TODAY)
+    groceries = _pot(summary, "Groceries")
+    items = await client.get(
+        f"/api/app/pots/{groceries.id}/items?month=2026-11",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    # Assert
+    assert groceries.spent == Decimal("40.00")
+    assert [(i["description"], i["origin"]) for i in items.json()] == [
+        ("TESCO STORES", "amex statement")
+    ]
+
+
+@pytest.mark.asyncio
+async def test_live_sync_overrides_chase_statement_from_its_first_day(
+    seeded: AsyncSession,
+) -> None:
+    # Arrange: Lunch Flow's Chase data starts on 10 Nov
+    p = FakeProvider()
+    p.add("b1", date(2026, 11, 10), "20.00", "TESCO STORES 2041")
+    await sync_all(seeded, provider=p, trigger="test")
+    await _statement_with(
+        seeded, "chase", (date(2026, 11, 1), date(2026, 11, 30)),
+        [
+            (date(2026, 11, 3), "TESCO STORES", "5.00", "Groceries", False),  # before: counts
+            (date(2026, 11, 10), "TESCO STORES", "20.00", "Groceries", False),  # same as bank
+            (date(2026, 11, 12), "TESCO STORES", "7.00", "Groceries", False),  # bank is the record
+        ],
+    )
+
+    # Act
+    summary = await compute_month(seeded, 2026, 11, TODAY)
+
+    # Assert: £5 from the statement + £20 from the bank, nothing twice
+    assert _pot(summary, "Groceries").spent == Decimal("25.00")
+
+
+@pytest.mark.asyncio
+async def test_amex_tap_stops_counting_once_statement_covers_it(
+    seeded: AsyncSession,
+) -> None:
+    # Arrange: an Apple Pay tap on Amex (no live link) today
+    await record_tap(seeded, amount="£12.50", merchant="Pret A Manger", card="Amex Gold")
+    await seeded.commit()
+    before = _pot(await compute_month(seeded, 2026, 12, TODAY), "Eating out").spent
+
+    # Act: the Amex statement covering today arrives with the real payment
+    await _statement_with(
+        seeded, "amex", (date(2026, 11, 20), date(2026, 12, 19)),
+        [(TODAY, "PRET A MANGER", "12.50", "Coffee & Snacks", False)],
+    )
+    after = _pot(await compute_month(seeded, 2026, 12, TODAY), "Eating out").spent
+
+    # Assert: counted once before and once after, never twice
+    assert before == Decimal("12.50") and after == Decimal("12.50")
+
+
+@pytest.mark.asyncio
+async def test_income_rule_applies_to_uploaded_statement(
+    client, seeded: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange: a Chase statement with the flatmate's standing order
+    from app.routers import ingest
+    from app.services.pdf_parser.base import ParsedTransaction
+
+    line = ParsedTransaction(
+        date(2026, 11, 1), "From J SMITH - RENT AND BILLS", Decimal("906.31"), True
+    )
+    monkeypatch.setattr(ingest, "_detect_source", lambda _b: "chase")
+    monkeypatch.setattr(ingest.ChaseParser, "parse", lambda self, _b: [line])
+    monkeypatch.setattr(
+        ingest.ChaseParser, "detect_period",
+        lambda self, _b: (date(2026, 11, 1), date(2026, 11, 30)),
+    )
+
+    # Act
+    resp = await client.post("/api/ingest/statement", files={"file": ("n.pdf", b"x")})
+    summary = await compute_month(seeded, 2026, 11, TODAY)
+
+    # Assert: it lands in Rent & bills, not in To sort
+    assert resp.status_code == 200, resp.text
+    assert _pot(summary, "Rent & bills").income == Decimal("906.31")
+    assert summary.unallocated_count == 0
