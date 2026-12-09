@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.income_rule import IncomeRule
 from app.models.pot import Pot
 from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
 from app.services.categoriser import DEFAULT_CATEGORY
 from app.services.sources import countable_taps, countable_transactions
 
@@ -69,6 +70,42 @@ async def load_pot_map(session: AsyncSession) -> PotMap:
     by_category = {pc.category: p.id for p in pots for pc in p.categories}
     default = next((p.id for p in pots if p.is_default), None)
     return PotMap(pots=pots, by_category=by_category, default_pot_id=default)
+
+
+async def load_splits(
+    session: AsyncSession, txn_ids: list[int]
+) -> dict[int, list[TransactionSplit]]:
+    """The pot splits of these transactions, by transaction id."""
+    if not txn_ids:
+        return {}
+    rows = (
+        await session.execute(
+            select(TransactionSplit)
+            .where(TransactionSplit.transaction_id.in_(txn_ids))
+            .order_by(TransactionSplit.id)
+        )
+    ).scalars()
+    out: dict[int, list[TransactionSplit]] = {}
+    for row in rows:
+        out.setdefault(row.transaction_id, []).append(row)
+    return out
+
+
+def allocate(
+    txn: Transaction,
+    kind: str,
+    pot_map: PotMap,
+    splits: list[TransactionSplit] | None,
+) -> list[tuple[int | None, Decimal]]:
+    """Where a spend or income transaction's money goes: (pot id, amount) parts.
+
+    A split payment goes to its parts; anything else to one pot (or None).
+    """
+    if splits:
+        return [(s.pot_id, Decimal(s.amount)) for s in splits]
+    if kind == "income":
+        return [(pot_map.pot_for_income(txn.category, txn.pot_id), Decimal(txn.amount))]
+    return [(pot_map.pot_for_spend(txn.category, txn.pot_id), Decimal(txn.amount))]
 
 
 def classify(txn: Transaction) -> str:
@@ -127,8 +164,13 @@ class PotLine:
     sort_order: int = 0
 
     @property
+    def net_spent(self) -> Decimal:
+        """Spending less money paid back into the pot: what it has really used."""
+        return self.spent - self.income
+
+    @property
     def remaining(self) -> Decimal:
-        return self.budget - self.spent + self.income
+        return self.budget - self.net_spent
 
 
 @dataclass
@@ -173,30 +215,29 @@ async def compute_month(
     # Statements and live bank sync together, live sync winning where both
     # cover a day (see services/sources.py).
     txns = await countable_transactions(session, start, end)
+    splits = await load_splits(session, [t.id for t in txns])
     for txn in txns:
         kind = classify(txn)
-        amount = Decimal(txn.amount)
         if kind == "internal":
             continue
         if kind == "salary":
-            summary.salary += amount
+            summary.salary += Decimal(txn.amount)
             continue
-        if kind == "income":
-            pot_id = pot_map.pot_for_income(txn.category, txn.pot_id)
-            if pot_id is None or pot_id not in lines:
-                summary.unallocated_income += amount
-                summary.unallocated_count += 1
-                continue
-            lines[pot_id].income += amount
-        else:
-            pot_id = pot_map.pot_for_spend(txn.category, txn.pot_id)
-            if pot_id is None or pot_id not in lines:
-                summary.unpotted_spend += amount
-                continue
-            lines[pot_id].spent += amount
-            if txn.status == "pending":
-                lines[pot_id].pending += amount
-        summary.transaction_ids_by_pot.setdefault(pot_id, []).append(txn.id)
+        for pot_id, amount in allocate(txn, kind, pot_map, splits.get(txn.id)):
+            if kind == "income":
+                if pot_id is None or pot_id not in lines:
+                    summary.unallocated_income += amount
+                    summary.unallocated_count += 1
+                    continue
+                lines[pot_id].income += amount
+            else:
+                if pot_id is None or pot_id not in lines:
+                    summary.unpotted_spend += amount
+                    continue
+                lines[pot_id].spent += amount
+                if txn.status == "pending":
+                    lines[pot_id].pending += amount
+            summary.transaction_ids_by_pot.setdefault(pot_id, []).append(txn.id)
 
     taps = await countable_taps(session, start, end)
     for tap in taps:

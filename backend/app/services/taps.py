@@ -86,7 +86,7 @@ async def record_tap(
     value, currency = parse_amount(amount)
     when = to_local_naive(occurred_at) if occurred_at else local_now()
     tap_date = when.date()
-    category, _ = categorise(merchant)
+    category, _ = categorise(merchant, is_credit=False)
     account = await account_for_card(session, card)
     tap = TapEvent(
         occurred_at=when,

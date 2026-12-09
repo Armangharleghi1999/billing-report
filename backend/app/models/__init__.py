@@ -14,6 +14,7 @@ from app.models.statement import Statement
 from app.models.sync_run import SyncRun
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
 
 __all__ = [
     "BankAccount",
@@ -33,4 +34,5 @@ __all__ = [
     "MerchantNote",
     "Statement",
     "Transaction",
+    "TransactionSplit",
 ]

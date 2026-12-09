@@ -104,12 +104,22 @@ struct APIClient {
             "PUT", path, body: SetPotBody(potId: potID, saveRule: saveRule, matchAmount: matchAmount))
     }
 
+    func setSplits(for item: Item, parts: [Split]) async throws -> Item {
+        try await send("PUT", "api/app/transactions/\(item.id)/splits", body: SplitsBody(splits: parts))
+    }
+
+    func clearSplits(for item: Item) async throws {
+        _ = try await perform(try makeRequest("DELETE", "api/app/transactions/\(item.id)/splits"))
+    }
+
     func deleteTap(_ item: Item) async throws {
         _ = try await perform(try makeRequest("DELETE", "api/app/taps/\(item.id)"))
     }
 
-    func setBudget(potID: Int, amount: Decimal) async throws -> PotsResponse {
-        try await send("PUT", "api/app/pots/\(potID)", body: BudgetBody(monthlyBudget: Money(amount)))
+    func setBudgets(_ budgets: [Int: Decimal]) async throws -> PotsResponse {
+        let entries = budgets.sorted { $0.key < $1.key }
+            .map { BudgetsBody.Entry(potId: $0.key, monthlyBudget: Money($0.value)) }
+        return try await send("PUT", "api/app/pots", body: BudgetsBody(budgets: entries))
     }
 
     func health() async throws {

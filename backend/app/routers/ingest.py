@@ -1,14 +1,12 @@
 import hashlib
 import io
-from datetime import date
 
 import pdfplumber
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
-from app.models.bank_account import BankAccount
 from app.models.statement import Statement
 from app.models.transaction import Transaction
 from app.schemas.statement import StatementOut
@@ -23,8 +21,9 @@ from app.services.categoriser import categorise, update_match_stats
 from app.services.deduplication import check_duplicates
 from app.services.pdf_parser.amex import AmexParser
 from app.services.pdf_parser.base import ParsedTransaction
-from app.services.pots import apply_income_rules
 from app.services.pdf_parser.chase import ChaseParser
+from app.services.pots import apply_income_rules
+from app.services.sources import first_live_day
 
 # Statement sources that come from live bank sync rather than a PDF upload.
 LIVE_SOURCES = ("lunchflow",)
@@ -65,16 +64,10 @@ async def drop_lines_covered_by_live_sync(
     From the first day live sync has data for that bank, its rows are the
     record; importing the statement too would count those payments twice.
     """
-    first_live_day: date | None = (
-        await session.execute(
-            select(func.min(Transaction.date))
-            .join(BankAccount, Transaction.account_id == BankAccount.id)
-            .where(BankAccount.institution.ilike(f"%{source}%"))
-        )
-    ).scalar()
-    if first_live_day is None:
+    cutoff = await first_live_day(session, source)
+    if cutoff is None:
         return parsed, 0
-    kept = [t for t in parsed if t.date < first_live_day]
+    kept = [t for t in parsed if t.date < cutoff]
     return kept, len(parsed) - len(kept)
 
 
@@ -139,7 +132,7 @@ async def ingest_statement(
     matched_rule_ids: list[int] = []
     new_rows: list[Transaction] = []
     for txn in dedup_result.new:
-        category, rule_id = categorise(txn.description)
+        category, rule_id = categorise(txn.description, txn.is_credit)
         if rule_id is not None:
             matched_rule_ids.append(rule_id)
         db_txn = Transaction(
@@ -170,7 +163,7 @@ async def ingest_statement(
             merchant=t.merchant,
             amount=t.amount,
             is_credit=t.is_credit,
-            category=categorise(t.description)[0],
+            category=categorise(t.description, t.is_credit)[0],
             dedup_hash=dedup_result.hash_of[id(t)],
         )
         for t in dedup_result.new
@@ -185,7 +178,7 @@ async def ingest_statement(
                 merchant=incoming.merchant,
                 amount=incoming.amount,
                 is_credit=incoming.is_credit,
-                category=categorise(incoming.description)[0],
+                category=categorise(incoming.description, incoming.is_credit)[0],
                 dedup_hash=dedup_result.hash_of[id(incoming)],
             ),
         )

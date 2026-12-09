@@ -13,7 +13,9 @@
   ],
   "categorisation_rules": [
     {"pattern": "AMERICAN EXP|BARCLAYCARD", "category": "Transfers", "priority": 5000},
-    {"pattern": "SAVER|ROUND ?UP", "category": "Savings", "priority": 5000}
+    {"pattern": "SAVER|ROUND ?UP", "category": "Savings", "priority": 5000},
+    {"pattern": "PAYMENT, THANK YOU|PAYMENT BY DIRECT DEBIT|PAYMENT RECEIVED", "category": "Payment"},
+    {"pattern": "SPLITWISE", "category": "Other", "priority": 2100}
   ],
   "wallet_cards": [
     {"account_contains": "chase", "card_names": "chase"}

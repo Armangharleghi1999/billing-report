@@ -57,7 +57,8 @@ export interface Pot {
   spent: Money;
   pending: Money;
   income: Money;
-  remaining: Money;
+  net_spent: Money; // spent - income: what the pot has really used
+  remaining: Money; // budget - net_spent
   used_fraction: number;
   status: PotStatus;
 }
@@ -105,6 +106,15 @@ export interface Item {
   card_name: string | null;
   // bank (live sync), amex statement, chase statement, apple pay
   origin?: string | null;
+  // Customise allocation: the pots this payment is split across
+  splits?: Split[];
+  // In a pot's list: the part of this payment that is in that pot
+  pot_amount?: Money | null;
+}
+
+export interface Split {
+  pot_id: number;
+  amount: Money;
 }
 
 export interface RefreshResponse {
@@ -158,14 +168,52 @@ export function moveItem(
   });
 }
 
+/** Customise allocation: split a payment across pots (parts must add up). */
+export const setSplits = (item: Item, splits: { pot_id: number; amount: string }[]) =>
+  request<Item>(`/transactions/${item.id}/splits`, {
+    method: "PUT",
+    body: JSON.stringify({ splits }),
+  });
+
+export const clearSplits = (item: Item) =>
+  request<void>(`/transactions/${item.id}/splits`, { method: "DELETE" });
+
 export const deleteTap = (tapId: number) =>
   request<void>(`/taps/${tapId}`, { method: "DELETE" });
 
-export const setPotBudget = (potId: number, monthlyBudget: number) =>
-  request<PotsResponse>(`/pots/${potId}`, {
+/** Edit pots: save every changed budget together; returns the given month's pots. */
+export const setPotBudgets = (budgets: Record<number, number>, month?: string) =>
+  request<PotsResponse>(`/pots${month ? `?month=${month}` : ""}`, {
     method: "PUT",
-    body: JSON.stringify({ monthly_budget: monthlyBudget.toFixed(2) }),
+    body: JSON.stringify({
+      budgets: Object.entries(budgets).map(([potId, budget]) => ({
+        pot_id: Number(potId),
+        monthly_budget: budget.toFixed(2),
+      })),
+    }),
   });
+
+const toPence = (v: Money) => Math.round(num(v) * 100);
+
+/**
+ * The pots as they would look with these budgets: each pot's amount left,
+ * status and the totals follow the budgets as they are typed. Same rules as
+ * the server's build_pots.
+ */
+export function withBudgets(data: PotsResponse, budgets: Record<number, number>): PotsResponse {
+  const pots = data.pots.map((p): Pot => {
+    const budget = toPence(budgets[p.id] ?? p.budget);
+    const net = toPence(p.net_spent);
+    const remaining = budget - net;
+    const used = budget > 0 ? net / budget : net > 0 ? 1 : 0;
+    const status: PotStatus =
+      remaining < 0 ? "over" : used > data.month_fraction + 0.1 ? "ahead" : "ok";
+    return { ...p, budget: budget / 100, remaining: remaining / 100, used_fraction: used, status };
+  });
+  const total = (key: "budget" | "remaining") =>
+    pots.reduce((sum, p) => sum + toPence(p[key]), 0) / 100;
+  return { ...data, pots, total_budget: total("budget"), total_remaining: total("remaining") };
+}
 
 export const postTap = (amount: string, merchant: string, card: string) =>
   request<TapResponse>("/taps", {

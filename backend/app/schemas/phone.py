@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class PotOut(BaseModel):
@@ -13,8 +13,9 @@ class PotOut(BaseModel):
         Decimal  # part of spent not yet booked by the bank (pending or Apple Pay tap)
     )
     income: Decimal
-    remaining: Decimal
-    used_fraction: float  # (spent - income) / budget
+    net_spent: Decimal  # spent - income: what the pot has really used
+    remaining: Decimal  # budget - net_spent
+    used_fraction: float  # net_spent / budget
     status: str  # ok | ahead | over
 
 
@@ -46,6 +47,11 @@ class PotsOut(BaseModel):
     last_synced_at: datetime | None
 
 
+class SplitOut(BaseModel):
+    pot_id: int
+    amount: Decimal
+
+
 class ItemOut(BaseModel):
     kind: str  # transaction | tap
     id: int
@@ -62,6 +68,10 @@ class ItemOut(BaseModel):
     # Where the row comes from: bank (live sync), amex statement,
     # chase statement, or apple pay
     origin: str | None = None
+    # Customise allocation: the pots this payment is split across
+    splits: list[SplitOut] = []
+    # In a pot's list: the part of this payment that is in that pot
+    pot_amount: Decimal | None = None
 
 
 class TapIn(BaseModel):
@@ -96,8 +106,36 @@ class SetPotIn(BaseModel):
     match_amount: bool = False
 
 
+class SplitIn(BaseModel):
+    pot_id: int
+    amount: Decimal = Field(gt=0, decimal_places=2)
+
+
+class SplitsIn(BaseModel):
+    splits: list[SplitIn]
+
+
 class PotBudgetIn(BaseModel):
     monthly_budget: Decimal = Field(ge=0)
+
+
+class PotBudgetItem(BaseModel):
+    pot_id: int
+    monthly_budget: Decimal = Field(ge=0, decimal_places=2)
+
+
+class PotBudgetsIn(BaseModel):
+    """Edit pots: every changed pot's budget, saved together."""
+
+    budgets: list[PotBudgetItem] = Field(min_length=1)
+
+    @field_validator("budgets")
+    @classmethod
+    def one_entry_per_pot(cls, budgets: list[PotBudgetItem]) -> list[PotBudgetItem]:
+        ids = [b.pot_id for b in budgets]
+        if len(set(ids)) != len(ids):
+            raise ValueError("each pot can appear only once")
+        return budgets
 
 
 class RefreshOut(BaseModel):

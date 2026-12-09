@@ -12,6 +12,7 @@ import pytest_asyncio
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from app.config import settings
 from app.models.transaction import Transaction
 from app.services import categoriser
 from app.services.device_auth import create_device
@@ -333,7 +334,7 @@ async def test_sync_inserts_categorises_and_allocates(seeded: AsyncSession) -> N
     results = await sync_all(seeded, provider=p, trigger="test")
     assert results[0].inserted == 6 and results[0].error is None
     # first sync looks back INITIAL_HISTORY_DAYS
-    assert p.calls[0][0] == TODAY - timedelta(days=90)
+    assert p.calls[0][0] == TODAY - timedelta(days=settings.INITIAL_HISTORY_DAYS)
 
     summary = await compute_month(seeded, 2026, 12, TODAY)
     pots = {line.name: line for line in summary.pots}
@@ -648,6 +649,33 @@ async def test_live_sync_overrides_chase_statement_from_its_first_day(
 
 
 @pytest.mark.asyncio
+async def test_live_sync_overrides_amex_statement_from_its_first_day(
+    seeded: AsyncSession,
+) -> None:
+    # Arrange: Lunch Flow names the bank "American Express", not "Amex"
+    p = FakeProvider()
+    p.accounts = [
+        ProviderAccount("201", "Platinum Cashback", "American Express", "GBP", "ACTIVE")
+    ]
+    p.add("a1", date(2026, 11, 10), "20.00", "TESCO STORES 2041")
+    await sync_all(seeded, provider=p, trigger="test")
+    await _statement_with(
+        seeded, "amex", (date(2026, 10, 20), date(2026, 11, 19)),
+        [
+            (date(2026, 11, 3), "TESCO STORES", "5.00", "Groceries", False),  # before: counts
+            (date(2026, 11, 10), "TESCO STORES", "20.00", "Groceries", False),  # same as bank
+            (date(2026, 11, 12), "TESCO STORES", "7.00", "Groceries", False),  # bank is the record
+        ],
+    )
+
+    # Act
+    summary = await compute_month(seeded, 2026, 11, TODAY)
+
+    # Assert: £5 from the statement + £20 from the bank, nothing twice
+    assert _pot(summary, "Groceries").spent == Decimal("25.00")
+
+
+@pytest.mark.asyncio
 async def test_amex_tap_stops_counting_once_statement_covers_it(
     seeded: AsyncSession,
 ) -> None:
@@ -693,3 +721,19 @@ async def test_income_rule_applies_to_uploaded_statement(
     assert resp.status_code == 200, resp.text
     assert _pot(summary, "Rent & bills").income == Decimal("900.00")
     assert summary.unallocated_count == 0
+
+
+@pytest.mark.asyncio
+async def test_money_paid_back_reduces_the_pots_net_spend(seeded: AsyncSession) -> None:
+    # Arrange: a £60 team lunch, and a friend paying £60 back for it
+    p = FakeProvider()
+    p.add("d1", TODAY - timedelta(days=2), "60.00", "PRET A MANGER")
+    p.add("d2", TODAY - timedelta(days=1), "60.00", "From Sam - PRET lunch", credit=True)
+    await sync_all(seeded, provider=p, trigger="test")
+
+    # Act
+    pot = _pot(await compute_month(seeded, TODAY.year, TODAY.month, TODAY), "Eating out")
+
+    # Assert: the pot has used nothing, so all of it is left
+    assert (pot.spent, pot.income, pot.net_spent) == (Decimal("60.00"), Decimal("60.00"), 0)
+    assert pot.remaining == pot.budget

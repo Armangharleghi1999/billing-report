@@ -32,8 +32,9 @@ class Settings(BaseSettings):
     # Re-fetch this many days before the newest booked transaction, to catch
     # late postings and pending -> booked changes.
     SYNC_OVERLAP_DAYS: int = 10
-    # How far back the very first sync of an account goes.
-    INITIAL_HISTORY_DAYS: int = 90
+    # How far back the first sync of a newly linked account reaches. Later
+    # syncs only re-read recent days, so history missed here is never fetched.
+    INITIAL_HISTORY_DAYS: int = 730
     # Minimum gap between syncs triggered from the phone.
     REFRESH_DEBOUNCE_SECONDS: int = 120
 
