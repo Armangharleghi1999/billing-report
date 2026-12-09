@@ -76,15 +76,27 @@ final class AppModel {
         await load()
     }
 
+    func split(_ item: Item, parts: [Split]) async throws {
+        guard let client else { throw APIError(message: "Not connected") }
+        _ = try await client.setSplits(for: item, parts: parts)
+        await load()
+    }
+
+    func clearSplit(_ item: Item) async throws {
+        guard let client else { throw APIError(message: "Not connected") }
+        try await client.clearSplits(for: item)
+        await load()
+    }
+
     func deleteTap(_ item: Item) async throws {
         guard let client else { throw APIError(message: "Not connected") }
         try await client.deleteTap(item)
         await load()
     }
 
-    func setBudget(_ pot: Pot, amount: Decimal) async throws {
+    func setBudgets(_ budgets: [Int: Decimal]) async throws {
         guard let client else { throw APIError(message: "Not connected") }
-        apply(try await client.setBudget(potID: pot.id, amount: amount))
+        apply(try await client.setBudgets(budgets))
     }
 
     func testConnection() async -> String {

@@ -8,12 +8,14 @@ SwiftUI app and home-screen widget for the live pots backend
 - **Pots** (home): total left this month, a bar per pot with a tick for how
   far through the month you are (green on pace, orange ahead of pace, red
   over budget), pending and Apple Pay amounts, pull to refresh.
+  **Edit pots** unlocks every pot's budget; the total and what's left update
+  as you type, and Save stores them all at once.
 - **Pot detail**: this month's payments in the pot. Tap or swipe to move one
   to another pot; swipe to remove an Apple Pay tap that didn't go through.
 - **To sort**: money in with no pot and spending no rule recognised. For money
   in you can save a rule so that payer always goes to the same pot.
 - **Settings**: server address and device token, Face ID lock, linked
-  accounts and their last sync, monthly budgets.
+  accounts and their last sync.
 - **Widget** (small and medium): total left and the pots that need attention.
   It shows the numbers from the last time the app loaded.
 

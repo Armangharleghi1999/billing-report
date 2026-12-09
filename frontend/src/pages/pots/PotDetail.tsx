@@ -7,8 +7,6 @@ import {
   fetchPots,
   money,
   monthTitle,
-  num,
-  setPotBudget,
   type Item,
   type PotsResponse,
 } from "../../api/pots";
@@ -24,8 +22,6 @@ export default function PotDetail() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [moving, setMoving] = useState<Item | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [budgetInput, setBudgetInput] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -55,18 +51,6 @@ export default function PotDetail() {
     }
   };
 
-  const saveBudget = async () => {
-    const value = Number(budgetInput);
-    if (!Number.isFinite(value) || value < 0) return;
-    try {
-      await setPotBudget(potId, value);
-      setEditing(false);
-      load();
-    } catch (e) {
-      setError(e as Error);
-    }
-  };
-
   if (error && !pots) return <ErrorPanel error={error} onRetry={load} />;
   if (!pots || !items) return <p className="lp-muted">Loading…</p>;
   if (!pot)
@@ -88,46 +72,6 @@ export default function PotDetail() {
             ‹ {monthTitle(month)}
           </Link>
           <h2>{pot.name}</h2>
-        </div>
-        <div className="lp-header-actions">
-          {editing ? (
-            <form
-              className="lp-inline-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                saveBudget();
-              }}
-            >
-              <label className="lp-muted lp-small" htmlFor="budget">
-                Monthly budget £
-              </label>
-              <input
-                id="budget"
-                type="number"
-                min="0"
-                step="1"
-                value={budgetInput}
-                onChange={(e) => setBudgetInput(e.target.value)}
-                autoFocus
-              />
-              <button className="lp-btn lp-btn-primary" type="submit">
-                Save
-              </button>
-              <button className="lp-btn" type="button" onClick={() => setEditing(false)}>
-                Cancel
-              </button>
-            </form>
-          ) : (
-            <button
-              className="lp-btn"
-              onClick={() => {
-                setBudgetInput(String(num(pot.budget)));
-                setEditing(true);
-              }}
-            >
-              Change budget
-            </button>
-          )}
         </div>
       </div>
 

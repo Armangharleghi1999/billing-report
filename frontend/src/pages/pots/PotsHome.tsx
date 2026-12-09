@@ -6,7 +6,9 @@ import {
   money,
   num,
   refreshPots,
+  setPotBudgets,
   timeAgo,
+  withBudgets,
   type PotsResponse,
 } from "../../api/pots";
 import { ErrorPanel, MonthNav, PotRow } from "../../components/pots/PotsUI";
@@ -21,6 +23,9 @@ export default function PotsHome() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // Edit pots: the budget typed for each pot, by pot id. null when not editing.
+  const [drafts, setDrafts] = useState<Record<number, string> | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,28 +62,97 @@ export default function PotsHome() {
   const setMonth = (m: string) =>
     setParams(m === currentMonth() ? {} : { month: m });
 
+  const editing = drafts !== null;
+  const parsed = parseDrafts(drafts ?? {});
+  const saved = (id: number) => num(data?.pots.find((p) => p.id === id)?.budget);
+  const changed: Record<number, number> = Object.fromEntries(
+    Object.entries(parsed.values).filter(
+      ([id, v]) => Math.round(v * 100) !== Math.round(saved(Number(id)) * 100)
+    )
+  );
+  const shown = data && editing ? withBudgets(data, parsed.values) : data;
+
+  const startEditing = () => {
+    if (!data) return;
+    setNotice(null);
+    setDrafts(Object.fromEntries(data.pots.map((p) => [p.id, num(p.budget).toFixed(2)])));
+  };
+
+  const saveBudgets = async () => {
+    if (parsed.invalid.size > 0) return;
+    if (Object.keys(changed).length === 0) {
+      setDrafts(null);
+      return;
+    }
+    setSaving(true);
+    try {
+      setData(await setPotBudgets(changed, isCurrent ? undefined : month));
+      setDrafts(null);
+      setError(null);
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="lp-page">
       <div className="lp-header">
         <MonthNav month={month} onChange={setMonth} isCurrent={isCurrent} />
-        <div className="lp-header-actions">
-          <Link className="lp-btn" to={`/to-sort${isCurrent ? "" : `?month=${month}`}`}>
-            To sort{data && data.unallocated_count > 0 ? ` (${data.unallocated_count})` : ""}
-          </Link>
-          {isCurrent && (
-            <button className="lp-btn lp-btn-primary" onClick={refresh} disabled={refreshing}>
-              {refreshing ? "Refreshing…" : "Refresh from bank"}
+        {editing ? (
+          <div className="lp-header-actions">
+            <button className="lp-btn" onClick={() => setDrafts(null)} disabled={saving}>
+              Cancel
             </button>
-          )}
-        </div>
+            <button
+              className="lp-btn lp-btn-primary"
+              onClick={saveBudgets}
+              disabled={saving || parsed.invalid.size > 0}
+            >
+              {saving ? "Saving…" : "Save pots"}
+            </button>
+          </div>
+        ) : (
+          <div className="lp-header-actions">
+            <Link className="lp-btn" to={`/to-sort${isCurrent ? "" : `?month=${month}`}`}>
+              To sort{data && data.unallocated_count > 0 ? ` (${data.unallocated_count})` : ""}
+            </Link>
+            {data && data.pots.length > 0 && (
+              <button className="lp-btn" onClick={startEditing}>
+                Edit pots
+              </button>
+            )}
+            {isCurrent && (
+              <button className="lp-btn lp-btn-primary" onClick={refresh} disabled={refreshing}>
+                {refreshing ? "Refreshing…" : "Refresh from bank"}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {error && !data && <ErrorPanel error={error} onRetry={load} />}
       {loading && !data && !error && <p className="lp-muted">Loading pots…</p>}
 
-      {data && (
+      {data && shown && (
         <>
-          <Summary data={data} isCurrent={isCurrent} notice={notice} error={error} />
+          <Summary
+            data={shown}
+            isCurrent={isCurrent}
+            notice={notice}
+            error={error}
+            budgetChange={editing ? num(shown.total_budget) - num(data.total_budget) : 0}
+          />
+          {editing && (
+            <div className="lp-card lp-callout lp-edit-note" role="status">
+              Editing pots. Each budget applies to every month; the total and what's left
+              update as you type.
+              {parsed.invalid.size > 0 && (
+                <span className="lp-error"> Enter an amount of £0 or more for every pot.</span>
+              )}
+            </div>
+          )}
           {data.pots.length === 0 ? (
             <div className="lp-card lp-empty">
               <h3>No pots yet</h3>
@@ -88,17 +162,20 @@ export default function PotsHome() {
             </div>
           ) : (
             <div className="lp-pot-grid">
-              {data.pots.map((p) => (
+              {shown.pots.map((p) => (
                 <PotRow
                   key={p.id}
                   pot={p}
                   monthFraction={data.month_fraction}
                   month={isCurrent ? undefined : month}
+                  budgetInput={drafts?.[p.id]}
+                  budgetInvalid={parsed.invalid.has(p.id)}
+                  onBudgetChange={(v) => setDrafts((d) => d && { ...d, [p.id]: v })}
                 />
               ))}
             </div>
           )}
-          <Extras data={data} month={isCurrent ? undefined : month} />
+          {!editing && <Extras data={data} month={isCurrent ? undefined : month} />}
         </>
       )}
     </div>
@@ -110,11 +187,13 @@ function Summary({
   isCurrent,
   notice,
   error,
+  budgetChange,
 }: {
   data: PotsResponse;
   isCurrent: boolean;
   notice: string | null;
   error: Error | null;
+  budgetChange: number;
 }) {
   const remaining = num(data.total_remaining);
   const used = num(data.total_budget) > 0
@@ -128,6 +207,11 @@ function Summary({
         <div className={`lp-big ${remaining < 0 ? "lp-neg" : ""}`}>{money(remaining)}</div>
         <div className="lp-muted">
           of {money(data.total_budget)}
+          {Math.round(budgetChange * 100) !== 0 && (
+            <span className={`lp-budget-change ${budgetChange < 0 ? "lp-neg" : "lp-pos"}`}>
+              {" "}({budgetChange > 0 ? "+" : "−"}{money(Math.abs(budgetChange))})
+            </span>
+          )}
           {isCurrent && <> · day {data.day_of_month} of {data.days_in_month}</>}
         </div>
       </div>
@@ -196,4 +280,20 @@ function Extras({ data, month }: { data: PotsResponse; month?: string }) {
     );
   }
   return <>{items}</>;
+}
+
+/** The typed budgets as numbers; any that aren't £0 or more (to the penny) are left out as invalid. */
+function parseDrafts(drafts: Record<number, string>) {
+  const values: Record<number, number> = {};
+  const invalid = new Set<number>();
+  for (const [id, raw] of Object.entries(drafts)) {
+    const text = raw.trim();
+    const value = Number(text);
+    if (text === "" || !Number.isFinite(value) || value < 0 || !/^\d*(\.\d{0,2})?$/.test(text)) {
+      invalid.add(Number(id)); // the pot keeps showing its saved budget
+    } else {
+      values[Number(id)] = value;
+    }
+  }
+  return { values, invalid };
 }

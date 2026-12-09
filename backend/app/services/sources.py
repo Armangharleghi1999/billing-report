@@ -2,8 +2,8 @@
 
 Uploaded PDF statements (Amex, Chase) and live bank sync (Lunch Flow) can
 describe the same payments. For each bank, live sync is the record from the
-first day it has data; before that, and for banks with no live link (Amex
-today), the statements are. Apple Pay taps count until the bank's own record
+first day it has data; before that, and for banks with no live link, the
+statements are. Apple Pay taps count until the bank's own record
 of the payment arrives: a matched bank row, or a statement covering the day.
 """
 
@@ -22,16 +22,22 @@ from app.models.transaction import Transaction
 # Statement sources that are uploaded PDFs (not live sync).
 PDF_SOURCES = ("amex", "chase")
 
-# Words in an Apple Pay card's name that say which bank issued it.
-_CARD_BANKS = {"amex": ("amex", "american express"), "chase": ("chase",)}
+# Names each statement bank goes by, in Apple Pay card names and in the
+# institution Lunch Flow reports ("American Express", "Chase Bank").
+BANK_NAMES = {"amex": ("amex", "american express"), "chase": ("chase",)}
 
 
 def bank_of_card(card_name: str | None) -> str | None:
     name = (card_name or "").lower()
-    for bank, words in _CARD_BANKS.items():
+    for bank, words in BANK_NAMES.items():
         if any(w in name for w in words):
             return bank
     return None
+
+
+def is_bank_institution(bank: str):
+    """SQL condition: this linked account belongs to the given statement bank."""
+    return or_(*(BankAccount.institution.ilike(f"%{w}%") for w in BANK_NAMES[bank]))
 
 
 async def first_live_day(session: AsyncSession, bank: str) -> date | None:
@@ -40,7 +46,7 @@ async def first_live_day(session: AsyncSession, bank: str) -> date | None:
         await session.execute(
             select(func.min(Transaction.date))
             .join(BankAccount, Transaction.account_id == BankAccount.id)
-            .where(BankAccount.institution.ilike(f"%{bank}%"))
+            .where(is_bank_institution(bank))
         )
     ).scalar()
 

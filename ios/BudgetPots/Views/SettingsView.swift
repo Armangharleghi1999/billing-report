@@ -54,9 +54,6 @@ struct SettingsView: View {
                         AccountRow(account: account)
                     }
                 }
-                Section {
-                    NavigationLink("Monthly budgets") { BudgetsView() }
-                }
             }
         }
         .navigationTitle("Settings")
@@ -102,67 +99,5 @@ struct AccountRow: View {
                     .foregroundStyle(.secondary)
             }
         }
-    }
-}
-
-struct BudgetsView: View {
-    @Environment(AppModel.self) private var model
-    @State private var drafts: [Int: Decimal] = [:]
-    @State private var error: String?
-
-    var body: some View {
-        Form {
-            Section {
-                ForEach(model.pots?.pots ?? []) { pot in
-                    HStack {
-                        Text(pot.name)
-                        Spacer()
-                        TextField(
-                            "Budget",
-                            value: Binding(
-                                get: { drafts[pot.id] ?? pot.budget.value },
-                                set: { drafts[pot.id] = $0 }
-                            ),
-                            format: .currency(code: "GBP")
-                        )
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 140)
-                    }
-                }
-            } footer: {
-                Text("Total \(totalFormatted) a month")
-            }
-            if let error {
-                Section { Text(error).foregroundStyle(.red) }
-            }
-        }
-        .navigationTitle("Monthly budgets")
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { Task { await save() } }
-                    .disabled(drafts.isEmpty)
-            }
-        }
-    }
-
-    private var totalFormatted: String {
-        let total = (model.pots?.pots ?? []).reduce(Decimal(0)) { sum, pot in
-            sum + (drafts[pot.id] ?? pot.budget.value)
-        }
-        return Money(total).formatted
-    }
-
-    private func save() async {
-        for pot in model.pots?.pots ?? [] {
-            guard let amount = drafts[pot.id], amount != pot.budget.value else { continue }
-            do {
-                try await model.setBudget(pot, amount: amount)
-            } catch {
-                self.error = error.localizedDescription
-                return
-            }
-        }
-        drafts = [:]
     }
 }

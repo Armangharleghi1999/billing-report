@@ -103,6 +103,36 @@ async def test_chase_lines_covered_by_live_sync_are_skipped(db_session: AsyncSes
     assert len(kept) == 2 and skipped == 0
 
 
+@pytest.mark.asyncio
+async def test_amex_lines_covered_by_live_sync_are_skipped(db_session: AsyncSession) -> None:
+    # Arrange: Lunch Flow has the Amex card from 12 Sep, named "American Express"
+    live = await _statement(db_session, "lunchflow", "live")
+    account = BankAccount(
+        provider="lunchflow", provider_account_id="2", name="Platinum Cashback",
+        institution="American Express", statement_id=live.id,
+    )
+    db_session.add(account)
+    await db_session.flush()
+    db_session.add(
+        Transaction(
+            statement_id=live.id, account_id=account.id, provider_txn_id="y",
+            date=date(2026, 9, 12), description="TESCO", amount=Decimal("4.00"),
+            is_credit=False, status="booked",
+        )
+    )
+    await db_session.commit()
+    parsed = [
+        ParsedTransaction(date(2026, 9, 11), "BEFORE", Decimal("1")),
+        ParsedTransaction(date(2026, 9, 12), "AFTER", Decimal("2")),
+    ]
+
+    # Act
+    kept, skipped = await ingest.drop_lines_covered_by_live_sync(db_session, "amex", parsed)
+
+    # Assert
+    assert [t.description for t in kept] == ["BEFORE"] and skipped == 1
+
+
 def test_barclays_statement_is_not_detected_as_chase(monkeypatch: pytest.MonkeyPatch) -> None:
     # Arrange: Barclays text contains "PURCHASE", which contains "CHASE"
     monkeypatch.setattr(

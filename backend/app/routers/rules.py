@@ -237,7 +237,7 @@ async def rescan_rules(session: AsyncSession = Depends(get_session)) -> dict:
     updated = 0
     matched_rule_ids: list[int] = []
     for txn in transactions:
-        new_cat, rule_id = categorise(text_for(txn))
+        new_cat, rule_id = categorise(text_for(txn), txn.is_credit)
         if rule_id is not None:
             matched_rule_ids.append(rule_id)
         if txn.category_source == "rule" and new_cat != txn.category:

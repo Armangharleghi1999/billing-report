@@ -9,7 +9,7 @@ import re
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -19,31 +19,37 @@ from app.models.income_rule import IncomeRule
 from app.models.pot import Pot
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
 from app.schemas.phone import (
     AccountOut,
     ItemOut,
     PotBudgetIn,
+    PotBudgetsIn,
     PotOut,
     PotsOut,
     RefreshOut,
     SetPotIn,
+    SplitOut,
+    SplitsIn,
     TapIn,
     TapOut,
 )
 from app.services.categoriser import DEFAULT_CATEGORY
 from app.services.clock import local_today
 from app.services.device_auth import require_device
+from app.services.pots import (
+    INTERNAL_CATEGORIES,
+    allocate,
+    classify,
+    compute_month,
+    load_pot_map,
+    load_splits,
+    month_bounds,
+)
 from app.services.sources import (
     countable_taps,
     countable_transactions,
     statement_source_by_id,
-)
-from app.services.pots import (
-    INTERNAL_CATEGORIES,
-    classify,
-    compute_month,
-    load_pot_map,
-    month_bounds,
 )
 from app.services.sync import seconds_since_last_sync, sync_all
 from app.services.taps import record_tap
@@ -95,6 +101,7 @@ async def build_pots(session: AsyncSession, month: str | None) -> PotsOut:
                 spent=line.spent,
                 pending=line.pending,
                 income=line.income,
+                net_spent=line.net_spent,
                 remaining=line.remaining,
                 used_fraction=round(used, 4),
                 status=status,
@@ -181,7 +188,12 @@ async def _items_for_month(
 _ORIGIN = {"lunchflow": "bank", "amex": "amex statement", "chase": "chase statement"}
 
 
-def _txn_item(t: Transaction, sources: dict[int, str] | None = None) -> ItemOut:
+def _txn_item(
+    t: Transaction,
+    sources: dict[int, str] | None = None,
+    splits: list[TransactionSplit] | None = None,
+    pot_amount: Decimal | None = None,
+) -> ItemOut:
     source = (sources or {}).get(t.statement_id or 0)
     return ItemOut(
         kind="transaction",
@@ -196,6 +208,8 @@ def _txn_item(t: Transaction, sources: dict[int, str] | None = None) -> ItemOut:
         pot_id=t.pot_id,
         pot_source=t.pot_source,
         origin="bank" if t.account_id is not None else _ORIGIN.get(source or "", source),
+        splits=[SplitOut(pot_id=s.pot_id, amount=s.amount) for s in splits or []],
+        pot_amount=pot_amount,
     )
 
 
@@ -229,16 +243,15 @@ async def pot_items(
         raise HTTPException(404, "Pot not found")
     txns, taps = await _items_for_month(session, year, mon)
     sources = await statement_source_by_id(session)
+    splits = await load_splits(session, [t.id for t in txns])
     items: list[ItemOut] = []
     for t in txns:
         kind = classify(t)
-        if (
-            kind == "spend"
-            and pot_map.pot_for_spend(t.category, t.pot_id) == pot_id
-            or kind == "income"
-            and pot_map.pot_for_income(t.category, t.pot_id) == pot_id
-        ):
-            items.append(_txn_item(t, sources))
+        if kind not in ("spend", "income"):
+            continue
+        for part_pot, part in allocate(t, kind, pot_map, splits.get(t.id)):
+            if part_pot == pot_id:
+                items.append(_txn_item(t, sources, splits.get(t.id), part))
     for tap in taps:
         if tap.category in INTERNAL_CATEGORIES:
             continue
@@ -257,8 +270,11 @@ async def to_sort(
     pot_map = await load_pot_map(session)
     txns, taps = await _items_for_month(session, year, mon)
     sources = await statement_source_by_id(session)
+    split_ids = set(await load_splits(session, [t.id for t in txns]))
     items: list[ItemOut] = []
     for t in txns:
+        if t.id in split_ids:
+            continue  # sorted by hand into several pots
         kind = classify(t)
         if (
             kind == "income"
@@ -298,6 +314,7 @@ async def set_transaction_pot(
     if txn is None:
         raise HTTPException(404, "Transaction not found")
     await _check_pot(session, body.pot_id)
+    await session.execute(delete(TransactionSplit).where(TransactionSplit.transaction_id == txn.id))
     txn.pot_id = body.pot_id
     txn.pot_source = "manual" if body.pot_id is not None else None
     if body.save_rule and body.pot_id is not None and classify(txn) == "income":
@@ -311,6 +328,56 @@ async def set_transaction_pot(
         )
     await session.commit()
     return _txn_item(txn, await statement_source_by_id(session))
+
+
+@router.put("/transactions/{txn_id}/splits", response_model=ItemOut)
+async def set_transaction_splits(
+    txn_id: int, body: SplitsIn, session: AsyncSession = Depends(get_session)
+) -> ItemOut:
+    """Customise allocation: split one payment across several pots."""
+    txn = await session.get(Transaction, txn_id)
+    if txn is None:
+        raise HTTPException(404, "Transaction not found")
+    if classify(txn) not in ("spend", "income"):
+        raise HTTPException(422, "Only spending and money from others can be split")
+    if len(body.splits) < 2:
+        raise HTTPException(422, "Choose at least two pots to split between")
+    pot_ids = [s.pot_id for s in body.splits]
+    if len(set(pot_ids)) != len(pot_ids):
+        raise HTTPException(422, "Each pot can appear only once in a split")
+    for pot_id in pot_ids:
+        await _check_pot(session, pot_id)
+    total = sum((s.amount for s in body.splits), Decimal(0))
+    if total != Decimal(txn.amount):
+        raise HTTPException(
+            422, f"The parts add up to £{total:.2f}, not the payment's £{Decimal(txn.amount):.2f}"
+        )
+
+    await session.execute(delete(TransactionSplit).where(TransactionSplit.transaction_id == txn.id))
+    session.add_all(
+        TransactionSplit(transaction_id=txn.id, pot_id=s.pot_id, amount=s.amount)
+        for s in body.splits
+    )
+    # The parts decide the pots; "split" also keeps income rules off it.
+    txn.pot_id = None
+    txn.pot_source = "split"
+    await session.commit()
+    splits = (await load_splits(session, [txn.id])).get(txn.id)
+    return _txn_item(txn, await statement_source_by_id(session), splits)
+
+
+@router.delete("/transactions/{txn_id}/splits", status_code=204)
+async def delete_transaction_splits(
+    txn_id: int, session: AsyncSession = Depends(get_session)
+) -> None:
+    """Undo a split: the payment goes back to its usual pot, or to sort."""
+    txn = await session.get(Transaction, txn_id)
+    if txn is None:
+        raise HTTPException(404, "Transaction not found")
+    await session.execute(delete(TransactionSplit).where(TransactionSplit.transaction_id == txn.id))
+    if txn.pot_source == "split":
+        txn.pot_source = None
+    await session.commit()
 
 
 @router.post("/taps", response_model=TapOut)
@@ -373,6 +440,27 @@ async def delete_tap(tap_id: int, session: AsyncSession = Depends(get_session)) 
         raise HTTPException(404, "Tap not found")
     tap.status = "deleted"
     await session.commit()
+
+
+@router.put("/pots", response_model=PotsOut)
+async def set_pot_budgets(
+    body: PotBudgetsIn,
+    month: str | None = Query(None, description="YYYY-MM to return; defaults to this month"),
+    session: AsyncSession = Depends(get_session),
+) -> PotsOut:
+    """Edit pots: save several budgets at once. All or nothing."""
+    _parse_month(month)
+    ids = [entry.pot_id for entry in body.budgets]
+    pots = {
+        p.id: p
+        for p in (await session.execute(select(Pot).where(Pot.id.in_(ids)))).scalars()
+    }
+    if len(pots) != len(ids):
+        raise HTTPException(404, "Pot not found")
+    for entry in body.budgets:
+        pots[entry.pot_id].monthly_budget = entry.monthly_budget
+    await session.commit()
+    return await build_pots(session, month)
 
 
 @router.put("/pots/{pot_id}", response_model=PotsOut)

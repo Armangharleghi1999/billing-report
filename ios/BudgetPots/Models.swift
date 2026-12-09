@@ -7,9 +7,31 @@ struct Pot: Codable, Identifiable, Hashable {
     let spent: Money
     let pending: Money
     let income: Money
+    let netSpent: Money?  // spent - income; optional so older servers still decode
     let remaining: Money
     let usedFraction: Double
     let status: String  // ok | ahead | over
+
+    /// What the pot has really used: spending less money paid back into it.
+    var used: Money { netSpent ?? Money(spent.value - income.value) }
+
+    /// The pot as it would look with another budget (Edit pots preview).
+    /// Same rules as the server's build_pots.
+    func withBudget(_ newBudget: Decimal, monthFraction: Double) -> Pot {
+        let net = used.value
+        let left = newBudget - net
+        let usedFraction: Double
+        if newBudget > 0 {
+            usedFraction = NSDecimalNumber(decimal: net / newBudget).doubleValue
+        } else {
+            usedFraction = net > 0 ? 1 : 0
+        }
+        let status = left < 0 ? "over" : (usedFraction > monthFraction + 0.1 ? "ahead" : "ok")
+        return Pot(
+            id: id, name: name, budget: Money(newBudget), spent: spent, pending: pending,
+            income: income, netSpent: netSpent, remaining: Money(left),
+            usedFraction: usedFraction, status: status)
+    }
 }
 
 struct Account: Codable, Identifiable, Hashable {
@@ -40,6 +62,24 @@ struct PotsResponse: Codable {
     let lastSyncedAt: String?
 }
 
+extension PotsResponse {
+    /// The pots with these budgets in place, totals included (Edit pots preview).
+    func withBudgets(_ budgets: [Int: Decimal]) -> PotsResponse {
+        let edited = pots.map { pot in
+            budgets[pot.id].map { pot.withBudget($0, monthFraction: monthFraction) } ?? pot
+        }
+        return PotsResponse(
+            month: month, dayOfMonth: dayOfMonth, daysInMonth: daysInMonth,
+            monthFraction: monthFraction,
+            totalBudget: Money(edited.reduce(Decimal(0)) { $0 + $1.budget.value }),
+            totalSpent: totalSpent, totalIncome: totalIncome,
+            totalRemaining: Money(edited.reduce(Decimal(0)) { $0 + $1.remaining.value }),
+            salary: salary, unallocatedIncome: unallocatedIncome,
+            unallocatedCount: unallocatedCount, unpottedSpend: unpottedSpend,
+            pots: edited, accounts: accounts, lastSyncedAt: lastSyncedAt)
+    }
+}
+
 struct RefreshResponse: Codable {
     let synced: Bool
     let message: String
@@ -60,9 +100,24 @@ struct Item: Codable, Hashable {
     let potId: Int?
     let potSource: String?
     let cardName: String?
+    /// Customise allocation: the pots this payment is split across.
+    let splits: [Split]?
+    /// In a pot's list: the part of this payment that is in that pot.
+    let potAmount: Money?
 
     var uid: String { "\(kind)-\(id)" }
     var isTap: Bool { kind == "tap" }
+    var isSplit: Bool { !(splits ?? []).isEmpty }
+}
+
+/// One part of a split payment.
+struct Split: Codable, Hashable {
+    let potId: Int
+    let amount: Money
+}
+
+struct SplitsBody: Encodable {
+    let splits: [Split]
 }
 
 struct SetPotBody: Encodable {
@@ -80,8 +135,13 @@ struct SetPotBody: Encodable {
     }
 }
 
-struct BudgetBody: Encodable {
-    let monthlyBudget: Money
+/// Edit pots: every changed budget, saved together.
+struct BudgetsBody: Encodable {
+    struct Entry: Encodable {
+        let potId: Int
+        let monthlyBudget: Money
+    }
+    let budgets: [Entry]
 }
 
 enum ServerDate {

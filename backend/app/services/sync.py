@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -26,6 +26,7 @@ from app.models.statement import Statement
 from app.models.sync_run import SyncRun
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
+from app.models.transaction_split import TransactionSplit
 from app.services.categoriser import categorisation_text, categorise
 from app.services.clock import local_now, local_today
 from app.services.lunchflow import (
@@ -136,7 +137,7 @@ def _apply(row: Transaction, pt: ProviderTransaction) -> bool:
             setattr(row, key, value)
             changed = True
     if changed and row.category_source == "rule":
-        row.category, _ = categorise(_categorise_text(pt))
+        row.category, _ = categorise(_categorise_text(pt), pt.is_credit)
     return changed
 
 
@@ -178,7 +179,7 @@ async def sync_account(
             if _apply(row, pt):
                 result.updated += 1
             continue
-        category, _ = categorise(_categorise_text(pt))
+        category, _ = categorise(_categorise_text(pt), pt.is_credit)
         row = Transaction(
             statement_id=account.statement_id,
             account_id=account.id,
@@ -226,6 +227,17 @@ async def sync_account(
             if old.pot_source == "manual":
                 twin.pot_id = old.pot_id
                 twin.pot_source = "manual"
+            if old.pot_source == "split":
+                await session.execute(
+                    update(TransactionSplit)
+                    .where(TransactionSplit.transaction_id == old.id)
+                    .values(transaction_id=twin.id)
+                )
+                twin.pot_source = "split"
+        # Splits of a pending payment that was dropped go with it.
+        await session.execute(
+            delete(TransactionSplit).where(TransactionSplit.transaction_id == old.id)
+        )
         taps = (
             (
                 await session.execute(

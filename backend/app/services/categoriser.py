@@ -9,6 +9,11 @@ from app.models.transaction import Transaction
 
 DEFAULT_CATEGORY = "Other"
 
+# Categories that only describe money coming in. Their rules are often loose
+# ("KFC" for a friend paying you back for KFC), so they never apply to a
+# payment going out.
+CREDIT_ONLY_CATEGORIES = {"Income", "Money From Friends"}
+
 _rules_cache: list[dict] | None = None
 
 
@@ -53,16 +58,19 @@ def text_for(txn: Transaction) -> str:
     return categorisation_text(txn.description, txn.merchant)
 
 
-def categorise(description: str) -> tuple[str, int | None]:
+def categorise(description: str, is_credit: bool | None = None) -> tuple[str, int | None]:
     """Return (category, rule_id) for a transaction description.
 
     Uses the in-memory cache. Returns (DEFAULT_CATEGORY, None) if no rule matches
-    or if the cache hasn't been loaded yet.
+    or if the cache hasn't been loaded yet. For a payment out (is_credit=False),
+    rules for income-only categories are skipped.
     """
     if _rules_cache is None:
         return DEFAULT_CATEGORY, None
     text = description.upper()
     for rule in _rules_cache:
+        if is_credit is False and rule["category"] in CREDIT_ONLY_CATEGORIES:
+            continue
         if rule["_compiled"].search(text):
             return rule["category"], rule["id"]
     return DEFAULT_CATEGORY, None
@@ -108,7 +116,7 @@ async def recategorise_all(session: AsyncSession) -> int:
     count = 0
     matched_rule_ids: list[int] = []
     for txn in transactions:
-        new_cat, rule_id = categorise(text_for(txn))
+        new_cat, rule_id = categorise(text_for(txn), txn.is_credit)
         if rule_id is not None:
             matched_rule_ids.append(rule_id)
         if txn.category_source == "rule" and new_cat != txn.category:
