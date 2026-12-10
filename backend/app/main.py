@@ -24,6 +24,7 @@ from app.routers import (
     rules,
     transactions,
 )
+from app.labelling.categories import ensure_categories
 from app.services.categoriser import load_rules
 from app.services.rule_migration import migrate_rules_from_json
 from app.services.scheduler import run_scheduler
@@ -70,6 +71,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                     session.add(CategoryName(name=name))
             await session.commit()
             logger.info("Seeded category_names table")
+
+    # Rules v2: the shipped categories (and custom ones for old names). Only
+    # adds rows to the new `categories` table; the app still reads the old names.
+    async with async_session() as session:
+        if await ensure_categories(session):
+            await session.commit()
+            logger.info("Added categories for rules v2")
 
     # Pull from Lunch Flow on a timer (no-op until LUNCHFLOW_API_KEY is set)
     stop = asyncio.Event()

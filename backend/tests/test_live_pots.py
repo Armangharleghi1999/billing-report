@@ -491,6 +491,17 @@ async def test_schema_upgrade_adds_columns_to_old_table() -> None:
             "status",
             "pot_id",
             "pot_source",
+            # rules v2 labelling
+            "counterparty",
+            "reference",
+            "processor",
+            "txn_type",
+            "merchant_id",
+            "category_id",
+            "suggested_category_id",
+            "label_state",
+            "label_source",
+            "label_rule_id",
         }
         assert await conn.run_sync(upgrade_schema) == []
         status = (
