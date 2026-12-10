@@ -9,6 +9,17 @@ sync                    Pull from Lunch Flow now
 seed FILE               Load pots, income rules and card names from JSON
 setup FILE              seed, sync, then seed again (first-time setup)
 pots [YYYY-MM]          Print what is left in each pot
+
+Rules v2 (shadow until switch-over; see docs/rules-v2-design.md):
+owner-names [NAME ...]  Show or set the names on your accounts (for spotting
+                        transfers to yourself)
+labelling-shadow [DIR]  Migrate old rules once, label every payment with the
+                        new pipeline and write a difference report to DIR
+                        (default: data/reports next to the database)
+labelling-eval [--sample N] [--gold FILE]
+                        Coverage and review load; --sample writes a gold-set
+                        CSV to check by hand, --gold scores against it
+                        (default FILE: data/gold/gold-set.csv)
 """
 
 from __future__ import annotations
@@ -130,6 +141,73 @@ async def cmd_pots(month: str | None) -> None:
         )
 
 
+def _data_dir() -> Path:
+    from app.config import settings
+
+    return settings.db_path.parent
+
+
+async def cmd_owner_names(names: list[str]) -> None:
+    from app.labelling.pipeline import get_owner_names, set_owner_names
+
+    async with async_session() as session:
+        if names:
+            await set_owner_names(session, names)
+            await session.commit()
+        current = await get_owner_names(session)
+    print("Names on your accounts:", ", ".join(current) if current else "(none set)")
+
+
+async def cmd_labelling_shadow(report_dir: str | None) -> None:
+    from app.labelling.shadow import shadow_run
+
+    out = Path(report_dir) if report_dir else _data_dir() / "reports"
+    async with async_session() as session:
+        result = await shadow_run(session, out)
+        await session.commit()
+    states: dict[str, int] = {}
+    for d in result.diffs:
+        states[d.label.state] = states.get(d.label.state, 0) + 1
+    print("Migration " + ("ran now" if result.migrated_now else "had already run; labels refreshed"))
+    print("Labels:", ", ".join(f"{k} {v}" for k, v in sorted(states.items())))
+    print(f"Report: {result.report_path}")
+    print(f"CSV:    {result.csv_path}")
+
+
+async def cmd_labelling_eval(args: list[str]) -> None:
+    from app.labelling.categories import load_category_index
+    from app.labelling.evaluate import evaluate, format_scores, read_gold, sample_gold
+    from app.labelling.pipeline import load_rows
+
+    gold_path = _data_dir() / "gold" / "gold-set.csv"
+    sample = None
+    use_gold = False
+    it = iter(args)
+    for arg in it:
+        if arg == "--sample":
+            sample = int(next(it, "300"))
+        elif arg == "--gold":
+            use_gold = True
+            nxt = next(it, None)
+            if nxt:
+                gold_path = Path(nxt)
+    async with async_session() as session:
+        cats = await load_category_index(session)
+        rows = await load_rows(session)
+        if not any(r.txn.label_state for r in rows):
+            sys.exit("No new labels yet: run `labelling-shadow` first.")
+        if sample:
+            if gold_path.exists():
+                sys.exit(f"{gold_path} already exists; move it before sampling again.")
+            n = sample_gold(rows, cats, gold_path, size=sample)
+            print(f"Wrote {n} payments to {gold_path}")
+            print("Check correct_category on each row (names are in category-names.txt), "
+                  "then run: labelling-eval --gold")
+            return
+        gold = read_gold(gold_path) if use_gold else None
+        print(format_scores(evaluate(rows, cats, gold)))
+
+
 def main(argv: list[str]) -> None:
     if not argv:
         sys.exit(__doc__)
@@ -156,6 +234,12 @@ def main(argv: list[str]) -> None:
             await cmd_pots(None)
         elif cmd == "pots":
             await cmd_pots(args[0] if args else None)
+        elif cmd == "owner-names":
+            await cmd_owner_names(args)
+        elif cmd == "labelling-shadow":
+            await cmd_labelling_shadow(args[0] if args else None)
+        elif cmd == "labelling-eval":
+            await cmd_labelling_eval(args)
         else:
             sys.exit(__doc__)
         await engine.dispose()

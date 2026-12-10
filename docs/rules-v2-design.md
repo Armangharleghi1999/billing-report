@@ -1,6 +1,8 @@
 # Rules v2: labelling design
 
-Status: **draft for review**. Nothing here is built yet.
+Status: phases 1–2 built and running as a **shadow** (§13): the new pipeline
+labels payments into new columns and writes a difference report; the app
+still reads the old labels until switch-over.
 Replaces: the regex rules and income rules described in [rules.md](rules.md).
 Mockups: [Rules v2 UX mockups](https://claude.ai/artifact/TMwBRAQmP7Yc5Jz6tAd9Xk), 9 phone screens. Press Play on
 an interactive one to click through.
@@ -85,14 +87,22 @@ cleaner is a small module with a fixture file of made-up example lines.
 Output:
 
 - `txn_type`: `card`, `direct_debit`, `standing_order`, `transfer_in`,
-  `transfer_out`, `round_up`, `card_repayment`, `interest`, `fee`, `cash`,
-  `refund`, `unknown`.
+  `transfer_out`, `round_up`, `savings_move`, `card_repayment`, `interest`,
+  `cashback`, `fee`, `cash`, `refund`, `unknown`.
 - `counterparty`: the cleaned name. Uppercase; with processor prefixes,
   card/store numbers, long references, dates and location suffixes removed;
   whitespace collapsed. `SUMUP *BREAD CO LONDON GB` becomes `BREAD CO`.
 - `reference`: the payment reference for transfers.
 - `processor`: `sumup`, `paypal`… kept so `PAYPAL *STEAM` and a plain PayPal
   transfer aren't confused.
+- `hint_name`: the provider's own merchant name when it differs (Amex via
+  Lunch Flow sends `SAINSBURYS` for `SAINSBURY'S LONDON`). Used only as a
+  second key for the merchant list.
+
+Built: `app/labelling/clean/` has `amex` (PDF and Lunch Flow), `chase` (PDF
+and Lunch Flow), `barclays` (Lunch Flow; Barclaycard is already linked, so it
+didn't wait for phase 6) and `generic` (any other bank, and Apple Pay taps).
+Fixtures are in `tests/fixtures/cleaning/`.
 
 The cleaners are pure functions and tested with fixtures, so adding Barclays or
 a new aggregator means adding one module and one fixture file.
@@ -101,11 +111,13 @@ a new aggregator means adding one module and one fixture file.
 
 The cleaned `counterparty` is resolved to an entity, in this order:
 
-1. **Your merchants:** exact match on an alias you already have (including
-   ones created by merging).
+1. **Your merchants:** the longest of your aliases that is a whole-word
+   prefix of the counterparty (including aliases from merging and from your
+   old rules). Payees and businesses have separate aliases.
 2. **UK merchant list:** the longest list alias that is a whole-word prefix of
-   the counterparty. `TESCO PFS 1234` matches `TESCO PFS` (fuel) rather than
-   `TESCO`. Whole-word matching is what stops `ROUND` matching `GROUNDED`.
+   the counterparty, then of `hint_name`. `TESCO PFS 1234` matches
+   `TESCO PFS` (fuel) rather than `TESCO`. Whole-word matching is what stops
+   `ROUND` matching `GROUNDED`.
 3. **Payee:** for transfers, a person entity keyed by name (and reference when
    rules need it). Payees are never looked up in the merchant list.
 4. **New merchant:** a fresh entity keyed by the counterparty, unknown until
@@ -119,8 +131,12 @@ not a regex.
 This replaces "it's internal because its category is Transfers" with
 structural evidence:
 
-- **Matched pair:** money out of one linked account and the same amount into
-  another within 3 days → both internal (`transfer_detector`, confirmed).
+- **Matched pair:** money out of one bank and the same amount into another
+  within 3 days → both internal (confirmed). Both lines must look like
+  transfers (not card purchases or direct debits), and either one is a card
+  repayment or the two names share a word: you're the recipient on the way
+  out and the sender on the way in. So £50 from a friend and £50 you send
+  someone else from another bank don't pair.
 - **Card repayment:** the cleaner flags `card_repayment` (e.g. "PAYMENT
   RECEIVED - THANK YOU" on the card, or a direct debit to the card's issuer).
 - **Round-ups and savings moves:** flagged by the cleaner.
@@ -140,17 +156,27 @@ The first of these that applies wins:
 | 3 | `rule`: a rule with conditions matched (§5) | confirmed | rule editor, or correction with conditions |
 | 4 | `merchant`: your default for this merchant or payee | confirmed | review queue, "This and future" or "Past and future"; onboarding |
 | 5 | `list`: the UK merchant list's category | **suggested** | the shipped list |
-| 6 | `similar`: a confirmed merchant whose name shares the first word, or a hint from the provider's category or merchant code | **suggested** | automatic |
+| 6 | `similar`: a confirmed merchant whose name shares the first word; a payee with your name (→ Between my accounts); what the line says (interest, cashback, fee, cash); a person you haven't labelled (→ Paid to people / Money from people); later, the provider's category or merchant code | **suggested** | automatic |
 | 7 | none | **unknown** | n/a |
 
 Money direction still matters. Salary and income categories only apply to
-money in. **A refund** (money in from a merchant you spend with) takes that
-merchant's category and goes back to its pot, as it does today, with
-`txn_type = refund`.
+money in. Spending categories apply both ways. **A refund** (money in from a
+merchant you spend with) takes that merchant's category and goes back to its
+pot, as it does today, with `txn_type = refund`. Someone paying you back for
+their share can also take a spending category (the J Smith mockup). A payee
+has separate defaults for money out and money in, so "Paid to people" never
+confirms their payments to you.
 
-**Generic retailers and payment platforms** (Amazon, eBay, big supermarkets
-that sell clothes and fuel, PayPal, Klarna, Clearpay) are marked
-`always_review`. One Amazon order can be a whole basket of pots, so these
+A rule that sets only a pot or a split (no category) confirms the payment,
+since you've said where the money goes. It keeps a category only if a stage
+below confirms one; a suggestion isn't promoted.
+
+**Generic retailers and payment platforms** (Amazon, eBay, PayPal, Klarna,
+Clearpay, Etsy) are marked `always_review`. *Open question:* this doc also
+named big supermarkets that sell clothes and fuel, but §7's example and the
+starter list keep Tesco and others as Groceries (with a fuel variant), since
+reviewing every Tesco, Sainsbury's, Morrisons and Asda payment would add
+about 30 reviews a month here. One Amazon order can be a whole basket of pots, so these
 merchants **never get a merchant default**. Without a rule, each payment
 stays *suggested* and goes to To review, where it can be confirmed as one
 category or **split across pots**. A rule with conditions can still confirm
@@ -351,7 +377,8 @@ merchant, and any rule beats it.
 ## 7. The UK merchant list
 
 - Shipped as `backend/app/data/merchants/gb.json`, versioned, bundled in the
-  Docker image. No network calls.
+  Docker image. No network calls. Until phase 5 builds the full list, it's a
+  hand-made starter list of about 80 well-known UK brands (v0.1.0).
 - An entry looks like this:
   ```json
   {
@@ -391,11 +418,12 @@ merchant, and any rule beats it.
 | Table | Change |
 | --- | --- |
 | `categories` | new (§4.1); replaces `category_names` and free-text category strings |
-| `merchants` | new: `id`, `key`, `display_name`, `list_id` (nullable), `is_payee`, `default_category_id` (nullable), `confirmed_at`, `always_review` |
-| `merchant_aliases` | new: `merchant_id`, `alias`; used for merges and multiple spellings |
+| `merchants` | new: `id`, `key` (`m:NAME`, `p:NAME` or `m:list:<id>`), `display_name`, `list_id` (nullable), `is_payee`, `default_category_id` (money out, and refunds), `default_in_category_id` (money in, mainly for payees), `confirmed_at`, `always_review`, `created_from` |
+| `merchant_aliases` | new: `merchant_id`, `namespace` (merchant or payee), `alias`, `source`; used for merges, multiple spellings and converted rules |
+| `app_settings` | new key/value: `owner_names` (the names on your accounts), `rules_v2_migration` (when the migration ran, and its leftovers) |
 | `rules` | new (§5); replaces `categorization_rules` and `income_rules`. `conditions` and `actions` as JSON, plus computed `specificity`, `created_from` (correction, editor, migration), `match_count`, `last_matched_at` |
-| `transactions` | add `counterparty`, `reference`, `txn_type`, `merchant_id`, `category_id`, `label_source`, `label_rule_id`, `label_state` (confirmed, suggested, unknown), `suggested_category_id`. Keep `pot_id` / `pot_source`; `category` (text) is kept read-only until the migration is finished |
-| `tap_events` | add `merchant_id`, `category_id`, `label_state`; taps use the same pipeline (Apple Pay merchant names are already clean) |
+| `transactions` | add `counterparty`, `reference`, `processor`, `txn_type`, `merchant_id`, `category_id` (confirmed only), `label_source`, `label_rule_id`, `label_state` (confirmed, suggested, unknown), `suggested_category_id`. Keep `pot_id` / `pot_source`; `category` (text) is kept read-only until the migration is finished |
+| `tap_events` | add `merchant_id`, `category_id` (confirmed or suggested: `label_state` says which), `label_state`; taps use the same pipeline (Apple Pay merchant names are already clean) |
 | `label_events` | new, optional: who changed a label, from what to what, when; used for "Why?" and undo |
 
 Also:
@@ -428,15 +456,34 @@ Also:
    cleaning) with at least 2 payments where ≥ 90% share one category, make
    that its confirmed default. Merchants below that bar, and `always_review`
    merchants, go to To review. Past payments keep their labels.
-3. **Convert rules.** Rules that are a plain word or a list of words become
-   merchant aliases. `Income` and `Money From Friends` rules become payee
-   defaults (money in only). Income rules with an amount become rules with
-   an amount condition and a pot action. Regexes and never-matched rules go
-   on a **leftovers** list for you to keep (as Advanced rules), rewrite or
-   drop.
+3. **Convert rules** (runs before step 2, so converted names decide which
+   merchant a payment belongs to). A rule that is a plain word or a list of
+   words becomes a merchant alias with the rule's category as its confirmed
+   default, but only where the word starts the names of past payments and
+   ≥ 90% of those payments had that category. `TO NAME` / `FROM NAME` words
+   become payee aliases for that direction. An income rule naming one payer
+   becomes a rule (payer → pot); `NAME.*(RENT|BILLS)` becomes payer plus a
+   description condition; an amount carries over. Everything else goes on
+   the **leftovers** list, grouped as *needs a decision*, *already handled*
+   (≥ 90% of its past matches are now confirmed the same) and *never
+   matched*.
 4. **Shadow run.** Run the new pipeline next to the old one and produce a
    difference report: payments whose category or pot would change, grouped by
-   merchant. You approve it before switching over.
+   merchant. You approve it before switching over. Steps 1–3 run once per
+   database; later shadow runs only refresh the labels.
+
+Commands (from `backend/`; point `DATABASE_URL` at a copy to keep the live
+database out of it):
+
+```
+python -m app.cli owner-names "Your Name"        # optional: names on your accounts
+python -m app.cli labelling-shadow [REPORT_DIR]  # migrate once, label, write the report
+python -m app.cli labelling-eval                 # coverage and review load
+python -m app.cli labelling-eval --sample 300 --gold data/gold/gold-set.csv
+python -m app.cli labelling-eval --gold data/gold/gold-set.csv
+```
+
+The report and CSVs go under `data/`, which git ignores.
 5. **Switch.** Old tables are kept read-only for one release, then dropped.
 
 ## 11. Measuring accuracy
@@ -455,6 +502,12 @@ precision **≥ 99%**; after migration **< 5%** of your monthly payments need
 review; for a new user, onboarding batch plus **≤ ~10 reviews a week** after
 the first month.
 
+First shadow run (10 Dec 2026, copy of the live database, 2,334 payments that
+count): **81.5%** confirmed without review; about **25 a month** would reach
+To review (roughly 16% of monthly payments, 6 a week), mostly one-off
+merchants the old rules left as `Other`. That misses the < 5% target but is
+inside the ~10 a week target. Precision waits on the gold set.
+
 ## 12. Later
 
 - **Central server**: the same merchant list format can be served from an
@@ -470,12 +523,12 @@ the first month.
 
 | Phase | Delivers | Visible change |
 | --- | --- | --- |
-| 1 | `categories` table and `kind`; cleaners for Lunch Flow, Chase, Amex with fixtures; `merchants` entities; evaluation script | none (shadow) |
-| 2 | Decision engine (§3.5–3.6), label states, transfer pairing, migration steps 1–4, difference report | report only |
+| 1 ✅ | `categories` table and `kind`; cleaners for Lunch Flow, Chase, Amex and Barclays with fixtures; `merchants` entities | none (shadow) |
+| 2 ✅ | Decision engine (§3.5–3.6), label states, transfer pairing, migration steps 1–4, difference report, evaluation script | report only |
 | 3 | Switch-over; To review with merchant grouping, always-review payments with Split, and the correction sheet with scopes | yes |
 | 4 | Rule editor with conditions, splits, overlap warnings, preview; Merchants page with merges | yes |
 | 5 | UK merchant list build and onboarding batch check | yes (new users) |
-| 6 | Barclays cleaner/parser; iOS To review | yes |
+| 6 | Barclays statement parser; iOS To review | yes |
 
 ## 14. Decisions (10 Dec 2026)
 
