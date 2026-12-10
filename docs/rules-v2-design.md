@@ -1,0 +1,490 @@
+# Rules v2: labelling design
+
+Status: **draft for review**. Nothing here is built yet.
+Replaces: the regex rules and income rules described in [rules.md](rules.md).
+Mockups: [Rules v2 UX mockups](https://claude.ai/artifact/TMwBRAQmP7Yc5Jz6tAd9Xk), 9 phone screens. Press Play on
+an interactive one to click through.
+
+## 1. Why change
+
+The proof of concept used one list of regular expressions, each with a priority
+number. Measured on the live database in December 2026:
+
+| Finding | Number | What it means |
+| --- | --- | --- |
+| Hand-written rules | 210, each with its own priority | Adding a rule means placing it among 209 others. No new user will do this. |
+| Payments left as `Other` | ~11% | That's after a lot of rule-writing. |
+| `Other` payments from merchants seen once | 176 of 216 merchants | The long tail. More rules can't reach it; it needs knowledge of merchants. |
+| Descriptions matched by rules that disagree | 41 of 768 | The winner depends on priority order ("ROUND" in "Grounded Coffee"). |
+| Rules that never matched | 57 | Dead weight that still affects ordering. |
+| Payments with a manual category | 2 | Corrections went into new rules, so the system has nothing to learn from. |
+
+There are also structural problems:
+
+- `Other` means both "nothing matched" and "I decided this is other".
+- Money moving between your own accounts is spotted only by category name
+  (`INTERNAL_CATEGORIES` in `pots.py`), so a mistake in categorising becomes
+  a double count.
+- Category names are free text and hard-coded in several places (`pots.py`,
+  `categoriser.py`, `analytics.py`), so renaming one breaks things.
+- About a third of descriptions have a payment processor wrapped around the
+  merchant (`SUMUP *`, `PAYPAL *`, `STRIPE`, `SQ *`) or carry reference numbers.
+- Many descriptions are people (friends, family, yourself), which no merchant
+  list can know about.
+
+## 2. Goals
+
+1. **Confidence before breadth.** Every label has a reason and a confidence
+   level. The app never silently guesses. When it isn't sure it asks, with a
+   suggested answer ready.
+2. **The merchant is the unit.** People think "Tesco is Groceries", not in
+   regular expressions. Rules for special cases are the exception.
+3. **Fixing a payment is how you make rules.** Every correction asks how far
+   it should reach (Monzo style) and previews what will change.
+4. **Works for a new user on day one.** A shipped UK merchant list plus a
+   one-off batch check of recognised merchants.
+5. **Doesn't depend on the bank data provider.** Lunch Flow, PDF statements,
+   Apple Pay taps and any future aggregator all feed the same pipeline. Use
+   richer provider fields (merchant codes, provider categories) when they
+   exist, but never require them.
+6. **Self-hosted.** No outside calls at labelling time. The merchant list ships
+   with the app as a data file.
+7. **Explainable.** Every payment can say why it has its label.
+
+Out of scope for now: shared learning between users, LLM or paid enrichment,
+and how users download the app and connect their accounts. The design leaves
+room for each (§12).
+
+## 3. The pipeline
+
+```
+ Source adapter ─▶ 1 Clean ─▶ 2 Find merchant ─▶ 3 Spot transfers ─▶ 4 Categorise ─▶ 5 Choose pot
+ (Lunch Flow,      per-source   merchant list,     between your own    rules, then        splits, then pot
+  Chase/Amex PDF,  cleaning     your merchants,    accounts            merchant default,  override, then
+  Barclays, taps)                payees                                 then suggestion    category's pot
+```
+
+Each stage writes its result onto the transaction, so the "Why?" view can show
+every step and a rescan can restart from any stage.
+
+### 3.1 Source adapters (exists today, extended)
+
+Each source produces the same `IncomingTxn`:
+
+| Field | Notes |
+| --- | --- |
+| `source`, `account_id`, `date`, `amount`, `is_credit`, `pending` | as today |
+| `raw_description`, `raw_merchant` | exactly as the provider gave them, never edited |
+| `provider_category`, `mcc` | optional; used as a hint if a future provider sends them |
+
+### 3.2 Stage 1: clean (one cleaner per source)
+
+This is where knowledge of Chase, Amex, Barclays and Lunch Flow belongs. Each
+cleaner is a small module with a fixture file of made-up example lines.
+
+Output:
+
+- `txn_type`: `card`, `direct_debit`, `standing_order`, `transfer_in`,
+  `transfer_out`, `round_up`, `card_repayment`, `interest`, `fee`, `cash`,
+  `refund`, `unknown`.
+- `counterparty`: the cleaned name. Uppercase; with processor prefixes,
+  card/store numbers, long references, dates and location suffixes removed;
+  whitespace collapsed. `SUMUP *BREAD CO LONDON GB` becomes `BREAD CO`.
+- `reference`: the payment reference for transfers.
+- `processor`: `sumup`, `paypal`… kept so `PAYPAL *STEAM` and a plain PayPal
+  transfer aren't confused.
+
+The cleaners are pure functions and tested with fixtures, so adding Barclays or
+a new aggregator means adding one module and one fixture file.
+
+### 3.3 Stage 2: find the merchant or payee
+
+The cleaned `counterparty` is resolved to an entity, in this order:
+
+1. **Your merchants:** exact match on an alias you already have (including
+   ones created by merging).
+2. **UK merchant list:** the longest list alias that is a whole-word prefix of
+   the counterparty. `TESCO PFS 1234` matches `TESCO PFS` (fuel) rather than
+   `TESCO`. Whole-word matching is what stops `ROUND` matching `GROUNDED`.
+3. **Payee:** for transfers, a person entity keyed by name (and reference when
+   rules need it). Payees are never looked up in the merchant list.
+4. **New merchant:** a fresh entity keyed by the counterparty, unknown until
+   you label it.
+
+Merchants and payees are stored entities, so "all Tesco payments" is a query,
+not a regex.
+
+### 3.4 Stage 3: spot transfers between your own accounts
+
+This replaces "it's internal because its category is Transfers" with
+structural evidence:
+
+- **Matched pair:** money out of one linked account and the same amount into
+  another within 3 days → both internal (`transfer_detector`, confirmed).
+- **Card repayment:** the cleaner flags `card_repayment` (e.g. "PAYMENT
+  RECEIVED - THANK YOU" on the card, or a direct debit to the card's issuer).
+- **Round-ups and savings moves:** flagged by the cleaner.
+- **Your own name:** during setup you enter the names on your accounts. A
+  transfer to or from a payee with one of those names is suggested as internal.
+  It isn't confirmed automatically, because a payment to someone with the same
+  name would vanish from spending.
+
+### 3.5 Stage 4: categorise
+
+The first of these that applies wins:
+
+| # | Source | Confidence | Created by |
+| --- | --- | --- | --- |
+| 1 | `manual`: you set this payment's category | confirmed | the correction sheet, "Just this one" |
+| 2 | `transfer`: stage 3 found a matched pair or card repayment | confirmed | automatic |
+| 3 | `rule`: a rule with conditions matched (§5) | confirmed | rule editor, or correction with conditions |
+| 4 | `merchant`: your default for this merchant or payee | confirmed | review queue, "This and future" or "Past and future"; onboarding |
+| 5 | `list`: the UK merchant list's category | **suggested** | the shipped list |
+| 6 | `similar`: a confirmed merchant whose name shares the first word, or a hint from the provider's category or merchant code | **suggested** | automatic |
+| 7 | none | **unknown** | n/a |
+
+Money direction still matters. Salary and income categories only apply to
+money in. **A refund** (money in from a merchant you spend with) takes that
+merchant's category and goes back to its pot, as it does today, with
+`txn_type = refund`.
+
+**Generic retailers and payment platforms** (Amazon, eBay, big supermarkets
+that sell clothes and fuel, PayPal, Klarna, Clearpay) are marked
+`always_review`. One Amazon order can be a whole basket of pots, so these
+merchants **never get a merchant default**. Without a rule, each payment
+stays *suggested* and goes to To review, where it can be confirmed as one
+category or **split across pots**. A rule with conditions can still confirm
+payments automatically, e.g. "Amazon, exactly £8.99 → Subscriptions" for
+Prime. Users can also turn `always_review` on for any merchant ("Always ask
+me about this merchant") or off for a shipped one.
+
+### 3.6 Stage 5: choose the pot
+
+The same order as today, with confidence added:
+
+1. A split, from you or from a rule action.
+2. A pot set on the payment, by you or by a rule action.
+3. The category's pot.
+4. Nothing → spending goes to the default pot and money in goes to **To
+   review**.
+
+**Payments that aren't confirmed** (suggested or unknown):
+
+- **Spending** counts in the **default pot**, shown on the bar as a hatched
+  "unconfirmed" part, and appears in **To review** with its suggestion.
+- **Money in** counts in no pot and waits in **To review**, as today.
+
+Confirming a payment moves its money from the default pot to the right pot.
+So the more you review, the more accurate your pots become.
+
+## 4. Categories and pots
+
+### 4.1 Categories
+
+A `categories` table replaces the free-text names and `category_names`:
+
+| Column | Notes |
+| --- | --- |
+| `id`, `key` | `key` is stable: `groceries` for shipped categories, `custom-<uuid>` for your own |
+| `name` | display name, which you can rename |
+| `kind` | `spend`, `income`, `salary` or `internal`: replaces the hard-coded sets in `pots.py` and `analytics.py` |
+| `hidden` | hidden from pickers, but kept on past payments |
+| `shipped` | shipped categories can be hidden but not deleted |
+
+You can add, rename and hide categories. A custom category of kind `internal`
+(e.g. "ISA") is handled correctly everywhere because the behaviour comes from
+`kind`, not from the name. Deleting a custom category asks where its payments
+and rules should go.
+
+Proposed shipped list, with where your current categories go:
+
+| Kind | Shipped category (`key`) | From today's |
+| --- | --- | --- |
+| spend | Groceries (`groceries`) | Groceries |
+| spend | Eating out (`eating_out`) | Dining Out |
+| spend | Takeaway (`takeaway`) | Takeaway |
+| spend | Coffee & snacks (`coffee_snacks`) | Coffee & Snacks |
+| spend | Pubs & bars (`pubs_bars`) | Pubs & Bars |
+| spend | Transport (`transport`) | Transport |
+| spend | Car & fuel (`car_fuel`) | *(new)* |
+| spend | Travel (`travel`) | Travel |
+| spend | Shopping (`shopping`) | Shopping |
+| spend | Household (`household`) | *(new)* |
+| spend | Entertainment (`entertainment`) | Entertainment |
+| spend | Subscriptions (`subscriptions`) | Subscriptions |
+| spend | Health & fitness (`health`) | Health & Wellness |
+| spend | Personal care (`personal_care`) | Personal Care |
+| spend | Rent & mortgage (`housing`) | Housing |
+| spend | Bills & utilities (`bills`) | Utilities, Rent and Bills |
+| spend | Phone & internet (`phone_internet`) | Telecoms |
+| spend | Education (`education`) | Books & Education |
+| spend | Gifts & charity (`gifts`) | Gifts |
+| spend | Paid to people (`to_people`) | To Friends & Family |
+| spend | Fees & charges (`fees`) | *(new)* |
+| spend | Cash (`cash`) | *(new)* |
+| spend | Other (`other`) | Other, but only where *chosen*; "no rule matched" becomes **unknown** |
+| salary | Salary (`salary`) | Income |
+| income | Money from people (`from_people`) | Money From Friends |
+| income | Other income (`other_income`) | *(new: interest, cashback)* |
+| internal | Between my accounts (`transfers`) | Transfers |
+| internal | Savings (`savings`) | Savings |
+| internal | Investments (`investments`) | Investments |
+| internal | Card repayment (`card_repayment`) | Payment |
+
+### 4.2 Pots
+
+- A pot holds **one or more categories**. A category is in **at most one pot**,
+  so money is never counted twice. A category in no pot goes to the default pot.
+- **Create** a pot, choose its categories, set its budget. **Edit** a pot to
+  add or remove categories. Moving a category from another pot says so
+  ("Takeaway will move from Eating out").
+- **Hide** a pot: it still counts and still has a budget, but isn't on the home
+  screen (e.g. Rent & bills). It stays in Edit pots and its payments still
+  appear in To review.
+- **Delete** a pot: its categories go back to the default pot. The default pot
+  ("Everything else") can be renamed but not deleted.
+
+## 5. Rules
+
+### 5.1 What a rule is
+
+A single `rules` table replaces `categorization_rules` and `income_rules`.
+
+```
+When   merchant is Tesco           (or payee, or "description contains", or regex: Advanced)
+and    amount is over £50          (exact, over, under, between)
+and    account is Joint card       (one or more accounts)
+and    money is going out          (out, in, either)
+Then   category Household          (and/or)
+       pot Rent & bills            (pot override)
+       split 50% Household / 50% Groceries   (editable parts; percentages must total 100%)
+```
+
+- Every rule needs at least one "who" condition (merchant, payee or text).
+  There are no catch-alls by amount alone.
+- A rule can set a category, a pot, a split, or a category plus a pot.
+- **Advanced** text conditions ("description contains", regex) match
+  `raw_description`, and are hidden behind an Advanced toggle.
+
+### 5.2 Which rule wins
+
+Rules are ordered by **specificity**, never by a priority number:
+
+| Condition | Points |
+| --- | --- |
+| merchant or payee | 10 |
+| exact amount | 8 |
+| amount range | 4 |
+| account | 3 |
+| description contains / regex | 2 |
+| direction | 1 |
+
+The highest score wins. On a tie, the **newer** rule wins. When you save a rule
+that overlaps another, the editor names the overlap and says which wins
+("Payments over £50 at Tesco will follow this rule instead of *Tesco →
+Groceries*"). An Advanced "Pin above…" option exists for the rare case where
+specificity gets it wrong.
+
+A merchant default (§3.5, #4) is not a rule. It's the "usually" for that
+merchant, and any rule beats it.
+
+### 5.3 Making rules
+
+- **Correction sheet** (any payment → change category or pot):
+  - *Just this one*: a manual label. If you do this for the same merchant
+    three times with different answers, the app suggests "Always ask me
+    about this merchant" or an amount rule.
+  - For an `always_review` merchant the sheet offers only *Just this
+    one* (one category or a split across pots), plus "Repeat payment? Make a
+    rule".
+  - *This and future*: sets the merchant default.
+  - *Past and future*: sets the merchant default and relabels past payments
+    that weren't set manually, after a preview of exactly which payments
+    change (count, total, list, with the option to untick some).
+  - *More options…*: opens the rule editor with the merchant and this amount
+    already filled in.
+- **Rule editor**: the "When / Then" builder, with a live list of the past
+  payments it would match.
+- **Merchants page** (the "Labelling" screen, with Merchants, Payees and
+  Rules tabs): every merchant and payee, with its default category, number
+  of payments, whether it's confirmed, and any rules. You can also **merge**
+  merchants here ("TESCO EXPRESS" + "TESCO STORES" → Tesco). Suggested
+  merges can be dismissed, and a dismissed pair isn't suggested again.
+- **Why Labelling exists:** it's the one place to see everything the app
+  has learned about how you label payments, so when a pot keeps looking
+  wrong you can fix the cause once instead of correcting payments one by
+  one. Most people will rarely open it, because review and corrections fill
+  it in for them. It's for the moments when trust breaks, and it's
+  reached mainly from a payment's "Why?" view rather than the main
+  navigation.
+
+## 6. To review
+
+**To review** replaces To sort and holds every payment that isn't confirmed.
+
+- **Grouped by merchant**: "Tesco · 6 payments · £84.20 · Groceries?" One
+  *Confirm* confirms the merchant and all its payments.
+- **Spending cards** show the suggestion as a dashed chip, a *Change* link
+  that opens the correction sheet, and a blue *Confirm* button, so a long
+  list can be cleared quickly. (A two-box version was compared and
+  rejected on 10 Dec 2026.) A merchant with no suggestion shows a single
+  *Choose a category* button.
+- `always_review` merchants (§3.5) are listed one payment at a time, not
+  grouped. Each has *Confirm* (this payment only) and *Split*. Split divides
+  the amount across pots and must add up to the payment, as splits do today.
+- Money in always shows two boxes: the **suggested category**, which you tap
+  to confirm (e.g. "Eating out", because last time J Smith paid you back you
+  chose that), and **Choose a category**. The category decides the pot. "Choose a category" opens the
+  correction sheet, whose scopes include *Always for this payer* and
+  *Only when it's £X* (the current income-rule flow).
+- The header shows what's waiting: "£212 of spending in Everything else is
+  unconfirmed."
+- **Onboarding**: after the first sync or import, a one-off screen says
+  "We recognised 38 merchants". It's a queue of categories, **five at a time**.
+  Each has *Confirm all* (or *Confirm N* once some are unticked) and a tick
+  box per merchant. Confirming a category moves the next one up into the fifth
+  slot. *Show N more categories* reveals the rest of the queue. Unticked
+  merchants go to To review. A progress bar shows categories and merchants
+  confirmed. Always-review merchants are listed separately. Unknown merchants
+  follow, sorted by total spent, so the biggest gaps come first.
+
+## 7. The UK merchant list
+
+- Shipped as `backend/app/data/merchants/gb.json`, versioned, bundled in the
+  Docker image. No network calls.
+- An entry looks like this:
+  ```json
+  {
+    "id": "tesco",
+    "name": "Tesco",
+    "category": "groceries",
+    "aliases": ["TESCO", "TESCO STORES", "TESCO EXPRESS", "TESCO EXTRA"],
+    "variants": [{ "aliases": ["TESCO PFS"], "category": "car_fuel" }],
+    "always_review": false
+  }
+  ```
+- `always_review: true` marks generic retailers and payment platforms (§3.5).
+  In the onboarding batch they get their own section, which explains that
+  each payment will be asked about and can be split across pots. They're
+  never confirmed as a merchant.
+- **Building it** (`scripts/build_merchant_list.py`):
+  1. Brands from OpenStreetMap's Name Suggestion Index (BSD-3), filtered to
+     Great Britain, with OSM tags mapped to categories (`shop=supermarket` →
+     groceries, `amenity=cafe` → coffee_snacks, `amenity=fast_food` →
+     takeaway, and so on). *Check the licence of the data files before
+     bundling.*
+  2. A hand-kept `additions.yaml` for UK billers, councils, transport, telecoms
+     and subscriptions, which NSI doesn't cover because they have no shops.
+  3. Your own confirmed merchants, **only** where they're businesses (no
+     payees), added by hand during review. Nothing personal goes into the
+     repo: the pre-commit check runs on the list.
+- **Updates** arrive with app updates. They never change a confirmed merchant
+  or a manual label. Payments that are still only suggested pick up the new
+  suggestion on the next rescan.
+- **Sharing back** (optional): "Export my corrections" writes a file of your
+  business merchants whose category differs from the list or that aren't on
+  it. You can send it to the maintainer, and later it could feed a central
+  service.
+
+## 8. Data model changes
+
+| Table | Change |
+| --- | --- |
+| `categories` | new (§4.1); replaces `category_names` and free-text category strings |
+| `merchants` | new: `id`, `key`, `display_name`, `list_id` (nullable), `is_payee`, `default_category_id` (nullable), `confirmed_at`, `always_review` |
+| `merchant_aliases` | new: `merchant_id`, `alias`; used for merges and multiple spellings |
+| `rules` | new (§5); replaces `categorization_rules` and `income_rules`. `conditions` and `actions` as JSON, plus computed `specificity`, `created_from` (correction, editor, migration), `match_count`, `last_matched_at` |
+| `transactions` | add `counterparty`, `reference`, `txn_type`, `merchant_id`, `category_id`, `label_source`, `label_rule_id`, `label_state` (confirmed, suggested, unknown), `suggested_category_id`. Keep `pot_id` / `pot_source`; `category` (text) is kept read-only until the migration is finished |
+| `tap_events` | add `merchant_id`, `category_id`, `label_state`; taps use the same pipeline (Apple Pay merchant names are already clean) |
+| `label_events` | new, optional: who changed a label, from what to what, when; used for "Why?" and undo |
+
+Also:
+
+- **Moving a pending payment to its booked version** (`sync.py`): carry
+  over `label_source = manual`, splits and the pot override, as today.
+- **Rescan** re-runs stages 1–4 for everything not set manually. It runs after
+  any change to rules, merchants or the list, limited to the payments affected
+  where possible.
+
+## 9. What else changes
+
+- **`pots.py`**: `classify` reads `category.kind`; unconfirmed spending goes to
+  the default pot with an `unconfirmed` amount on each pot line.
+- **`analytics.py`** (Dashboard, Budgeting): replace `_NON_SPEND_CATS`,
+  `_CHASE_INCOME_EXCLUDE` and `"Money From Friends"` with `kind`.
+- **Rules page**: becomes **Merchants** and **Rules** tabs. The old page goes.
+- **`ToSort.tsx`**: becomes **To review** (§6).
+- **API**: responses carry category `key` and `name`, `label_state`, and a
+  `why` object. The iOS app needs the same review screen later.
+- **`test_categoriser.py`**: retire it. New tests cover each cleaner (with
+  fixtures), merchant resolution, specificity order, transfer pairing and the
+  migration.
+
+## 10. Migration (your data)
+
+1. **Categories**: create the shipped categories and map your 26 using §4.1.
+   You confirm the mapping table once before anything changes.
+2. **Seed merchant defaults from your history.** For each merchant (after
+   cleaning) with at least 2 payments where ≥ 90% share one category, make
+   that its confirmed default. Merchants below that bar, and `always_review`
+   merchants, go to To review. Past payments keep their labels.
+3. **Convert rules.** Rules that are a plain word or a list of words become
+   merchant aliases. `Income` and `Money From Friends` rules become payee
+   defaults (money in only). Income rules with an amount become rules with
+   an amount condition and a pot action. Regexes and never-matched rules go
+   on a **leftovers** list for you to keep (as Advanced rules), rewrite or
+   drop.
+4. **Shadow run.** Run the new pipeline next to the old one and produce a
+   difference report: payments whose category or pot would change, grouped by
+   merchant. You approve it before switching over.
+5. **Switch.** Old tables are kept read-only for one release, then dropped.
+
+## 11. Measuring accuracy
+
+`scripts/eval_labelling.py` runs the pipeline over the database and reports:
+
+- **Coverage**: the share of payments confirmed without review.
+- **Precision of confirmed labels** against a **gold set**. Today's labels came
+  from the old rules, so they aren't the truth. The gold set is about 300
+  payments you check by hand, sampled across sources and categories.
+- **Suggestion accuracy**: how often the suggestion was what you picked.
+- **Review load**: payments a month that would reach To review.
+
+Proposed targets (to confirm once we have real numbers): confirmed-label
+precision **≥ 99%**; after migration **< 5%** of your monthly payments need
+review; for a new user, onboarding batch plus **≤ ~10 reviews a week** after
+the first month.
+
+## 12. Later
+
+- **Central server**: the same merchant list format can be served from an
+  API, and opt-in corrections can feed it. Merchant → category only, never
+  amounts or payees.
+- **Richer providers**: `provider_category` and `mcc` become strong hints in
+  stage 4, #6. The categories table should get a mapping from Plaid's personal
+  finance categories and from merchant codes.
+- **LLM or paid enrichment**: an extra stage-2 resolver that only ever produces
+  *suggestions*, so it can never lower confidence.
+
+## 13. Phases
+
+| Phase | Delivers | Visible change |
+| --- | --- | --- |
+| 1 | `categories` table and `kind`; cleaners for Lunch Flow, Chase, Amex with fixtures; `merchants` entities; evaluation script | none (shadow) |
+| 2 | Decision engine (§3.5–3.6), label states, transfer pairing, migration steps 1–4, difference report | report only |
+| 3 | Switch-over; To review with merchant grouping, always-review payments with Split, and the correction sheet with scopes | yes |
+| 4 | Rule editor with conditions, splits, overlap warnings, preview; Merchants page with merges | yes |
+| 5 | UK merchant list build and onboarding batch check | yes (new users) |
+| 6 | Barclays cleaner/parser; iOS To review | yes |
+
+## 14. Decisions (10 Dec 2026)
+
+1. **Generic retailers and payment platforms** (Amazon, PayPal, big
+   supermarkets…) are always reviewed. They never get a merchant default, and
+   To review offers a split across pots. Rules with conditions can still
+   confirm them (§3.5).
+2. **Your own name** in transfers stays *suggested internal* (§3.4).
+3. **Hidden pots**: their unconfirmed payments still appear in To review
+   (§4.2).
+4. **Shipped categories**: the 30 in §4.1 are the default set. Users extend it
+   with their own categories.
