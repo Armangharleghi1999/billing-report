@@ -53,6 +53,7 @@ export interface IngestResult {
   duplicates: DuplicateItem[];
   statement_id: number | null;
   detected_source: string | null;
+  skipped_live_sync?: number;
 }
 
 export async function uploadStatement(file: File): Promise<IngestResult> {
@@ -172,12 +173,14 @@ export interface SummaryKPIs {
 }
 
 export async function fetchMonthlySpend(
-  startMonth?: string,
-  endMonth?: string
+  startDate?: string,
+  endDate?: string,
+  includeFriends?: boolean
 ): Promise<MonthlySpend[]> {
   const qs = new URLSearchParams();
-  if (startMonth) qs.set("start_month", startMonth);
-  if (endMonth) qs.set("end_month", endMonth);
+  if (startDate) qs.set("start_date", startDate);
+  if (endDate) qs.set("end_date", endDate);
+  if (includeFriends) qs.set("include_money_from_friends", "true");
   return request(`/analytics/monthly-spend-by-category?${qs}`);
 }
 
@@ -186,13 +189,13 @@ export async function fetchIncomeVsExpenses(): Promise<IncomeVsExpenses[]> {
 }
 
 export async function fetchMerchantBreakdown(
-  startMonth?: string,
-  endMonth?: string,
+  startDate?: string,
+  endDate?: string,
   limit = 20
 ): Promise<MerchantBreakdown[]> {
   const qs = new URLSearchParams();
-  if (startMonth) qs.set("start_month", startMonth);
-  if (endMonth) qs.set("end_month", endMonth);
+  if (startDate) qs.set("start_date", startDate);
+  if (endDate) qs.set("end_date", endDate);
   qs.set("limit", String(limit));
   return request(`/analytics/merchant-breakdown?${qs}`);
 }
@@ -218,23 +221,158 @@ export interface SpendingFlow {
   unspent: number;
 }
 
+export interface CategoryDrilldownItem {
+  month: string;
+  description: string;
+  total: number;
+}
+
+export async function fetchCategoryDrilldown(
+  category: string,
+  startDate?: string,
+  endDate?: string
+): Promise<CategoryDrilldownItem[]> {
+  const qs = new URLSearchParams({ category });
+  if (startDate) qs.set("start_date", startDate);
+  if (endDate) qs.set("end_date", endDate);
+  return request(`/analytics/category-drilldown?${qs}`);
+}
+
 export async function fetchSpendingFlow(
-  startMonth?: string,
-  endMonth?: string
+  startDate?: string,
+  endDate?: string
 ): Promise<SpendingFlow> {
   const qs = new URLSearchParams();
-  if (startMonth) qs.set("start_month", startMonth);
-  if (endMonth) qs.set("end_month", endMonth);
+  if (startDate) qs.set("start_date", startDate);
+  if (endDate) qs.set("end_date", endDate);
   return request(`/analytics/spending-flow?${qs}`);
 }
 
-// -- Rules --
+// -- Rules (full CRUD) --
+
+export interface RuleOut {
+  id: number;
+  pattern: string;
+  category: string;
+  priority: number;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+  last_matched_at: string | null;
+  match_count: number;
+}
+
+export interface PaginatedRules {
+  items: RuleOut[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface RuleStatsOut {
+  total_enabled: number;
+  categories_covered: number;
+  unused_count: number;
+  last_updated: string | null;
+}
+
+export interface TestPatternResult {
+  matches: string[];
+  count: number;
+}
+
+export async function fetchRules(params: {
+  page?: number;
+  page_size?: number;
+  category?: string;
+  enabled?: boolean;
+  search?: string;
+  unused_only?: boolean;
+  sort_by?: string;
+  sort_order?: string;
+}): Promise<PaginatedRules> {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== "") qs.set(k, String(v));
+  });
+  return request(`/rules?${qs}`);
+}
+
+export async function fetchRuleStats(): Promise<RuleStatsOut> {
+  return request("/rules/stats");
+}
+
+export async function createRule(data: {
+  pattern: string;
+  category: string;
+  priority?: number;
+  enabled?: boolean;
+}): Promise<RuleOut> {
+  return request("/rules", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateRule(
+  id: number,
+  data: { pattern?: string; category?: string; priority?: number; enabled?: boolean }
+): Promise<RuleOut> {
+  return request(`/rules/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteRule(id: number): Promise<void> {
+  await request(`/rules/${id}`, { method: "DELETE" });
+}
+
+export async function bulkDeleteRules(ids: number[]): Promise<{ deleted: number }> {
+  return request("/rules/bulk-delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+}
+
+export async function bulkToggleRules(
+  ids: number[],
+  enabled: boolean
+): Promise<{ updated: number }> {
+  return request("/rules/bulk-toggle", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids, enabled }),
+  });
+}
+
+export async function testPattern(pattern: string): Promise<TestPatternResult> {
+  return request("/rules/test-pattern", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pattern }),
+  });
+}
+
+export async function rescanRules(): Promise<{
+  updated: number;
+  rules_matched: number;
+  rules_unused: number;
+}> {
+  return request("/rules/rescan", { method: "POST" });
+}
+
+// -- Rules (legacy preview/apply) --
 
 export interface RulePreviewItem {
   description: string;
   new_category: string;
   suggested_pattern: string;
-  existing_rule_index: number | null;
+  existing_rule_id: number | null;
   existing_rule_pattern: string | null;
   existing_rule_category: string | null;
 }
@@ -246,7 +384,7 @@ export interface RulePreviewResponse {
 export interface RulePatch {
   pattern: string;
   category: string;
-  existing_rule_index: number | null;
+  existing_rule_id: number | null;
 }
 
 export async function bulkUpdateTransactions(
@@ -279,6 +417,32 @@ export async function applyRuleChanges(
   });
 }
 
+// -- Categories --
+
+export async function fetchCategories(): Promise<string[]> {
+  return request("/categories");
+}
+
+export async function createCategory(name: string): Promise<string> {
+  return request("/categories", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function renameCategory(name: string, newName: string): Promise<string> {
+  return request(`/categories/${encodeURIComponent(name)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ new_name: newName }),
+  });
+}
+
+export async function deleteCategory(name: string): Promise<void> {
+  await request(`/categories/${encodeURIComponent(name)}`, { method: "DELETE" });
+}
+
 // -- Merchant Notes --
 
 export async function fetchMerchantNotes(): Promise<Record<string, string>> {
@@ -293,4 +457,164 @@ export async function saveMerchantNotes(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(items),
   });
+}
+
+// -- Budgets --
+
+export interface BudgetLineItemIn {
+  description: string;
+  amount: number;
+}
+
+export interface BudgetCategoryIn {
+  category: string;
+  projected_total: number;
+  line_items: BudgetLineItemIn[];
+}
+
+export interface BudgetIncomeItemIn {
+  description: string;
+  amount: number;
+  income_type: string;
+}
+
+export interface BudgetCreate {
+  name: string;
+  currency: string;
+  categories: BudgetCategoryIn[];
+  income_items: BudgetIncomeItemIn[];
+}
+
+export interface BudgetLineItemOut {
+  id: number;
+  description: string;
+  amount: number;
+}
+
+export interface BudgetCategoryOut {
+  id: number;
+  category: string;
+  projected_total: number;
+  line_items: BudgetLineItemOut[];
+}
+
+export interface BudgetIncomeItemOut {
+  id: number;
+  description: string;
+  amount: number;
+  income_type: string;
+}
+
+export interface BudgetOut {
+  id: number;
+  name: string;
+  currency: string;
+  created_at: string;
+  updated_at: string;
+  categories: BudgetCategoryOut[];
+  income_items: BudgetIncomeItemOut[];
+}
+
+export interface BudgetSummaryOut {
+  id: number;
+  name: string;
+  currency: string;
+  created_at: string;
+  updated_at: string;
+  total_projected: number;
+  total_income: number;
+  category_count: number;
+}
+
+export interface CategoryComparison {
+  category: string;
+  projected: number;
+  actual: number;
+  difference: number;
+  percent_of_projected: number | null;
+}
+
+export interface IncomeComparison {
+  income_type: string;
+  projected: number;
+  actual: number;
+  difference: number;
+}
+
+export interface BudgetComparisonOut {
+  budget_id: number;
+  budget_name: string;
+  month: string;
+  currency: string;
+  categories: CategoryComparison[];
+  income: IncomeComparison[];
+  total_projected_spend: number;
+  total_actual_spend: number;
+  total_projected_income: number;
+  total_actual_income: number;
+  projected_surplus: number;
+  actual_surplus: number;
+}
+
+export async function fetchBudgets(): Promise<BudgetSummaryOut[]> {
+  return request("/budgets");
+}
+
+export async function fetchBudget(id: number): Promise<BudgetOut> {
+  return request(`/budgets/${id}`);
+}
+
+export async function createBudget(data: BudgetCreate): Promise<BudgetOut> {
+  return request("/budgets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateBudget(id: number, data: BudgetCreate): Promise<BudgetOut> {
+  return request(`/budgets/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteBudget(id: number): Promise<void> {
+  await request(`/budgets/${id}`, { method: "DELETE" });
+}
+
+export async function fetchBudgetComparison(
+  budgetId: number,
+  month: string
+): Promise<BudgetComparisonOut> {
+  return request(`/budgets/${budgetId}/compare/${month}`);
+}
+
+export async function fetchAvailableMonths(): Promise<string[]> {
+  return request("/budgets/available-months");
+}
+
+export async function fetchBudgetCategories(): Promise<string[]> {
+  return request("/budgets/categories");
+}
+
+export interface BudgetTemplateLineItem {
+  merchant: string;
+  median_amount: string;
+}
+
+export interface BudgetTemplateCategory {
+  category: string;
+  projected_total: string;
+  line_items: BudgetTemplateLineItem[];
+}
+
+export interface BudgetTemplateOut {
+  months_analyzed: number;
+  categories: BudgetTemplateCategory[];
+}
+
+export async function fetchBudgetTemplate(): Promise<BudgetTemplateOut> {
+  return request("/budgets/template");
 }

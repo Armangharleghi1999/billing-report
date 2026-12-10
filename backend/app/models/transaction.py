@@ -6,6 +6,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -18,6 +19,14 @@ from app.models.base import Base
 
 class Transaction(Base):
     __tablename__ = "transactions"
+    __table_args__ = (
+        Index(
+            "ux_transactions_account_provider_txn",
+            "account_id",
+            "provider_txn_id",
+            unique=True,
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     statement_id: Mapped[int] = mapped_column(
@@ -32,6 +41,18 @@ class Transaction(Base):
     category_source: Mapped[str] = mapped_column(String, default="rule")
     is_credit: Mapped[bool] = mapped_column(Boolean, default=False)
     dedup_hash: Mapped[str | None] = mapped_column(String, unique=True, nullable=True)
+    # --- Live bank sync (NULL for rows imported from PDF statements) ---
+    account_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("bank_accounts.id"), nullable=True
+    )
+    provider_txn_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String, default="booked")  # booked|pending
+    # Pot override: set by the user ('manual') or an income rule ('rule').
+    # NULL means the pot follows the category.
+    pot_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("pots.id", ondelete="SET NULL"), nullable=True
+    )
+    pot_source: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     statement: Mapped["Statement"] = relationship(

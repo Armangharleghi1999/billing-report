@@ -47,6 +47,8 @@ class IngestResult(BaseModel):
     duplicates: list[DuplicateItem]
     statement_id: int | None = None
     detected_source: str | None = None
+    # Lines left out because live bank sync already has them
+    skipped_live_sync: int = 0
 
 
 class DuplicateResolution(BaseModel):

@@ -17,27 +17,58 @@ from app.schemas.transaction import (
     TransactionOut,
     TransactionPreview,
 )
-from app.services.categoriser import categorise
-from app.services.deduplication import check_duplicates, compute_dedup_hash
+from app.services.categoriser import categorise, update_match_stats
+from app.services.deduplication import check_duplicates
 from app.services.pdf_parser.amex import AmexParser
+from app.services.pdf_parser.base import ParsedTransaction
 from app.services.pdf_parser.chase import ChaseParser
+from app.services.pots import apply_income_rules
+from app.services.sources import first_live_day
+
+# Statement sources that come from live bank sync rather than a PDF upload.
+LIVE_SOURCES = ("lunchflow",)
 
 
-def _detect_source(pdf_bytes: bytes) -> str:
-    """Auto-detect statement source (amex/chase) from PDF text content."""
+def _first_pages_text(pdf_bytes: bytes) -> str:
     text = ""
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
         for page in pdf.pages[:3]:
             text += (page.extract_text() or "").upper()
+    return text
+
+
+def _detect_source(pdf_bytes: bytes) -> str:
+    """Auto-detect statement source (amex/chase) from PDF text content."""
+    text = _first_pages_text(pdf_bytes)
 
     if "AMERICAN EXPRESS" in text or "AMEXBANK" in text:
         return "amex"
+    # Check before Chase: "PURCHASE" contains "CHASE".
+    if "BARCLAYCARD" in text or "BARCLAYS" in text:
+        raise HTTPException(
+            422, "Barclays and Barclaycard statements can't be imported yet."
+        )
     if "CHASE" in text or "JPMORGAN" in text:
         return "chase"
     raise HTTPException(
         422,
         "Could not detect statement source. Ensure the PDF is an AMEX or Chase statement.",
     )
+
+
+async def drop_lines_covered_by_live_sync(
+    session: AsyncSession, source: str, parsed: list[ParsedTransaction]
+) -> tuple[list[ParsedTransaction], int]:
+    """Leave out statement lines a linked bank account already supplies.
+
+    From the first day live sync has data for that bank, its rows are the
+    record; importing the statement too would count those payments twice.
+    """
+    cutoff = await first_live_day(session, source)
+    if cutoff is None:
+        return parsed, 0
+    kept = [t for t in parsed if t.date < cutoff]
+    return kept, len(parsed) - len(kept)
 
 
 router = APIRouter(prefix="/api/ingest", tags=["ingest"])
@@ -79,6 +110,9 @@ async def ingest_statement(
 
     if not parsed_txns:
         raise HTTPException(422, "No transactions found in the PDF.")
+    parsed_txns, skipped_live = await drop_lines_covered_by_live_sync(
+        session, source, parsed_txns
+    )
 
     # Create statement record
     stmt = Statement(
@@ -95,8 +129,12 @@ async def ingest_statement(
     dedup_result = await check_duplicates(session, parsed_txns)
 
     # Insert new (non-duplicate) transactions
+    matched_rule_ids: list[int] = []
+    new_rows: list[Transaction] = []
     for txn in dedup_result.new:
-        category = categorise(txn.description)
+        category, rule_id = categorise(txn.description, txn.is_credit)
+        if rule_id is not None:
+            matched_rule_ids.append(rule_id)
         db_txn = Transaction(
             statement_id=stmt.id,
             date=txn.date,
@@ -106,10 +144,15 @@ async def ingest_statement(
             is_credit=txn.is_credit,
             category=category,
             category_source="rule",
-            dedup_hash=compute_dedup_hash(txn.date, txn.description, txn.amount),
+            dedup_hash=dedup_result.hash_of[id(txn)],
         )
         session.add(db_txn)
+        new_rows.append(db_txn)
 
+    # Money in goes to a pot by the same income rules as live bank data.
+    await apply_income_rules(session, new_rows)
+
+    await update_match_stats(session, matched_rule_ids)
     await session.commit()
 
     # Build response
@@ -120,8 +163,8 @@ async def ingest_statement(
             merchant=t.merchant,
             amount=t.amount,
             is_credit=t.is_credit,
-            category=categorise(t.description),
-            dedup_hash=compute_dedup_hash(t.date, t.description, t.amount),
+            category=categorise(t.description, t.is_credit)[0],
+            dedup_hash=dedup_result.hash_of[id(t)],
         )
         for t in dedup_result.new
     ]
@@ -135,10 +178,8 @@ async def ingest_statement(
                 merchant=incoming.merchant,
                 amount=incoming.amount,
                 is_credit=incoming.is_credit,
-                category=categorise(incoming.description),
-                dedup_hash=compute_dedup_hash(
-                    incoming.date, incoming.description, incoming.amount
-                ),
+                category=categorise(incoming.description, incoming.is_credit)[0],
+                dedup_hash=dedup_result.hash_of[id(incoming)],
             ),
         )
         for existing_txn, incoming in dedup_result.duplicates
@@ -153,6 +194,7 @@ async def ingest_statement(
         duplicates=dup_items,
         statement_id=stmt.id,
         detected_source=source,
+        skipped_live_sync=skipped_live,
     )
 
 
@@ -177,7 +219,8 @@ async def resolve_duplicates(
                     Transaction.dedup_hash == resolution.dedup_hash
                 )
             )
-            existing = result.scalar_one_or_none()
+            # Identical payments share a hash; replace one of them.
+            existing = result.scalars().first()
             if existing:
                 await session.delete(existing)
                 replaced += 1
@@ -201,8 +244,13 @@ async def import_history(
 async def clear_all_data(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    """Delete all statements and transactions from the database."""
-    result = await session.execute(select(Statement))
+    """Delete all uploaded statements and their transactions.
+
+    Live bank sync keeps its rows under its own statement records; those stay.
+    """
+    result = await session.execute(
+        select(Statement).where(Statement.source.not_in(LIVE_SOURCES))
+    )
     statements = result.scalars().all()
     for stmt in statements:
         await session.delete(stmt)

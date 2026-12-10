@@ -1,0 +1,15 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: backend/.env
+    environment:
+      DATABASE_URL: sqlite+aiosqlite:////data/spending.db
+      # Overrides a development value in .env (which would log every SQL query)
+      APP_ENV: production
+    volumes:
+      - ./data:/data
+    # Only reachable from this machine; Tailscale Serve publishes it to your
+    # tailnet (see docs/live-pots-setup.md). Do not open this port on your router.
+    ports:
+      - "127.0.0.1:8000:8000"

@@ -1,0 +1,71 @@
+# Generate BudgetPots.xcodeproj with XcodeGen:
+#   brew install xcodegen && cd ios && xcodegen
+# Before building, set your own values below (search for CHANGE ME).
+name: BudgetPots
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""                       # CHANGE ME: your 10-character Team ID, e.g. "AB12CD34EF", not the team name (see README)
+    BUNDLE_ID_BASE: com.example.budgetpots     # CHANGE ME: e.g. com.yourname.budgetpots
+    APP_GROUP_ID: group.$(BUNDLE_ID_BASE)
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  BudgetPots:
+    type: application
+    platform: iOS
+    scheme: {}                                 # so Xcode has a BudgetPots scheme to Run
+    sources:
+      - BudgetPots
+      - Shared
+    dependencies:
+      - target: BudgetPotsWidget
+    info:
+      path: BudgetPots/Info.plist
+      properties:
+        CFBundleDisplayName: Pots
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSFaceIDUsageDescription: Unlock your budget pots with Face ID.
+        AppGroupID: $(APP_GROUP_ID)
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: BudgetPots/BudgetPots.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_BASE)
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+  BudgetPotsWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - BudgetPotsWidget
+      - Shared
+    info:
+      path: BudgetPotsWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Pots
+        AppGroupID: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: BudgetPotsWidget/BudgetPotsWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_BASE).widget
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
