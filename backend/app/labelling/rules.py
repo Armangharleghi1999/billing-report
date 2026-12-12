@@ -11,6 +11,8 @@ actions = {
     "category_id": 7,
     "pot_id": 2,
     "split": [{"pot_id": 2, "percent": 50}, {"pot_id": 3, "percent": 50}],
+    # or by category, each part going to its category's pot:
+    # "split": [{"category_id": 15, "percent": 85}, {"category_id": 16, "percent": 15}],
 }
 
 Every rule needs a "who" (merchant/payee or text): no catch-alls by amount.
@@ -76,6 +78,9 @@ def validate(conditions: dict, actions: dict) -> None:
     if split:
         if actions.get("pot_id"):
             raise RuleError("A rule sets a pot or a split, not both")
+        for part in split:
+            if bool(part.get("pot_id")) == bool(part.get("category_id")):
+                raise RuleError("Each part of a split names a pot or a category")
         total = sum(_dec(part.get("percent"), "Percentage") for part in split)
         if total != 100:
             raise RuleError(f"Split percentages add up to {total}%, not 100%")
@@ -173,7 +178,7 @@ class RuleSet:
 
     @classmethod
     async def load(cls, session: AsyncSession) -> RuleSet:
-        rules = (await session.execute(select(Rule).where(Rule.enabled == True))).scalars()
+        rules = (await session.execute(select(Rule).where(Rule.enabled.is_(True)))).scalars()
         return cls(list(rules))
 
 

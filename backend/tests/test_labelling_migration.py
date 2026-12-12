@@ -82,7 +82,7 @@ async def test_ensure_categories_is_idempotent_and_keeps_unknown_old_names(db_se
     cats = await load_category_index(db_session)
 
     # Assert
-    assert first == 31 and second == 0  # 30 shipped + 1 custom
+    assert first == 32 and second == 0  # 31 shipped + 1 custom
     assert cats.for_legacy("Dining Out").key == "eating_out"
     assert cats.for_legacy("Pet Care").key.startswith("custom-")
 
@@ -183,3 +183,97 @@ async def test_categories_table_has_all_kinds(db_session) -> None:
     await ensure_categories(db_session)
     kinds = {c.kind for c in (await db_session.execute(select(Category))).scalars()}
     assert kinds == {"spend", "income", "salary", "internal"}
+
+
+async def test_payee_never_gets_an_internal_default_from_history(db_session) -> None:
+    # Arrange: a relative's payments in were filed as Transfers by the old rules
+    await _seed(db_session)
+    chase = (await db_session.execute(select(Statement).where(Statement.source == "chase"))).scalar_one()
+    for day in (20, 34, 48):
+        db_session.add(Transaction(statement_id=chase.id, date=START + timedelta(days=day),
+                                   description="From A RELATIVE - SUPPORT", amount=Decimal(100),
+                                   category="Transfers", category_source="rule", is_credit=True))
+    await db_session.commit()
+
+    # Act
+    await shadow_run(db_session, None)
+    await db_session.commit()
+
+    # Assert: still only suggested, so the money can't quietly vanish from income
+    cats = await load_category_index(db_session)
+    t = (await db_session.execute(
+        select(Transaction).where(Transaction.description == "From A RELATIVE - SUPPORT")
+    )).scalars().first()
+    assert t.label_state == "suggested"
+    assert cats.key(t.suggested_category_id) == "from_people"
+
+
+async def test_decisions_file_sets_defaults_rules_and_hides_categories(db_session, tmp_path) -> None:
+    # Arrange
+    import json
+    pots = await _seed(db_session)
+    decisions = tmp_path / "decisions.json"
+    decisions.write_text(json.dumps({
+        "categories": {"shopping": {"hidden": True, "move_to": "household"}},
+        "merchants": [
+            {"name": "Corner Cafe", "aliases": ["CORNER CAFE"], "category": "coffee_snacks"},
+            {"name": "BigBox", "aliases": ["BIGBOX MARKET"], "category": "household"},
+        ],
+        "rules": [{"id": "rent", "payee": "J SMITH", "direction": "in",
+                   "text": {"op": "contains", "value": "RENT"},
+                   "split": [{"category": "housing", "percent": 85},
+                             {"category": "bills", "percent": 15}]}],
+        "disable_migrated_rules": ["J SMITH"],
+        "leftovers_decided": {"COFFEE|CAF[EÉ]": "Corner Cafe -> Coffee & snacks"},
+    }), encoding="utf-8")
+
+    # Act
+    result = await shadow_run(db_session, tmp_path, decisions)
+    await db_session.commit()
+    again = await shadow_run(db_session, None, decisions)  # idempotent
+
+    # Assert
+    cats = await load_category_index(db_session)
+    by_desc = {t.description: t for t in (await db_session.execute(select(Transaction))).scalars()}
+    assert cats.key(by_desc["CORNER CAFE LONDON"].category_id) == "coffee_snacks"
+    assert cats.key(by_desc["BIGBOX MARKET LONDON"].category_id) == "household"
+    rent = by_desc["From J SMITH - RENT"]
+    assert (rent.label_source, cats.key(rent.category_id)) == ("rule", "housing")
+    rules = (await db_session.execute(select(Rule).where(Rule.enabled.is_(True)))).scalars().all()
+    assert [r.note for r in rules] == ["decision rent"]
+    assert cats.by_key["shopping"].hidden
+    rent_diff = next(d for d in result.diffs if d.row.txn.description == "From J SMITH - RENT")
+    # Bills isn't in a pot here, so money in for it waits in To review.
+    assert rent_diff.new_choice.parts == [(pots["bills"], Decimal("425.00")),
+                                          (None, Decimal("75.00"))]
+    report = result.report_path.read_text(encoding="utf-8")
+    assert "Leftovers you decided" in report and "Corner Cafe -> Coffee & snacks" in report
+    assert again.decisions.rules == 1
+
+
+async def test_bare_processor_name_and_payee_transfers_never_get_a_default(db_session) -> None:
+    # Arrange: an old rule "STRIPE" and a platform whose history says Investments
+    await _seed(db_session)
+    chase = (await db_session.execute(select(Statement).where(Statement.source == "chase"))).scalar_one()
+    db_session.add(CategorizationRule(pattern="STRIPE", category="Shopping", priority=5))
+    for day in (20, 30):
+        db_session.add(Transaction(statement_id=chase.id, date=START + timedelta(days=day),
+                                   description="STRIPE", amount=Decimal(9), category="Shopping",
+                                   category_source="rule"))
+        db_session.add(Transaction(statement_id=chase.id, date=START + timedelta(days=day),
+                                   description="To FUND PLATFORM - ISA 99", amount=Decimal(50),
+                                   category="Investments", category_source="rule"))
+    await db_session.commit()
+
+    # Act
+    result = await shadow_run(db_session, None)
+    await db_session.commit()
+
+    # Assert
+    cats = await load_category_index(db_session)
+    leftovers = {lo.pattern: lo.reason for lo in result.migration.leftovers}
+    assert leftovers["STRIPE"] == "a payment processor, not a merchant"
+    by_desc = {t.description: t for t in (await db_session.execute(select(Transaction))).scalars()}
+    assert by_desc["STRIPE"].label_state != "confirmed"
+    isa = by_desc["To FUND PLATFORM - ISA 99"]
+    assert (isa.label_state, cats.key(isa.category_id)) == ("confirmed", "investments")

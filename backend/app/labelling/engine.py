@@ -27,7 +27,7 @@ from app.models.rule import Rule
 CONFIRMED, SUGGESTED, UNKNOWN = "confirmed", "suggested", "unknown"
 
 # Types the line itself gives a category hint for.
-_TYPE_HINTS = {"interest": "other_income", "cashback": "other_income", "fee": "fees", "cash": "cash"}
+_TYPE_HINTS = {"interest": "other_income", "cashback": "cashback", "fee": "fees", "cash": "cash"}
 # First words too common to say two merchants are the same kind of place.
 _GENERIC_FIRST_WORDS = frozenset(
     {"THE", "LONDON", "CAFE", "BAR", "RESTAURANT", "SHOP", "STORE", "UK", "MR", "MRS", "MS",
@@ -50,6 +50,7 @@ class Facts:
     text: str
     merchant: Merchant
     paired: bool = False
+    partner_type: str | None = None  # the other half's txn_type, when paired
     manual_category_id: int | None = None
 
 
@@ -65,6 +66,14 @@ class Label:
     @property
     def shown_category_id(self) -> int | None:
         return self.category_id if self.state == CONFIRMED else self.suggested_category_id
+
+
+def _main_split_category(actions: dict) -> int | None:
+    """A split by category is labelled with its biggest part (85% rent -> Rent)."""
+    parts = [p for p in actions.get("split") or [] if p.get("category_id")]
+    if not parts:
+        return None
+    return max(parts, key=lambda p: Decimal(str(p["percent"])))["category_id"]
 
 
 def build_similar_index(merchants: list[Merchant]) -> dict[str, set[int]]:
@@ -99,8 +108,8 @@ class Labeller:
         both ways: money in can be a refund, or someone paying you back for
         their share (which goes back to that category's pot)."""
         kind = self.cats.kind(category_id)
-        if kind is None:
-            return False
+        if kind is None or self.cats.by_id[category_id].hidden:
+            return False  # a hidden category is kept on old payments, never given to new ones
         if kind in {"salary", "income"}:
             return f.is_credit
         return True
@@ -127,9 +136,10 @@ class Labeller:
         # 2 transfer
         internal_key = INTERNAL_TYPES.get(f.txn_type)
         if internal_key is None and f.paired:
-            internal_key = "transfers"
+            # Paying a card from the current account: the card's side says so.
+            internal_key = "card_repayment" if f.partner_type == "card_repayment" else "transfers"
         if internal_key is not None:
-            reason = "Matched with the same amount at your other bank" if f.paired else {
+            reason = "Matched with the same amount in your other account" if f.paired else {
                 "card_repayment": "A card repayment",
                 "round_up": "A round-up into savings",
                 "savings_move": "A move to or from your savings",
@@ -140,7 +150,7 @@ class Labeller:
             RuleContext(m.id, f.text, f.amount, f.is_credit, f.account)
         )
         if rule is not None:
-            cid = rule.actions.get("category_id")
+            cid = rule.actions.get("category_id") or _main_split_category(rule.actions)
             if cid is not None and cid in self.cats.by_id:
                 return Label(CONFIRMED, "rule", category_id=cid, rule=rule,
                              why=[f"Rule {rule.id}"])
@@ -236,7 +246,14 @@ def choose_pot(
         return PotChoice(kind, [(manual_pot_id, amount)], reason="pot set by you")
     actions = label.rule.actions if label.rule is not None else {}
     if actions.get("split"):
-        parts = _split_by_percent(amount, actions["split"])
+        none = default_pot_id if kind == "spend" else None
+        parts = [
+            (pot if pot is not None or not cat else pot_by_category.get(cat, none), share)
+            for (pot, share), cat in zip(
+                _split_by_percent(amount, actions["split"]),
+                (p.get("category_id") for p in actions["split"]),
+            )
+        ]
         return PotChoice(kind, parts, reason=f"rule {label.rule.id} split")
     if actions.get("pot_id"):
         return PotChoice(kind, [(actions["pot_id"], amount)], reason=f"rule {label.rule.id}")
@@ -265,5 +282,5 @@ def _split_by_percent(amount: Decimal, split: list[dict]) -> list[tuple[int | No
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )
             left -= share
-        parts.append((part["pot_id"], share))
+        parts.append((part.get("pot_id"), share))
     return parts

@@ -52,3 +52,21 @@ def test_own_name_matches_initials_order_and_titles() -> None:
         assert is_own_name(payee, owners), payee
     for payee in ("SAM SMITH", "J TAYLOR", "TAYLOR WIMPEY"):
         assert not is_own_name(payee, owners), payee
+
+
+def test_linked_accounts_at_the_same_bank_pair_by_account_id() -> None:
+    # Arrange: a current account paying the card at the same bank
+    out = PairCandidate(1, date(2026, 3, 1), Decimal("500.00"), False, "barclays",
+                        "transfer_out", "SAM TAYLOR", account_id=3)
+    into = PairCandidate(2, date(2026, 3, 2), Decimal("500.00"), True, "barclays",
+                         "card_repayment", "CARD REPAYMENT", account_id=4)
+    same = PairCandidate(3, date(2026, 3, 2), Decimal("500.00"), True, "barclays",
+                         "card_repayment", "CARD REPAYMENT", account_id=3)
+
+    # Act
+    pairs = find_pairs([out, into])
+    within_one_account = find_pairs([out, same])
+
+    # Assert
+    assert pairs == {1: 2, 2: 1}
+    assert within_one_account == {}

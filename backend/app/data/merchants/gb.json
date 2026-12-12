@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "country": "GB",
   "note": "Hand-made starter list of well-known UK brands. Phase 5 replaces it with one built by scripts/build_merchant_list.py from the Name Suggestion Index plus additions.yaml. Business names only, never people.",
   "merchants": [
@@ -25,7 +25,7 @@
     {"id": "mcdonalds", "name": "McDonald's", "category": "takeaway", "aliases": ["MCDONALDS", "MCDONALD'S"], "always_review": false},
     {"id": "nandos", "name": "Nando's", "category": "eating_out", "aliases": ["NANDOS", "NANDO'S"], "always_review": false},
     {"id": "wagamama", "name": "Wagamama", "category": "eating_out", "aliases": ["WAGAMAMA"], "always_review": false},
-    {"id": "pizza_express", "name": "PizzaExpress", "category": "eating_out", "aliases": ["PIZZA EXPRESS", "PIZZAEXPRESS"], "always_review": false},
+    {"id": "pizza_express", "name": "PizzaExpress", "category": "eating_out", "aliases": ["PIZZA EXPRESS", "PIZZAEXPRESS", "PIZZAEXPRESSMOBILE"], "always_review": false},
     {"id": "wetherspoon", "name": "Wetherspoon", "category": "pubs_bars", "aliases": ["JD WETHERSPOON", "WETHERSPOON", "WETHERSPOONS"], "always_review": false},
     {"id": "tfl", "name": "Transport for London", "category": "transport", "aliases": ["TFL", "TFL TRAVEL CHARGE", "TRANSPORT FOR LONDON", "OYSTERCARD", "OYSTER"], "always_review": false},
     {"id": "trainline", "name": "Trainline", "category": "transport", "aliases": ["TRAINLINE", "TRAINLINE.COM", "THETRAINLINE"], "always_review": false},
@@ -82,6 +82,14 @@
     {"id": "easyjet", "name": "easyJet", "category": "travel", "aliases": ["EASYJET"], "always_review": false},
     {"id": "ryanair", "name": "Ryanair", "category": "travel", "aliases": ["RYANAIR"], "always_review": false},
     {"id": "british_airways", "name": "British Airways", "category": "travel", "aliases": ["BRITISH AIRWAYS", "BRIT AIR"], "always_review": false},
-    {"id": "premier_inn", "name": "Premier Inn", "category": "travel", "aliases": ["PREMIER INN"], "always_review": false}
+    {"id": "premier_inn", "name": "Premier Inn", "category": "travel", "aliases": ["PREMIER INN"], "always_review": false},
+    {"id": "itsu", "name": "itsu", "category": "eating_out", "aliases": ["ITSU"], "always_review": false},
+    {"id": "kfc", "name": "KFC", "category": "takeaway", "aliases": ["KFC"], "always_review": false},
+    {"id": "popeyes", "name": "Popeyes", "category": "takeaway", "aliases": ["POPEYES"], "always_review": false},
+    {"id": "the_gym_group", "name": "The Gym Group", "category": "health", "aliases": ["THE GYM GROUP", "THE GYM"], "always_review": false},
+    {"id": "savers", "name": "Savers", "category": "personal_care", "aliases": ["SAVERS", "SAVERS HEALTH & BEAUTY"], "always_review": false},
+    {"id": "o2_arena", "name": "The O2 arena", "category": "entertainment", "aliases": ["O2 ARENA", "THE O2 ARENA"], "always_review": false},
+    {"id": "national_theatre", "name": "National Theatre", "category": "entertainment", "aliases": ["NATIONAL THEATRE"], "always_review": false},
+    {"id": "lw_theatres", "name": "LW Theatres", "category": "entertainment", "aliases": ["LW THEATRES", "LW THEATRES GROUP"], "always_review": false}
   ]
 }

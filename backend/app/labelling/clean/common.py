@@ -83,12 +83,25 @@ _PROCESSORS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("revolut", r"^REVOLUT\s*\*\s*"),
         ("stripe", r"^STRIPE\s*\*\s*"),
         ("worldpay", r"^WPY\s*\*\s*"),
-        ("nayax", r"^NAYAX\s*\*+\s*"),
+        ("nayax", r"^(?:NAYAX(?:AU)?|NYA)\s*\*+\s*"),
+        ("viva", r"^VIVA\s*\*\s*"),
         # Google's own products stay Google: GOOGLE*ONE is Google One.
         ("google", r"^GOOGLE\s*\*\s*(?!(?:ONE|PLAY|STORAGE|CLOUD|WORKSPACE|FI)\b)"),
         ("shopify", r"^SP\s+(?=[A-Z]{3,})"),
     )
 )
+
+
+# A line that is only the processor's name says nothing about the business.
+PROCESSOR_NAMES = frozenset(
+    {"SUMUP", "PAYPAL", "DOJO", "ZETTLE", "IZETTLE", "SQUARE", "SQ", "CHECKOUT", "CKO",
+     "SUNDAY", "DINES", "REVOLUT", "STRIPE", "WORLDPAY", "WPY", "NAYAX", "VIVA", "GOOGLE",
+     "SHOPIFY", "KLARNA", "CLEARPAY", "LAYBUY"}
+)
+
+
+def is_processor_only(name: str | None) -> bool:
+    return norm(name) in PROCESSOR_NAMES
 
 
 def strip_processor(name: str) -> tuple[str, str | None]:
@@ -137,7 +150,7 @@ def strip_honorific(name: str) -> str:
 
 # Card issuers: a transfer or direct debit to one of these is a card repayment.
 _CARD_ISSUERS = re.compile(
-    r"^(?:AMERICAN EXP(?:RESS)?|AMEX|BARCLAYCARD|CAPITAL ONE|MBNA|VANQUIS|AQUA CARD)\b"
+    r"^(?:AMERICAN EXP(?:RESS)?|AMEX|BARCLAYCARD|B/CARD|CAPITAL ONE|MBNA|VANQUIS|AQUA CARD)\b"
 )
 
 

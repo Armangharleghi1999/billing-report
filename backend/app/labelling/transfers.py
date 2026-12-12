@@ -1,8 +1,10 @@
 """Stage 3: spot money moving between your own accounts (design §3.4).
 
 Structural evidence only, never the category name:
-- a matched pair: money out of one bank and the same amount into another
-  within 3 days, where both lines look like transfers (not card purchases);
+- a matched pair: money out of one account and the same amount into another
+  within 3 days, where both lines look like transfers (not card purchases).
+  The two accounts can be at the same bank (a Barclays current account
+  paying a Barclaycard); without account ids, the banks must differ;
 - card repayments, round-ups and savings moves, flagged by the cleaners;
 - a payee with one of your own names: only *suggested* as internal, since a
   namesake's payment would otherwise vanish from spending.
@@ -36,10 +38,11 @@ class PairCandidate:
     bank: str
     txn_type: str
     counterparty: str = ""
+    account_id: int | None = None  # None for PDF statements
 
 
 def find_pairs(items: list[PairCandidate]) -> dict[int, int]:
-    """Match money out with money in at a different bank: {txn id: partner id}.
+    """Match money out with money in at another account: {txn id: partner id}.
 
     Each payment pairs at most once, with the closest date winning, then the
     lower id so results are stable.
@@ -53,7 +56,7 @@ def find_pairs(items: list[PairCandidate]) -> dict[int, int]:
     options: list[tuple[int, int, int]] = []  # (days apart, out id, in id)
     for o in outs:
         for i in by_amount.get(o.amount, []):
-            if i.bank == o.bank:
+            if not _different_accounts(o, i):
                 continue
             gap = abs((i.date - o.date).days)
             if gap <= PAIR_WINDOW_DAYS and _same_owner(o, i):
@@ -66,6 +69,14 @@ def find_pairs(items: list[PairCandidate]) -> dict[int, int]:
         pairs[out_id] = in_id
         pairs[in_id] = out_id
     return pairs
+
+
+def _different_accounts(a: PairCandidate, b: PairCandidate) -> bool:
+    """Two linked accounts are told apart by id, even at the same bank. A PDF
+    statement has no id, so it can only pair with a different bank."""
+    if a.account_id is not None and b.account_id is not None:
+        return a.account_id != b.account_id
+    return a.bank != b.bank
 
 
 def _same_owner(out: PairCandidate, into: PairCandidate) -> bool:

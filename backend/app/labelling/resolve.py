@@ -2,7 +2,9 @@
 
 1. Your merchants: the longest of your aliases that is a whole-word prefix.
 2. The UK merchant list (businesses only), on the cleaned name, then on the
-   provider's own merchant name.
+   provider's own merchant name. A list alias that matches more of the name
+   than yours wins if it's a different business: your "O2" doesn't swallow
+   the list's "O2 ARENA", but your "TESCO" keeps "TESCO STORES".
 3. Otherwise a new merchant or payee, keyed by the cleaned name.
 """
 
@@ -75,6 +77,32 @@ class MerchantResolver:
         hit = self._aliases[namespace].find(name)
         return hit[1] if hit else None
 
+    def _list_is_other_business(self, mine: tuple[str, Merchant], listed: tuple[str, object]) -> bool:
+        """Does a longer list alias name a different business from your alias?"""
+        if len(listed[0]) <= len(mine[0]):
+            return False
+        own_brand = mine[1].list_id
+        if own_brand is None:
+            entry = self.list.find(mine[0])
+            own_brand = entry.list_id if entry else None
+        def brand(list_id: str | None) -> str | None:
+            return list_id.split("/")[0] if list_id else None
+        return brand(own_brand) != brand(listed[1].list_id)
+
+    def _list_merchant(self, entry) -> Merchant:
+        key = f"m:list:{entry.list_id}"
+        existing = self.by_key.get(key)
+        if existing is not None:
+            return existing
+        return self.new_merchant(
+            key,
+            entry.name,
+            is_payee=False,
+            source="list",
+            list_id=entry.list_id,
+            always_review=entry.always_review,
+        )
+
     def new_merchant(self, key: str, name: str, *, is_payee: bool, source: str,
                      list_id: str | None = None, always_review: bool = False) -> Merchant:
         m = Merchant(
@@ -93,24 +121,12 @@ class MerchantResolver:
     def resolve(self, cleaned: Cleaned) -> Merchant:
         ns = namespace_of(cleaned)
         name = cleaned.counterparty
-        mine = self.find_alias(name, ns)
-        if mine is not None:
-            return mine
-        if ns == MERCHANT:
-            entry = self.list.find(name, cleaned.hint_name)
-            if entry is not None:
-                key = f"m:list:{entry.list_id}"
-                existing = self.by_key.get(key)
-                if existing is not None:
-                    return existing
-                return self.new_merchant(
-                    key,
-                    entry.name,
-                    is_payee=False,
-                    source="list",
-                    list_id=entry.list_id,
-                    always_review=entry.always_review,
-                )
+        mine = self._aliases[ns].find(name)
+        listed = self.list.find_hit(name, cleaned.hint_name) if ns == MERCHANT else None
+        if mine is not None and (listed is None or not self._list_is_other_business(mine, listed)):
+            return mine[1]
+        if listed is not None:
+            return self._list_merchant(listed[1])
         key = merchant_key(ns, name)
         existing = self.by_key.get(key)
         if existing is not None:

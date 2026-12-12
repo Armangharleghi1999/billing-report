@@ -14,7 +14,7 @@
     {"description": "Interest earned", "is_credit": true, "expect": {"txn_type": "interest", "counterparty": "INTEREST"}},
     {"description": "Credit", "merchant": "0801 PAYROLL", "is_credit": true, "expect": {"txn_type": "transfer_in", "counterparty": "CREDIT", "reference": "0801 PAYROLL"}},
     {"description": "Octopus Energy - A1B2C3", "expect": {"txn_type": "direct_debit", "counterparty": "OCTOPUS ENERGY", "reference": "A1B2C3"}},
-    {"description": "Stripe - X1Y2Z3-FOO BAR", "expect": {"txn_type": "direct_debit", "counterparty": "STRIPE", "reference": "X1Y2Z3-FOO BAR", "processor": "stripe"}},
+    {"description": "Stripe - X1Y2Z3-FOO BAR", "expect": {"txn_type": "direct_debit", "counterparty": "X1Y2Z3-FOO BAR", "reference": "X1Y2Z3-FOO BAR", "processor": "stripe"}},
     {"description": "TFL - Transport for London", "expect": {"txn_type": "card", "counterparty": "TFL - TRANSPORT FOR LONDON"}},
     {"description": "Bread Co", "expect": {"txn_type": "card", "counterparty": "BREAD CO"}}
   ]

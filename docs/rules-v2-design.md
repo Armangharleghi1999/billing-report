@@ -1,6 +1,7 @@
 # Rules v2: labelling design
 
-Status: phases 1–2 built and running as a **shadow** (§13): the new pipeline
+Status: phases 1–2 built and running as a **shadow** (§13), revised after
+the gold-set review on 12 Dec 2026: the new pipeline
 labels payments into new columns and writes a difference report; the app
 still reads the old labels until switch-over.
 Replaces: the regex rules and income rules described in [rules.md](rules.md).
@@ -117,7 +118,10 @@ The cleaned `counterparty` is resolved to an entity, in this order:
 2. **UK merchant list:** the longest list alias that is a whole-word prefix of
    the counterparty, then of `hint_name`. `TESCO PFS 1234` matches
    `TESCO PFS` (fuel) rather than `TESCO`. Whole-word matching is what stops
-   `ROUND` matching `GROUNDED`.
+   `ROUND` matching `GROUNDED`. A list alias that matches more of the name
+   than yours wins when it's a **different business**: your `O2` (the
+   network) doesn't swallow the list's `O2 ARENA`, but your `TESCO` keeps
+   `TESCO STORES`.
 3. **Payee:** for transfers, a person entity keyed by name (and reference when
    rules need it). Payees are never looked up in the merchant list.
 4. **New merchant:** a fresh entity keyed by the counterparty, unknown until
@@ -131,8 +135,11 @@ not a regex.
 This replaces "it's internal because its category is Transfers" with
 structural evidence:
 
-- **Matched pair:** money out of one bank and the same amount into another
-  within 3 days → both internal (confirmed). Both lines must look like
+- **Matched pair:** money out of one account and the same amount into another
+  within 3 days → both internal (confirmed). Linked accounts are told apart
+  by account id, so a Barclays current account paying a Barclaycard pairs;
+  PDF statements have no id and must be at different banks. When one side
+  is a card repayment, both are labelled *Card repayment*. Both lines must look like
   transfers (not card purchases or direct debits), and either one is a card
   repayment or the two names share a word: you're the recipient on the way
   out and the sender on the way in. So £50 from a friend and £50 you send
@@ -144,6 +151,12 @@ structural evidence:
   transfer to or from a payee with one of those names is suggested as internal.
   It isn't confirmed automatically, because a payment to someone with the same
   name would vanish from spending.
+- **Never from history:** a payee (a person) never gets *Between my accounts*
+  or *Card repayment* as a usual category from past labels, only from the
+  evidence above or from you. The first shadow run showed why: a relative's
+  monthly support had been filed as Transfers by the old rules and would have
+  vanished from income. Savings and Investments can still be learned, since
+  platforms (an ISA, Kraken) look like payees too.
 
 ### 3.5 Stage 4: categorise
 
@@ -171,12 +184,19 @@ A rule that sets only a pot or a split (no category) confirms the payment,
 since you've said where the money goes. It keeps a category only if a stage
 below confirms one; a suggestion isn't promoted.
 
-**Generic retailers and payment platforms** (Amazon, eBay, PayPal, Klarna,
-Clearpay, Etsy) are marked `always_review`. *Open question:* this doc also
-named big supermarkets that sell clothes and fuel, but §7's example and the
-starter list keep Tesco and others as Groceries (with a fuel variant), since
-reviewing every Tesco, Sainsbury's, Morrisons and Asda payment would add
-about 30 reviews a month here. One Amazon order can be a whole basket of pots, so these
+**A merchant's usual answer** is one of three things, chosen by you:
+
+- **one category** ("Tesco is always Groceries"): the merchant default;
+- **a split** ("Tesco is always 50% Groceries, 50% Household"): a rule with
+  only the merchant as its condition and a split as its action, so it beats
+  any default;
+- **ask me every time**: `always_review`.
+
+**Supermarkets** (decided 12 Dec 2026) ship as Groceries, with fuel and
+mobile variants, and are *not* always reviewed; you can switch any of them
+to a split or to "ask me every time". **Generic retailers and payment
+platforms** (Amazon, eBay, PayPal, Klarna, Clearpay, Etsy) ship as
+`always_review`. One Amazon order can be a whole basket of pots, so these
 merchants **never get a merchant default**. Without a rule, each payment
 stays *suggested* and goes to To review, where it can be confirmed as one
 category or **split across pots**. A rule with conditions can still confirm
@@ -251,7 +271,8 @@ Proposed shipped list, with where your current categories go:
 | spend | Other (`other`) | Other, but only where *chosen*; "no rule matched" becomes **unknown** |
 | salary | Salary (`salary`) | Income |
 | income | Money from people (`from_people`) | Money From Friends |
-| income | Other income (`other_income`) | *(new: interest, cashback)* |
+| income | Other income (`other_income`) | *(new: interest)* |
+| income | Cashback & rewards (`cashback`) | *(new, 12 Dec 2026: card cashback, so you can see what each card earns)* |
 | internal | Between my accounts (`transfers`) | Transfers |
 | internal | Savings (`savings`) | Savings |
 | internal | Investments (`investments`) | Investments |
@@ -285,6 +306,10 @@ Then   category Household          (and/or)
        pot Rent & bills            (pot override)
        split 50% Household / 50% Groceries   (editable parts; percentages must total 100%)
 ```
+
+A split's parts are categories (each goes to its category's pot) or pots.
+A split by category is labelled with its biggest part, so "rent and bills,
+85% / 15%" shows as Rent & mortgage.
 
 - Every rule needs at least one "who" condition (merchant, payee or text).
   There are no catch-alls by amount alone.
@@ -378,7 +403,7 @@ merchant, and any rule beats it.
 
 - Shipped as `backend/app/data/merchants/gb.json`, versioned, bundled in the
   Docker image. No network calls. Until phase 5 builds the full list, it's a
-  hand-made starter list of about 80 well-known UK brands (v0.1.0).
+  hand-made starter list of about 90 well-known UK brands (v0.1.1).
 - An entry looks like this:
   ```json
   {
@@ -471,17 +496,30 @@ Also:
    difference report: payments whose category or pot would change, grouped by
    merchant. You approve it before switching over. Steps 1–3 run once per
    database; later shadow runs only refresh the labels.
+   **Your decisions** (on leftovers, gold-set corrections, splits) go in
+   `data/labelling/decisions.json` until phase 3 gives them screens. The
+   file is git-ignored because it names real people, and every shadow run
+   re-applies it after the one-off migration: usual categories for
+   merchants and payees (an alias that points elsewhere moves), rules
+   (including splits by category), hidden categories with where their
+   merchants' defaults move, migrated rules it replaces, and notes on the
+   leftovers you decided, which the report lists separately. See
+   `app/labelling/decisions.py` for the format.
 
 Commands (from `backend/`; point `DATABASE_URL` at a copy to keep the live
 database out of it):
 
 ```
 python -m app.cli owner-names "Your Name"        # optional: names on your accounts
-python -m app.cli labelling-shadow [REPORT_DIR]  # migrate once, label, write the report
+python -m app.cli labelling-shadow [REPORT_DIR] [--decisions FILE]
+                                                 # migrate once, apply decisions, label, report
 python -m app.cli labelling-eval                 # coverage and review load
 python -m app.cli labelling-eval --sample 300 --gold data/gold/gold-set.csv
 python -m app.cli labelling-eval --gold data/gold/gold-set.csv
 ```
+
+`--sample` skips payments already in any `gold-set*.csv` next to the new
+file, so a second sample is a fair test of fixes made after the first.
 
 The report and CSVs go under `data/`, which git ignores.
 5. **Switch.** Old tables are kept read-only for one release, then dropped.
@@ -508,6 +546,20 @@ To review (roughly 16% of monthly payments, 6 a week), mostly one-off
 merchants the old rules left as `Other`. That misses the < 5% target but is
 inside the ~10 a week target. Precision waits on the gold set.
 
+Gold set (12 Dec 2026, 300 payments checked by hand): the first run's
+confirmed labels were **91.8%** right (old rules: 80%). All 19 errors were
+the old rules' mistakes carried over by the migration, not new ones. Fixes:
+longer list names for a different business win (§3.3); a bare processor
+name ("STRIPE") never becomes a merchant or gets a default, and Chase's
+Stripe direct debits are keyed by their reference; payees never learn
+*Between my accounts* from history (§3.4); linked accounts at one bank pair;
+`B/CARD` is a card issuer; plus your corrections and leftover decisions.
+Second run, on a fresh copy: **99.6%** (241 of 242; the miss is one gift
+bought at a shop that is otherwise Shopping, which is a "Just this one"
+correction). Coverage **80.3%**; To review about **20–25 a month** over the
+last six months. A fresh 100-payment sample (`gold-set-2.csv`) checks these
+numbers on payments the fixes weren't tuned on.
+
 ## 12. Later
 
 - **Central server**: the same merchant list format can be served from an
@@ -530,14 +582,17 @@ inside the ~10 a week target. Precision waits on the gold set.
 | 5 | UK merchant list build and onboarding batch check | yes (new users) |
 | 6 | Barclays statement parser; iOS To review | yes |
 
-## 14. Decisions (10 Dec 2026)
+## 14. Decisions (10 Dec 2026, revised 12 Dec 2026)
 
-1. **Generic retailers and payment platforms** (Amazon, PayPal, big
-   supermarkets…) are always reviewed. They never get a merchant default, and
-   To review offers a split across pots. Rules with conditions can still
-   confirm them (§3.5).
+1. **Generic retailers and payment platforms** (Amazon, PayPal…) are always
+   reviewed. They never get a merchant default, and To review offers a split
+   across pots. Rules with conditions can still confirm them (§3.5).
+   *12 Dec:* big supermarkets are **not** always reviewed. Any merchant's
+   usual answer can be one category, a split, or "ask me every time".
 2. **Your own name** in transfers stays *suggested internal* (§3.4).
 3. **Hidden pots**: their unconfirmed payments still appear in To review
    (§4.2).
-4. **Shipped categories**: the 30 in §4.1 are the default set. Users extend it
-   with their own categories.
+4. **Shipped categories**: the 31 in §4.1 are the default set (Cashback &
+   rewards added 12 Dec). Users extend it with their own categories, and can
+   hide shipped ones (e.g. Education): a hidden category stays on old
+   payments but is never given to new ones.

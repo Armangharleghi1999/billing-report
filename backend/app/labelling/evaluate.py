@@ -114,12 +114,17 @@ def evaluate(rows: list[Row], cats: CategoryIndex, gold: dict[int, str] | None =
 
 
 def sample_gold(rows: list[Row], cats: CategoryIndex, path: Path, size: int = 300,
-                seed: int = 2026) -> int:
-    """Write a stratified sample (by bank and old category) for checking by hand."""
+                seed: int = 2026, exclude: set[int] | None = None) -> int:
+    """Write a stratified sample (by bank and old category) for checking by hand.
+
+    `exclude`: payments already in another gold set, so a fresh sample is a
+    fair test of fixes made after looking at the first one.
+    """
     rng = random.Random(seed)
+    exclude = exclude or set()
     strata: dict[tuple[str, str], list[Row]] = defaultdict(list)
     for r in rows:
-        if r.countable:
+        if r.countable and r.txn.id not in exclude:
             old = cats.for_legacy(r.txn.category)
             strata[(r.bank, old.key if old else "")].append(r)
     total = sum(len(v) for v in strata.values())

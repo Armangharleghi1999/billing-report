@@ -184,3 +184,50 @@ def test_your_split_beats_everything_for_the_pot() -> None:
                         pot_by_category={ID["groceries"]: 2}, default_pot_id=9,
                         splits=[(3, Decimal(6)), (4, Decimal(4))], manual_pot_id=5)
     assert choice.parts == [(3, Decimal(6)), (4, Decimal(4))]
+
+
+def test_category_split_rule_labels_the_biggest_part_and_splits_pots() -> None:
+    # Arrange: rent and bills paid back as one payment, 85% / 15%
+    p = _merchant(name="J Smith", is_payee=True)
+    rule = _rule(1, {"merchant_id": 1, "direction": "in"},
+                 {"split": [{"category_id": ID["housing"], "percent": 85},
+                            {"category_id": ID["bills"], "percent": 15}]})
+
+    # Act
+    label = _labeller([rule]).label(_facts(p, is_credit=True, txn_type="transfer_in"))
+    choice = choose_pot(amount=Decimal(1000), is_credit=True, label=label, cats=INDEX,
+                        pot_by_category={ID["housing"]: 1, ID["bills"]: 2}, default_pot_id=9)
+
+    # Assert
+    assert (label.state, label.category_id) == (CONFIRMED, ID["housing"])
+    assert choice.parts == [(1, Decimal("850.00")), (2, Decimal("150.00"))]
+
+
+def test_hidden_category_is_never_given_to_new_payments() -> None:
+    # Arrange
+    cats = [Category(id=c.id, key=c.key, name=c.name, kind=c.kind,
+                     hidden=c.key == "education") for c in CATS]
+    index = CategoryIndex({c.id: c for c in cats}, {c.key: c for c in cats},
+                          {c.name: c for c in cats})
+    labeller = Labeller(index, RuleSet([]), LIST, [], {})
+
+    # Act
+    label = labeller.label(_facts(_merchant(default_category_id=ID["education"])))
+
+    # Assert
+    assert label.state == UNKNOWN
+
+
+def test_transfer_paired_with_a_card_repayment_is_a_card_repayment() -> None:
+    # Arrange: the current account's side of paying off a card
+    payee = _merchant(name="Sam Taylor", is_payee=True)
+
+    # Act
+    label = _labeller().label(_facts(payee, txn_type="transfer_out", paired=True,
+                                     partner_type="card_repayment"))
+    plain = _labeller().label(_facts(payee, txn_type="transfer_out", paired=True,
+                                     partner_type="transfer_in"))
+
+    # Assert
+    assert label.category_id == ID["card_repayment"]
+    assert plain.category_id == ID["transfers"]

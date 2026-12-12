@@ -10,6 +10,13 @@ Step 3  rules: a rule that is a plain word (or a list of words) becomes a
 Step 2  merchant defaults from history: a merchant with at least 2 payments,
         90% or more in one category, becomes confirmed with that default.
 
+Neither step gives a payee (a person) Between my accounts or Card repayment:
+only structural evidence (stage 3) can say money stayed yours, or a
+namesake's or relative's payments would quietly vanish from spending.
+(Savings and Investments can be learned: a platform shows as a payee too.)
+Nor does a bare processor name ("STRIPE") get a default: it stands for many
+businesses.
+
 Step 3 runs before step 2 so converted aliases decide which merchant a
 payment belongs to before history is counted.
 """
@@ -26,7 +33,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.labelling.categories import CategoryIndex
-from app.labelling.clean.common import norm
+from app.labelling.clean.common import is_processor_only, norm
 from app.labelling.pipeline import Row
 from app.labelling.prefix_index import PrefixIndex
 from app.labelling.resolve import MERCHANT, PAYEE, MerchantResolver, display_name, merchant_key
@@ -41,6 +48,8 @@ from app.services.rule_migration import _split_alternation
 
 MIN_PAYMENTS = 2
 MIN_AGREEMENT = 0.9
+# Categories only stage 3's evidence may give a payee.
+_STRUCTURAL_ONLY = frozenset({"transfers", "card_repayment"})
 
 
 @dataclass
@@ -122,7 +131,7 @@ async def convert_rules(
     old_rules = (
         await session.execute(
             select(CategorizationRule)
-            .where(CategorizationRule.enabled == True)
+            .where(CategorizationRule.enabled.is_(True))
             .order_by(CategorizationRule.priority.desc(), CategorizationRule.id)
         )
     ).scalars().all()
@@ -193,6 +202,12 @@ def _convert_word(word: str, cat: Category, rows: list[Row], texts, resolver: Me
         leftover(f"past payments disagree (only {share:.0%} were {category_name})", len(hits))
         return
     namespace = Counter(_row_namespace(r) for r in hits).most_common(1)[0][0]
+    if namespace == PAYEE and cat.key in _STRUCTURAL_ONLY:
+        leftover(f"a person can't be {category_name} from history alone", len(hits))
+        return
+    if is_processor_only(word):
+        leftover("a payment processor, not a merchant", len(hits))
+        return
     entry = resolver.list.find(word) if namespace == MERCHANT else None
     if entry is not None and entry.always_review:
         leftover(f"{entry.name} is always reviewed, so it gets no default", len(hits))
@@ -283,9 +298,15 @@ def seed_defaults(rows: list[Row], resolver: MerchantResolver, cats: CategoryInd
         share = n / len(members)
         if top is None or (other and top == other.id) or share < MIN_AGREEMENT:
             continue
+        if cats.by_id[top].hidden:
+            continue
         kind = cats.kind(top)
         if not is_credit and kind in {"income", "salary"}:
             continue
+        if m.is_payee and cats.key(top) in _STRUCTURAL_ONLY:
+            continue  # only stage 3 can say money stayed yours
+        if is_processor_only(m.display_name):
+            continue  # "Stripe" alone could be any business
         setattr(m, attr, top)
         m.confirmed_at = m.confirmed_at or now
         report.seeded.append(

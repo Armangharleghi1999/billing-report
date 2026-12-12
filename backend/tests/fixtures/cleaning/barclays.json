@@ -14,6 +14,7 @@
     {"description": "A N OTHER  family support BGC", "is_credit": true, "expect": {"txn_type": "transfer_in", "counterparty": "A N OTHER", "reference": "FAMILY SUPPORT"}},
     {"description": "SAVINGS ISA  ID555-001 FT", "expect": {"txn_type": "transfer_out", "counterparty": "SAVINGS ISA", "reference": "ID555-001"}},
     {"description": "MR SAM TAYLOR  CHASE STO", "expect": {"txn_type": "standing_order", "counterparty": "SAM TAYLOR", "reference": "CHASE"}},
+    {"description": "B/CARD PLAT VISA  1234567890123456 DDR", "expect": {"txn_type": "card_repayment", "counterparty": "B/CARD PLAT VISA"}},
     {"description": "BIG ENERGY LTD  REF555 DDR", "expect": {"txn_type": "direct_debit", "counterparty": "BIG ENERGY LTD", "reference": "REF555"}},
     {"description": "BIG BANK PLC  ID12345678 FIRST DDR PAYME", "expect": {"txn_type": "direct_debit", "counterparty": "BIG BANK PLC", "reference": "ID12345678 FIRST"}},
     {"description": "AMERICAN EXP 1234  PB0001 FT", "expect": {"txn_type": "card_repayment", "counterparty": "AMERICAN EXP 1234", "reference": "PB0001"}},

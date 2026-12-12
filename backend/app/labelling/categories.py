@@ -46,6 +46,7 @@ SHIPPED: tuple[ShippedCategory, ...] = (
     ShippedCategory("salary", "Salary", "salary"),
     ShippedCategory("from_people", "Money from people", "income"),
     ShippedCategory("other_income", "Other income", "income"),
+    ShippedCategory("cashback", "Cashback & rewards", "income"),
     ShippedCategory("transfers", "Between my accounts", "internal"),
     ShippedCategory("savings", "Savings", "internal"),
     ShippedCategory("investments", "Investments", "internal"),

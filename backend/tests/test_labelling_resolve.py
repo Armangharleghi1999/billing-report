@@ -80,3 +80,24 @@ def test_unknown_name_becomes_new_merchant_found_again_by_prefix() -> None:
     again = resolver.resolve(Cleaned("card", "BREAD CO BAKERY"))
     assert first is again
     assert first.display_name == "Bread Co"
+
+
+
+def test_longer_list_alias_for_another_business_beats_your_alias() -> None:
+    # Arrange: your "BIG" and the list's "BIG ARENA" are different businesses
+    listed = MerchantList(
+        [{"id": "big_arena", "name": "Big Arena", "category": "entertainment",
+          "aliases": ["BIG ARENA"]}],
+        version="test",
+    )
+    resolver = MerchantResolver([], listed)
+    mine = resolver.new_merchant("m:BIG", "Big", is_payee=False, source="user")
+    resolver.add_alias(mine, "BIG", MERCHANT, "user")
+
+    # Act
+    arena = resolver.resolve(Cleaned("card", "BIG ARENA LONDON"))
+    other = resolver.resolve(Cleaned("card", "BIG BURGER 9"))
+
+    # Assert
+    assert arena.list_id == "big_arena"
+    assert other is mine

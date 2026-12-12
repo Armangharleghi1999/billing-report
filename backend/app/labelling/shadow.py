@@ -23,6 +23,7 @@ from app.labelling.categories import (
     ensure_categories,
     load_category_index,
 )
+from app.labelling.decisions import DecisionsReport, apply_decisions, load_decisions
 from app.labelling.engine import CONFIRMED, Label, PotChoice, choose_pot
 from app.labelling.merchant_list import bundled_list
 from app.labelling.migrate import (
@@ -60,6 +61,7 @@ class ShadowResult:
     migration: MigrationReport
     migrated_now: bool
     pot_conflicts: list[str] = field(default_factory=list)
+    decisions: DecisionsReport = field(default_factory=DecisionsReport)
     report_path: Path | None = None
     csv_path: Path | None = None
 
@@ -122,8 +124,13 @@ async def _load_migration(session: AsyncSession) -> MigrationReport | None:
     )
 
 
-async def shadow_run(session: AsyncSession, report_dir: Path | None = None) -> ShadowResult:
-    """Steps 1-4 of the migration. Runs steps 1-3 only once per database."""
+async def shadow_run(session: AsyncSession, report_dir: Path | None = None,
+                     decisions_path: Path | None = None) -> ShadowResult:
+    """Steps 1-4 of the migration. Runs steps 1-3 only once per database.
+
+    Your decisions file (if any) is applied on every run, after the one-off
+    migration and before payments are resolved.
+    """
     await ensure_categories(session)
     cats = await load_category_index(session)
     merchant_list = bundled_list()
@@ -135,6 +142,9 @@ async def shadow_run(session: AsyncSession, report_dir: Path | None = None) -> S
     if migration is None:
         migration = MigrationReport()
         await convert_rules(session, rows, resolver, cats, migration)
+    decided = DecisionsReport()
+    if decisions_path is not None:
+        decided = await apply_decisions(session, load_decisions(decisions_path), resolver, cats)
     await resolve_rows(session, rows, resolver)
     if migrated_now:
         seed_defaults(rows, resolver, cats, migration)
@@ -153,6 +163,7 @@ async def shadow_run(session: AsyncSession, report_dir: Path | None = None) -> S
     result = await build_diff(session, rows, labels, resolver, cats)
     result.migration = migration
     result.migrated_now = migrated_now
+    result.decisions = decided
     if report_dir is not None:
         write_report(result, cats, report_dir)
     return result
@@ -317,14 +328,33 @@ def write_report(result: ShadowResult, cats: CategoryIndex, report_dir: Path) ->
     add(f"- Old rules turned into merchant names: **{len(m.aliases)}**")
     add(f"- Merchant and payee defaults seeded from your history: **{len(m.seeded)}**")
     add(f"- Rules created: **{len(m.rules)}**" + (f" ({'; '.join(m.rules)})" if m.rules else ""))
-    handled = [lo for lo in m.leftovers if lo.already_handled]
-    unused = [lo for lo in m.leftovers if lo.past_matches == 0]
-    decide = [lo for lo in m.leftovers if lo not in handled and lo not in unused]
+    notes = result.decisions.leftovers_decided
+    decided = [lo for lo in m.leftovers if lo.pattern in notes]
+    rest = [lo for lo in m.leftovers if lo.pattern not in notes]
+    handled = [lo for lo in rest if lo.already_handled]
+    unused = [lo for lo in rest if lo.past_matches == 0]
+    decide = [lo for lo in rest if lo not in handled and lo not in unused]
     add(f"- Old rules not converted: **{len(m.leftovers)}**: {len(decide)} need a decision, "
-        f"{len(handled)} are already handled by the new pipeline, {len(unused)} never matched")
+        f"{len(decided)} decided by you, {len(handled)} are already handled by the new "
+        f"pipeline, {len(unused)} never matched")
+    d = result.decisions
+    if d.merchants or d.rules or d.hidden:
+        add(f"- Your decisions: **{d.merchants}** merchants and payees, **{d.rules}** rules"
+            + (f", {d.rules_disabled} migrated rule(s) replaced" if d.rules_disabled else "")
+            + (f", {d.aliases_moved} name(s) moved to another merchant" if d.aliases_moved else "")
+            + (f"; hidden: {', '.join(d.hidden)}" if d.hidden else ""))
     for c in result.pot_conflicts:
         add(f"- Pot conflict: {c}")
     add("")
+    if decided:
+        add("### Leftovers you decided")
+        add("")
+        add("| Pattern | Was | Decision |")
+        add("| --- | --- | --- |")
+        for lo in sorted(decided, key=lambda lo: (-lo.past_matches, lo.pattern)):
+            pattern = lo.pattern.replace("|", "\\|")
+            add(f"| `{pattern}` | {lo.target} | {notes[lo.pattern]} |")
+        add("")
     for title, items, intro in (
         ("Leftovers that need a decision", decide,
          ("Keep as an Advanced rule, rewrite as a merchant rule, or drop. \"Now confirmed "

@@ -53,10 +53,15 @@ class MerchantList:
 
     def find(self, *names: str | None) -> ListEntry | None:
         """The entry for the first name that matches (cleaned name, then hint)."""
+        hit = self.find_hit(*names)
+        return hit[1] if hit else None
+
+    def find_hit(self, *names: str | None) -> tuple[str, ListEntry] | None:
+        """(matched alias, entry) for the first name that matches."""
         for name in names:
             hit = self._index.find(name)
             if hit:
-                return hit[1]
+                return hit
         return None
 
     @classmethod

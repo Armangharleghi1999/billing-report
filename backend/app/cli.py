@@ -13,9 +13,12 @@ pots [YYYY-MM]          Print what is left in each pot
 Rules v2 (shadow until switch-over; see docs/rules-v2-design.md):
 owner-names [NAME ...]  Show or set the names on your accounts (for spotting
                         transfers to yourself)
-labelling-shadow [DIR]  Migrate old rules once, label every payment with the
+labelling-shadow [DIR] [--decisions FILE]
+                        Migrate old rules once, label every payment with the
                         new pipeline and write a difference report to DIR
-                        (default: data/reports next to the database)
+                        (default: data/reports next to the database).
+                        Applies FILE (default: labelling/decisions.json next
+                        to the database) if it exists
 labelling-eval [--sample N] [--gold FILE]
                         Coverage and review load; --sample writes a gold-set
                         CSV to check by hand, --gold scores against it
@@ -158,18 +161,31 @@ async def cmd_owner_names(names: list[str]) -> None:
     print("Names on your accounts:", ", ".join(current) if current else "(none set)")
 
 
-async def cmd_labelling_shadow(report_dir: str | None) -> None:
+async def cmd_labelling_shadow(args: list[str]) -> None:
     from app.labelling.shadow import shadow_run
 
+    report_dir: str | None = None
+    decisions = _data_dir() / "labelling" / "decisions.json"
+    it = iter(args)
+    for arg in it:
+        if arg == "--decisions":
+            decisions = Path(next(it))
+            if not decisions.exists():
+                sys.exit(f"No decisions file at {decisions}")
+        else:
+            report_dir = arg
     out = Path(report_dir) if report_dir else _data_dir() / "reports"
     async with async_session() as session:
-        result = await shadow_run(session, out)
+        result = await shadow_run(session, out, decisions if decisions.exists() else None)
         await session.commit()
     states: dict[str, int] = {}
     for d in result.diffs:
         states[d.label.state] = states.get(d.label.state, 0) + 1
     print("Migration " + ("ran now" if result.migrated_now else "had already run; labels refreshed"))
     print("Labels:", ", ".join(f"{k} {v}" for k, v in sorted(states.items())))
+    if decisions.exists():
+        d = result.decisions
+        print(f"Decisions: {decisions} ({d.merchants} merchants, {d.rules} rules)")
     print(f"Report: {result.report_path}")
     print(f"CSV:    {result.csv_path}")
 
@@ -199,7 +215,12 @@ async def cmd_labelling_eval(args: list[str]) -> None:
         if sample:
             if gold_path.exists():
                 sys.exit(f"{gold_path} already exists; move it before sampling again.")
-            n = sample_gold(rows, cats, gold_path, size=sample)
+            seen: set[int] = set()
+            for other in gold_path.parent.glob("gold-set*.csv"):
+                seen |= set(read_gold(other))
+            n = sample_gold(rows, cats, gold_path, size=sample, exclude=seen)
+            if seen:
+                print(f"Skipped {len(seen)} payments already in another gold set")
             print(f"Wrote {n} payments to {gold_path}")
             print("Check correct_category on each row (names are in category-names.txt), "
                   "then run: labelling-eval --gold")
@@ -237,7 +258,7 @@ def main(argv: list[str]) -> None:
         elif cmd == "owner-names":
             await cmd_owner_names(args)
         elif cmd == "labelling-shadow":
-            await cmd_labelling_shadow(args[0] if args else None)
+            await cmd_labelling_shadow(args)
         elif cmd == "labelling-eval":
             await cmd_labelling_eval(args)
         else:

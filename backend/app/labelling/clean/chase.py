@@ -50,8 +50,10 @@ def clean(txn: IncomingTxn) -> Cleaned:
     if m:
         name, ref = m.group(1).strip(), m.group(2).strip()
         if name == "STRIPE":
-            # Stripe collects for many businesses; the reference says which.
-            return Cleaned("direct_debit", "STRIPE", reference=ref, processor="stripe")
+            # Stripe collects for many businesses; the reference says which,
+            # so it names the merchant. "STRIPE" alone would merge your
+            # landlord with every other business that uses Stripe.
+            return Cleaned("direct_debit", tidy_name(ref) or ref, reference=ref, processor="stripe")
         name = tidy_name(name) or name
         if not txn.is_credit and is_card_issuer(name):
             return Cleaned("card_repayment", name, reference=ref)

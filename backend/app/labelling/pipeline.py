@@ -140,6 +140,7 @@ def pairs_for(rows: list[Row]) -> dict[int, int]:
                 bank=r.bank,
                 txn_type=r.cleaned.txn_type,
                 counterparty=r.cleaned.counterparty,
+                account_id=r.txn.account_id,
             )
             for r in rows
             if r.countable
@@ -181,6 +182,7 @@ async def label_rows(
     merchant_list = merchant_list or bundled_list()
     labeller = await make_labeller(session, resolver, cats, merchant_list)
     pairs = pairs_for(rows)
+    type_of = {r.txn.id: r.cleaned.txn_type for r in rows}
     labels: dict[int, Label] = {}
     for row in rows:
         txn = row.txn
@@ -194,6 +196,7 @@ async def label_rows(
             text=text_for(txn),
             merchant=resolver.by_id[txn.merchant_id],
             paired=txn.id in pairs,
+            partner_type=type_of.get(pairs[txn.id]) if txn.id in pairs else None,
             manual_category_id=manual_category(txn, cats),
         )
         label = labeller.label(facts)
