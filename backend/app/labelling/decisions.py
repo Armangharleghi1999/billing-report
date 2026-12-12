@@ -5,6 +5,7 @@ because it names real merchants and people. Applying it is idempotent, so
 every shadow run re-applies it after the one-off migration:
 
 {
+  "owner_names": ["Sam Taylor"],
   "categories": {"education": {"hidden": true, "move_to": "shopping"}},
   "merchants": [
     {"name": "Bread Co", "aliases": ["BREAD CO"], "category": "coffee_snacks"},
@@ -21,7 +22,8 @@ every shadow run re-applies it after the one-off migration:
   "leftovers_decided": {"FROM": "dropped: every payee is handled on its own"}
 }
 
-A merchant entry names a merchant (by `list_id`, or by its first alias) and
+`owner_names` are the names on your accounts (design §3.4): a payee with one
+of them is suggested as Between my accounts. A merchant entry names a merchant (by `list_id`, or by its first alias) and
 sets its usual category for money out (`category`) and in (`in_category`).
 Aliases that already point at another merchant move to this one.
 """
@@ -38,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.labelling.categories import CategoryIndex
 from app.labelling.clean.common import norm
+from app.labelling.pipeline import set_owner_names
 from app.labelling.resolve import MERCHANT, PAYEE, MerchantResolver, display_name, merchant_key
 from app.labelling.rules import make_rule
 from app.models.merchant import Merchant
@@ -80,6 +83,8 @@ async def apply_decisions(session: AsyncSession, decisions: dict, resolver: Merc
     """Apply before payments are resolved, so new aliases decide their merchant."""
     report = DecisionsReport(leftovers_decided=dict(decisions.get("leftovers_decided", {})))
     now = datetime.now()
+    if "owner_names" in decisions:
+        await set_owner_names(session, list(decisions["owner_names"]))
 
     # Categories: hide, and move your merchants' defaults to another category.
     moves: dict[int, int] = {}

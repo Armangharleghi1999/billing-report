@@ -277,3 +277,18 @@ async def test_bare_processor_name_and_payee_transfers_never_get_a_default(db_se
     assert by_desc["STRIPE"].label_state != "confirmed"
     isa = by_desc["To FUND PLATFORM - ISA 99"]
     assert (isa.label_state, cats.key(isa.category_id)) == ("confirmed", "investments")
+
+
+async def test_decisions_file_sets_the_names_on_your_accounts(db_session, tmp_path) -> None:
+    # Arrange
+    import json
+    from app.labelling.pipeline import get_owner_names
+    await _seed(db_session)
+    decisions = tmp_path / "decisions.json"
+    decisions.write_text(json.dumps({"owner_names": ["Sam Taylor"]}), encoding="utf-8")
+
+    # Act
+    await shadow_run(db_session, None, decisions)
+
+    # Assert
+    assert await get_owner_names(db_session) == ["Sam Taylor"]

@@ -554,11 +554,15 @@ name ("STRIPE") never becomes a merchant or gets a default, and Chase's
 Stripe direct debits are keyed by their reference; payees never learn
 *Between my accounts* from history (§3.4); linked accounts at one bank pair;
 `B/CARD` is a card issuer; plus your corrections and leftover decisions.
-Second run, on a fresh copy: **99.6%** (241 of 242; the miss is one gift
-bought at a shop that is otherwise Shopping, which is a "Just this one"
-correction). Coverage **80.3%**; To review about **20–25 a month** over the
-last six months. A fresh 100-payment sample (`gold-set-2.csv`) checks these
-numbers on payments the fixes weren't tuned on.
+Third run (12 Dec 2026, fresh copy, with your names on your accounts and
+your own-name payees confirmed by you): **99.6%** on the first gold set (251
+of 252; the miss is one gift bought at a shop that is otherwise Shopping, a
+"Just this one" correction). Coverage **83.9%**; To review about **20–25 a
+month** over the last six months (~15% of payments). All 140 old rules are
+converted, decided, handled or unused. The fresh 100-payment sample
+(`gold-set-2.csv`, not tuned on): **95.3%** (81 of 85); all four misses are
+answers that differ from earlier decisions, so they're questions rather
+than engine errors.
 
 ## 12. Later
 
@@ -577,7 +581,7 @@ numbers on payments the fixes weren't tuned on.
 | --- | --- | --- |
 | 1 ✅ | `categories` table and `kind`; cleaners for Lunch Flow, Chase, Amex and Barclays with fixtures; `merchants` entities | none (shadow) |
 | 2 ✅ | Decision engine (§3.5–3.6), label states, transfer pairing, migration steps 1–4, difference report, evaluation script | report only |
-| 3 | Switch-over; To review with merchant grouping, always-review payments with Split, and the correction sheet with scopes | yes |
+| 3 | Switch-over (apply `decisions.json` to the live database); a one-off "check what we learned" screen for the merchants and payees learned from your old rules; To review with merchant grouping, always-review payments with Split, and the correction sheet with scopes | yes |
 | 4 | Rule editor with conditions, splits, overlap warnings, preview; Merchants page with merges | yes |
 | 5 | UK merchant list build and onboarding batch check | yes (new users) |
 | 6 | Barclays statement parser; iOS To review | yes |
