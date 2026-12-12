@@ -81,8 +81,16 @@ If `lunchflow-check` shows your spending as `IN`, set
 Rerun the `cp` and `setup` lines after editing `seed.json`; setup is safe to
 repeat.
 
+**Updating to the latest code** (after a milestone, or for a fresh restart):
+on Windows, double-click `scripts\restart-docker.cmd`, or run
+`powershell -ExecutionPolicy Bypass -File scripts\restart-docker.ps1`. It starts
+Docker Desktop if needed, clears the build cache, rebuilds the image with no
+cache, backs up `data\spending.db` to `data\backups\` while the app is stopped
+(keeping the last 10), starts the new image and waits for it to answer. Add
+`-KeepCache` for a quicker rebuild.
+
 The web app is served by the same container at <http://localhost:8000>: **Pots**,
-**To sort** and **Setup & accounts** (paste a device token there, created with
+**To review** and **Setup & accounts** (paste a device token there, created with
 `create-device "Firefox"`), plus the older dashboards under **History**. Setup
 also has a form that sends a test Apple Pay tap exactly as the Shortcut does.
 
