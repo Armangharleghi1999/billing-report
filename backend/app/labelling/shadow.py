@@ -36,7 +36,10 @@ from app.labelling.migrate import (
 from app.labelling.pipeline import Row, label_rows, label_taps, load_rows, resolve_rows
 from app.labelling.resolve import MerchantResolver
 from app.models.app_setting import AppSetting
-from app.services.pots import PotMap, allocate, classify, load_pot_map, load_splits
+from app.labelling.legacy_pots import LegacyPotMap as PotMap
+from app.labelling.legacy_pots import allocate, classify
+from app.labelling.legacy_pots import load_legacy_pot_map as load_pot_map
+from app.services.pots import load_splits
 
 MIGRATION_KEY = "rules_v2_migration"
 
@@ -129,8 +132,11 @@ async def shadow_run(session: AsyncSession, report_dir: Path | None = None,
     """Steps 1-4 of the migration. Runs steps 1-3 only once per database.
 
     Your decisions file (if any) is applied on every run, after the one-off
-    migration and before payments are resolved.
+    migration and before payments are resolved. Once the database is live
+    (app/labelling/live.py) a shadow run would undo your changes, so it stops.
     """
+    if await session.get(AppSetting, "rules_v2_live") is not None:
+        raise RuntimeError("This database already uses rules v2; a shadow run would undo your changes")
     await ensure_categories(session)
     cats = await load_category_index(session)
     merchant_list = bundled_list()

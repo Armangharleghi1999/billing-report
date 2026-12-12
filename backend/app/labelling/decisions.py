@@ -130,6 +130,7 @@ async def apply_decisions(session: AsyncSession, decisions: dict, resolver: Merc
             m.always_review = bool(entry["always_review"])
         if out_id is not None or in_id is not None:
             m.confirmed_at = m.confirmed_at or now
+            m.default_source = SOURCE
         report.merchants += 1
 
     session.add_all(resolver.created)

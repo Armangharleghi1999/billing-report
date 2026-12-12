@@ -29,7 +29,7 @@ from app.models.bank_account import BankAccount
 from app.models.statement import Statement
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
-from app.services.categoriser import text_for
+from app.labelling.text import text_for
 from app.services.sources import PDF_SOURCES
 
 OWNER_NAMES = "owner_names"
@@ -148,14 +148,25 @@ def pairs_for(rows: list[Row]) -> dict[int, int]:
     )
 
 
-def manual_category(txn: Transaction, cats: CategoryIndex) -> int | None:
-    """A category you set by hand, in the new columns or (until switch-over) the old."""
-    if txn.label_source == "manual" and txn.category_id is not None:
-        return txn.category_id
-    if txn.category_source == "manual":
+# Label sources that pin a payment's category: you set it, or it was kept
+# when you changed its merchant's usual category ("This and future").
+PINNED_SOURCES = ("manual", "kept")
+
+
+def manual_category(txn: Transaction, cats: CategoryIndex,
+                    legacy: bool = True) -> tuple[int | None, str]:
+    """A category you set by hand, and whether it was set (manual) or kept.
+
+    Until switch-over a category set by hand in the old columns counts too
+    (`legacy`). The switch-over copies those into the new columns once; after
+    it only the new columns count, so a pin you remove stays removed.
+    """
+    if txn.label_source in PINNED_SOURCES and txn.category_id is not None:
+        return txn.category_id, txn.label_source
+    if legacy and txn.category_source == "manual":
         cat = cats.for_legacy(txn.category)
-        return cat.id if cat else None
-    return None
+        return (cat.id if cat else None), "manual"
+    return None, "manual"
 
 
 async def make_labeller(
@@ -177,6 +188,7 @@ async def label_rows(
     resolver: MerchantResolver,
     cats: CategoryIndex,
     merchant_list: MerchantList | None = None,
+    legacy_manual: bool = True,
 ) -> dict[int, Label]:
     """Stages 3-4 for every payment; writes the label columns."""
     merchant_list = merchant_list or bundled_list()
@@ -186,6 +198,7 @@ async def label_rows(
     labels: dict[int, Label] = {}
     for row in rows:
         txn = row.txn
+        manual_id, manual_source = manual_category(txn, cats, legacy_manual)
         facts = Facts(
             id=txn.id,
             is_credit=bool(txn.is_credit),
@@ -197,7 +210,8 @@ async def label_rows(
             merchant=resolver.by_id[txn.merchant_id],
             paired=txn.id in pairs,
             partner_type=type_of.get(pairs[txn.id]) if txn.id in pairs else None,
-            manual_category_id=manual_category(txn, cats),
+            manual_category_id=manual_id,
+            manual_source=manual_source,
         )
         label = labeller.label(facts)
         labels[txn.id] = label
@@ -239,12 +253,13 @@ async def label_taps(
     return len(taps)
 
 
-async def rescan(session: AsyncSession) -> tuple[list[Row], dict[int, Label], MerchantResolver]:
+async def rescan(session: AsyncSession, legacy_manual: bool = True,
+                 ) -> tuple[list[Row], dict[int, Label], MerchantResolver]:
     """Stages 1-4 for every payment and tap. Caller commits."""
     cats = await load_category_index(session)
     resolver = await MerchantResolver.load(session, bundled_list())
     rows = await load_rows(session)
     await resolve_rows(session, rows, resolver)
-    labels = await label_rows(session, rows, resolver, cats)
+    labels = await label_rows(session, rows, resolver, cats, legacy_manual=legacy_manual)
     await label_taps(session, resolver, cats)
     return rows, labels, resolver

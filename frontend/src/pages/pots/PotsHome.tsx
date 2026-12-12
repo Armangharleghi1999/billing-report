@@ -115,8 +115,8 @@ export default function PotsHome() {
           </div>
         ) : (
           <div className="lp-header-actions">
-            <Link className="lp-btn" to={`/to-sort${isCurrent ? "" : `?month=${month}`}`}>
-              To sort{data && data.unallocated_count > 0 ? ` (${data.unallocated_count})` : ""}
+            <Link className="lp-btn" to="/to-review">
+              To review
             </Link>
             {data && data.pots.length > 0 && (
               <button className="lp-btn" onClick={startEditing}>
@@ -260,23 +260,33 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Extras({ data, month }: { data: PotsResponse; month?: string }) {
-  const q = month ? `?month=${month}` : "";
+function Extras({ data }: { data: PotsResponse; month?: string }) {
   const items = [];
+  const unconfirmed = num(data.unconfirmed_spend);
+  if (unconfirmed > 0) {
+    // Name the pot when it all sits in one (usually the default pot).
+    const holding = data.pots.filter((p) => num(p.unconfirmed) > 0);
+    items.push(
+      <Link key="spend" to="/to-review" className="lp-card lp-callout">
+        {money(unconfirmed)} of spending{holding.length === 1 ? ` in ${holding[0].name}` : ""} is
+        unconfirmed · Review ›
+      </Link>
+    );
+  }
   if (data.unallocated_count > 0) {
     items.push(
-      <Link key="in" to={`/to-sort${q}`} className="lp-card lp-callout">
-        {money(data.unallocated_income)} received with no pot ({data.unallocated_count}{" "}
-        payment{data.unallocated_count === 1 ? "" : "s"}) · Sort now ›
+      <Link key="in" to="/to-review" className="lp-card lp-callout">
+        {money(data.unallocated_income)} received with no category ({data.unallocated_count}{" "}
+        payment{data.unallocated_count === 1 ? "" : "s"}) · Review ›
       </Link>
     );
   }
   if (num(data.unpotted_spend) > 0) {
     items.push(
-      <div key="out" className="lp-card lp-callout lp-muted">
-        {money(data.unpotted_spend)} of spending is in no pot. Set a default pot or map its
-        category in seed.json.
-      </div>
+      <Link key="out" to="/labelling?tab=categories" className="lp-card lp-callout lp-muted">
+        {money(data.unpotted_spend)} of spending is in no pot. Choose a pot for its category in
+        Labelling › Categories, or set a default pot.
+      </Link>
     );
   }
   return <>{items}</>;

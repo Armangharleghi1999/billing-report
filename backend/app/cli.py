@@ -6,14 +6,18 @@ revoke-device ID        Revoke a device token
 lunchflow-check         Show linked accounts and recent transactions, to
                         confirm the connection and the +/- sign convention
 sync                    Pull from Lunch Flow now
-seed FILE               Load pots, income rules and card names from JSON
+seed FILE               Load pots, merchants, rules and card names from JSON
 setup FILE              seed, sync, then seed again (first-time setup)
 pots [YYYY-MM]          Print what is left in each pot
 
-Rules v2 (shadow until switch-over; see docs/rules-v2-design.md):
+Rules v2 (see docs/rules-v2-design.md):
 owner-names [NAME ...]  Show or set the names on your accounts (for spotting
                         transfers to yourself)
+labelling-switch        Switch this database to rules v2 now (the app also
+                        does it on start-up): back it up to data/backups,
+                        migrate, apply labelling/decisions.json, label
 labelling-shadow [DIR] [--decisions FILE]
+                        (Before switch-over only)
                         Migrate old rules once, label every payment with the
                         new pipeline and write a difference report to DIR
                         (default: data/reports next to the database).
@@ -37,7 +41,6 @@ from sqlalchemy import select
 from app.database import async_session, engine
 from app.models import Base
 from app.models.device import Device
-from app.services.categoriser import load_rules
 from app.services.clock import local_today
 from app.services.device_auth import create_device
 from app.services.schema_upgrade import upgrade_schema
@@ -52,8 +55,6 @@ async def _prepare() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await conn.run_sync(upgrade_schema)
-    async with async_session() as session:
-        await load_rules(session)
 
 
 async def cmd_create_device(name: str) -> None:
@@ -190,6 +191,30 @@ async def cmd_labelling_shadow(args: list[str]) -> None:
     print(f"CSV:    {result.csv_path}")
 
 
+async def cmd_labelling_switch() -> None:
+    from app.config import settings
+    from app.labelling.categories import ensure_categories
+    from app.labelling.live import live_since, switch_if_needed
+
+    async with async_session() as session:
+        if since := await live_since(session):
+            sys.exit(f"Already on rules v2 (since {since})")
+        await ensure_categories(session)
+        await session.commit()
+        report = await switch_if_needed(session, settings.db_path)
+    assert report is not None
+    states: dict[str, int] = {}
+    for d in report.shadow.diffs:
+        states[d.label.state] = states.get(d.label.state, 0) + 1
+    print(f"Backup: {report.backup}")
+    print("Labels:", ", ".join(f"{k} {v}" for k, v in sorted(states.items())))
+    print(f"Report: {report.shadow.report_path}")
+    for note in report.pot_renames + report.budget_renames:
+        print("  " + note)
+    print(f"Pots set by old income rules, now decided by the converted rules: "
+          f"{report.rule_pots_cleared}")
+
+
 async def cmd_labelling_eval(args: list[str]) -> None:
     from app.labelling.categories import load_category_index
     from app.labelling.evaluate import evaluate, format_scores, read_gold, sample_gold
@@ -257,6 +282,8 @@ def main(argv: list[str]) -> None:
             await cmd_pots(args[0] if args else None)
         elif cmd == "owner-names":
             await cmd_owner_names(args)
+        elif cmd == "labelling-switch":
+            await cmd_labelling_switch()
         elif cmd == "labelling-shadow":
             await cmd_labelling_shadow(args)
         elif cmd == "labelling-eval":

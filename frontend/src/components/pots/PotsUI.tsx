@@ -215,15 +215,19 @@ export function MovePotModal({
   pots,
   onClose,
   onSaved,
+  initialMode,
 }: {
   item: Item;
   pots: Pot[];
   onClose: () => void;
   onSaved: () => void;
+  initialMode?: "pot" | "split";
 }) {
   const canSplit = item.kind === "transaction";
   const hasSplit = (item.splits?.length ?? 0) > 0;
-  const [mode, setMode] = useState<"pot" | "split">(hasSplit ? "split" : "pot");
+  const [mode, setMode] = useState<"pot" | "split">(
+    initialMode && canSplit ? initialMode : hasSplit ? "split" : "pot"
+  );
   const [selected, setSelected] = useState<number | null>(item.pot_id);
   const [rows, setRows] = useState<SplitRow[]>(() => initialSplitRows(item, pots));
   const [saveRule, setSaveRule] = useState(false);

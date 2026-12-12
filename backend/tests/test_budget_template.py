@@ -8,6 +8,8 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tests.labels import confirm_old_names
+
 from app.models.statement import Statement
 from app.models.transaction import Transaction
 from app.services import budget_template
@@ -33,6 +35,7 @@ async def _add(session: AsyncSession, rows: list[tuple]) -> None:
             )
         )
     await session.commit()
+    await confirm_old_names(session)
 
 
 def _lines(template) -> dict[str, Decimal]:

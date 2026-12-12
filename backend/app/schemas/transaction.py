@@ -12,12 +12,16 @@ class TransactionOut(BaseModel):
     merchant: str | None
     amount: Decimal
     currency: str
-    category: str | None
-    category_source: str
+    category: str | None  # the confirmed category (rules v2)
+    category_source: str  # how it was labelled: manual, kept, transfer, rule, merchant, ...
     is_credit: bool
     created_at: datetime
-
-    model_config = {"from_attributes": True}
+    category_id: int | None = None
+    label_state: str | None = None  # confirmed | suggested | unknown
+    suggested_category: str | None = None
+    merchant_id: int | None = None
+    merchant_name: str | None = None
+    why: str | None = None
 
 
 class TransactionUpdate(BaseModel):

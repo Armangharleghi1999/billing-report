@@ -43,13 +43,46 @@ from app.models.category import Category
 from app.models.income_rule import IncomeRule
 from app.models.merchant import Merchant
 from app.models.pot import Pot
-from app.services.categoriser import text_for
-from app.services.rule_migration import _split_alternation
+from app.labelling.text import text_for
 
 MIN_PAYMENTS = 2
 MIN_AGREEMENT = 0.9
 # Categories only stage 3's evidence may give a payee.
 _STRUCTURAL_ONLY = frozenset({"transfers", "card_repayment"})
+
+
+def _split_alternation(pattern: str) -> list[str]:
+    """Split a regex pattern on top-level | (respects groups and character classes)."""
+    parts: list[list[str]] = [[]]
+    depth = 0
+    in_class = False
+    i = 0
+    while i < len(pattern):
+        ch = pattern[i]
+        if ch == "\\":
+            parts[-1].append(ch)
+            if i + 1 < len(pattern):
+                i += 1
+                parts[-1].append(pattern[i])
+        elif in_class:
+            parts[-1].append(ch)
+            if ch == "]":
+                in_class = False
+        elif ch == "[":
+            parts[-1].append(ch)
+            in_class = True
+        elif ch == "(":
+            parts[-1].append(ch)
+            depth += 1
+        elif ch == ")":
+            parts[-1].append(ch)
+            depth -= 1
+        elif ch == "|" and depth == 0:
+            parts.append([])
+        else:
+            parts[-1].append(ch)
+        i += 1
+    return ["".join(p) for p in parts if "".join(p).strip()]
 
 
 @dataclass
@@ -226,6 +259,7 @@ def _convert_word(word: str, cat: Category, rows: list[Row], texts, resolver: Me
     for attr in _default_attr(kind, namespace):
         if getattr(merchant, attr) is None:
             setattr(merchant, attr, category_id)
+            merchant.default_source = merchant.default_source or "rule"
     merchant.confirmed_at = merchant.confirmed_at or now
     report.aliases.append((word, namespace, category_name))
 
@@ -308,6 +342,7 @@ def seed_defaults(rows: list[Row], resolver: MerchantResolver, cats: CategoryInd
         if is_processor_only(m.display_name):
             continue  # "Stripe" alone could be any business
         setattr(m, attr, top)
+        m.default_source = m.default_source or "history"
         m.confirmed_at = m.confirmed_at or now
         report.seeded.append(
             (m.display_name, "in" if is_credit else "out", cats.by_id[top].name, len(members), share)

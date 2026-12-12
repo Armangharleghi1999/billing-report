@@ -59,6 +59,7 @@ export interface Pot {
   income: Money;
   net_spent: Money; // spent - income: what the pot has really used
   remaining: Money; // budget - net_spent
+  unconfirmed?: Money; // part of spent waiting in To review
   used_fraction: number;
   status: PotStatus;
 }
@@ -86,6 +87,7 @@ export interface PotsResponse {
   unallocated_income: Money;
   unallocated_count: number;
   unpotted_spend: Money;
+  unconfirmed_spend?: Money; // spending waiting in To review
   pots: Pot[];
   accounts: Account[];
   last_synced_at: string | null;
@@ -100,7 +102,13 @@ export interface Item {
   amount: Money;
   is_credit: boolean;
   status: "booked" | "pending" | "tap";
-  category: string | null;
+  category: string | null; // the confirmed category
+  category_id?: number | null;
+  label_state?: "confirmed" | "suggested" | "unknown" | null;
+  suggested_category?: string | null;
+  suggested_category_id?: number | null;
+  merchant_id?: number | null;
+  why?: string | null;
   pot_id: number | null;
   pot_source: string | null;
   card_name: string | null;
@@ -128,7 +136,13 @@ export interface TapResponse {
   status: string;
   amount: Money;
   currency: string;
-  category: string | null;
+  category: string | null; // the confirmed category
+  category_id?: number | null;
+  label_state?: "confirmed" | "suggested" | "unknown" | null;
+  suggested_category?: string | null;
+  suggested_category_id?: number | null;
+  merchant_id?: number | null;
+  why?: string | null;
   pot_id: number | null;
   pot_name: string | null;
   pot_remaining: Money | null;

@@ -1,7 +1,8 @@
 """Stages 4 and 5: categorise, then choose the pot (design §3.5, §3.6).
 
 Stage 4 takes the first of these that applies:
-  1 manual    you set this payment's category          confirmed
+  1 manual    you set this payment's category, or kept   confirmed
+              it when you changed the merchant's usual one
   2 transfer  matched pair, card repayment, round-up    confirmed
   3 rule      a rule with conditions matched             confirmed
   4 merchant  your default for this merchant or payee    confirmed
@@ -52,6 +53,7 @@ class Facts:
     paired: bool = False
     partner_type: str | None = None  # the other half's txn_type, when paired
     manual_category_id: int | None = None
+    manual_source: str = "manual"  # manual | kept
 
 
 @dataclass
@@ -131,8 +133,10 @@ class Labeller:
         m = f.merchant
         # 1 manual
         if f.manual_category_id is not None:
-            return Label(CONFIRMED, "manual", category_id=f.manual_category_id,
-                         why=["You set this payment's category"])
+            why = ("You set this payment's category" if f.manual_source == "manual"
+                   else "Kept when you changed this merchant's usual category")
+            return Label(CONFIRMED, f.manual_source, category_id=f.manual_category_id,
+                         why=[why])
         # 2 transfer
         internal_key = INTERNAL_TYPES.get(f.txn_type)
         if internal_key is None and f.paired:

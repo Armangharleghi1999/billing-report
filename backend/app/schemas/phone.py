@@ -15,6 +15,7 @@ class PotOut(BaseModel):
     income: Decimal
     net_spent: Decimal  # spent - income: what the pot has really used
     remaining: Decimal  # budget - net_spent
+    unconfirmed: Decimal = Decimal(0)  # part of spent waiting in To review
     used_fraction: float  # net_spent / budget
     status: str  # ok | ahead | over
 
@@ -42,6 +43,7 @@ class PotsOut(BaseModel):
     unallocated_income: Decimal
     unallocated_count: int
     unpotted_spend: Decimal
+    unconfirmed_spend: Decimal = Decimal(0)  # spending waiting in To review
     pots: list[PotOut]
     accounts: list[AccountOut]
     last_synced_at: datetime | None
@@ -61,7 +63,13 @@ class ItemOut(BaseModel):
     amount: Decimal
     is_credit: bool
     status: str  # booked | pending | tap
-    category: str | None
+    category: str | None  # the confirmed category
+    category_id: int | None = None
+    label_state: str | None = None  # confirmed | suggested | unknown
+    suggested_category: str | None = None
+    suggested_category_id: int | None = None
+    merchant_id: int | None = None
+    why: str | None = None
     pot_id: int | None = None
     pot_source: str | None
     card_name: str | None = None
@@ -100,7 +108,7 @@ class TapOut(BaseModel):
 
 class SetPotIn(BaseModel):
     pot_id: int | None = None
-    # For incoming money: also create an income rule for this payer.
+    # For incoming money: also make a rule for this payer.
     save_rule: bool = False
     # When saving a rule, require this exact amount too (standing orders).
     match_amount: bool = False

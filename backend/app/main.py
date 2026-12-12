@@ -19,14 +19,13 @@ from app.routers import (
     budgets,
     categories,
     ingest,
+    labelling,
     merchant_notes,
     phone,
-    rules,
     transactions,
 )
 from app.labelling.categories import ensure_categories
-from app.services.categoriser import load_rules
-from app.services.rule_migration import migrate_rules_from_json
+from app.labelling.live import live_since, switch_if_needed
 from app.services.scheduler import run_scheduler
 from app.services.schema_upgrade import upgrade_schema
 
@@ -45,20 +44,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Add live-sync columns to a transactions table created before them
         await conn.run_sync(upgrade_schema)
 
-    # Auto-migrate rules from JSON if DB table is empty
     async with async_session() as session:
-        result = await migrate_rules_from_json(session)
-        if result["status"] == "migrated":
-            await session.commit()
-            logger.info("Auto-migrated rules from JSON: %s", result)
-        await load_rules(session)
+        live = await live_since(session)
 
-    # Seed category_names table from existing rules + transactions if empty
+    # Before switch-over only: the old category names, so the switch-over can
+    # map them (and make your own categories for names it doesn't know).
     async with async_session() as session:
         count_result = await session.execute(
             select(sa_func.count()).select_from(CategoryName)
         )
-        if count_result.scalar() == 0:
+        if not live and count_result.scalar() == 0:
             cats_result = await session.execute(
                 text(
                     "SELECT DISTINCT category FROM categorization_rules"
@@ -72,12 +67,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await session.commit()
             logger.info("Seeded category_names table")
 
-    # Rules v2: the shipped categories (and custom ones for old names). Only
-    # adds rows to the new `categories` table; the app still reads the old names.
+    # Rules v2: the shipped categories (and custom ones for old names), then
+    # the one-off switch-over, which backs the database up first.
     async with async_session() as session:
         if await ensure_categories(session):
             await session.commit()
             logger.info("Added categories for rules v2")
+    async with async_session() as session:
+        await switch_if_needed(session, db_path)
 
     # Pull from Lunch Flow on a timer (no-op until LUNCHFLOW_API_KEY is set)
     stop = asyncio.Event()
@@ -113,7 +110,7 @@ app.include_router(budgets.router)
 app.include_router(categories.router)
 app.include_router(ingest.router)
 app.include_router(transactions.router)
-app.include_router(rules.router)
+app.include_router(labelling.router)
 app.include_router(analytics.router)
 app.include_router(merchant_notes.router)
 app.include_router(auth.router)

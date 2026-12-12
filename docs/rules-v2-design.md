@@ -465,8 +465,16 @@ Also:
   the default pot with an `unconfirmed` amount on each pot line.
 - **`analytics.py`** (Dashboard, Budgeting): replace `_NON_SPEND_CATS`,
   `_CHASE_INCOME_EXCLUDE` and `"Money From Friends"` with `kind`.
-- **Rules page**: becomes **Merchants** and **Rules** tabs. The old page goes.
-- **`ToSort.tsx`**: becomes **To review** (§6).
+- **Rules page**: replaced in phase 3 by **Labelling** (`/labelling`), with
+  tabs *Check what we learned*, *Rules* (read-only until phase 4) and
+  *Categories* (add, rename, choose the pot, hide with where its merchants
+  move, delete your own unused ones). A Merchants tab comes in phase 4.
+- **`ToSort.tsx`**: replaced by **To review** (`/to-review`, §6). It covers
+  every month, newest first; the last 3 months are open and older payments
+  fold under *Older (N)*. `/to-sort` and `/rules` redirect.
+- **Charts and budgets**: unconfirmed spending shows as its own **To review**
+  slice; a payment you put in a pot or split by hand with no category shows
+  as **No category**.
 - **API**: responses carry category `key` and `name`, `label_state`, and a
   `why` object. The iOS app needs the same review screen later.
 - **`test_categoriser.py`**: retire it. New tests cover each cleaner (with
@@ -522,7 +530,24 @@ python -m app.cli labelling-eval --gold data/gold/gold-set.csv
 file, so a second sample is a fair test of fixes made after the first.
 
 The report and CSVs go under `data/`, which git ignores.
-5. **Switch.** Old tables are kept read-only for one release, then dropped.
+5. **Switch.** The app switches a database over by itself at startup, once:
+   it backs up the database to `data/backups/`, runs the migration and
+   applies `data/labelling/decisions.json` (next to the database), writes the
+   report to `data/reports/`, renames pot and budget categories to the new
+   names (merging duplicates), and records `rules_v2_live` in `app_settings`.
+   To do it by hand on a copy first:
+   ```
+   DATABASE_URL=sqlite+aiosqlite:///path/to/copy.db python -m app.cli labelling-switch
+   ```
+   After the switch the v2 label columns are the source of truth: the old
+   `category` text is frozen, `labelling-shadow` refuses to run, and every
+   change relabels all payments (about 1 s for 2,600). Old manual labels are
+   copied into the new columns once, so a pin you remove later stays removed.
+   Old tables are kept read-only for one release, then dropped.
+   *Bills paid through a processor:* live-sync rows named just "Stripe" (say)
+   carry no reference, so a rule in `decisions.json` with the processor's name
+   and an amount range can label them. Bare processors otherwise never get a
+   usual category.
 
 ## 11. Measuring accuracy
 
@@ -581,7 +606,7 @@ than engine errors.
 | --- | --- | --- |
 | 1 ✅ | `categories` table and `kind`; cleaners for Lunch Flow, Chase, Amex and Barclays with fixtures; `merchants` entities | none (shadow) |
 | 2 ✅ | Decision engine (§3.5–3.6), label states, transfer pairing, migration steps 1–4, difference report, evaluation script | report only |
-| 3 | Switch-over (apply `decisions.json` to the live database); a one-off "check what we learned" screen for the merchants and payees learned from your old rules; To review with merchant grouping, always-review payments with Split, and the correction sheet with scopes | yes |
+| 3 ✅ | Switch-over (apply `decisions.json` to the live database); a one-off "check what we learned" screen for the merchants and payees learned from your old rules; To review with merchant grouping, always-review payments with Split, and the correction sheet with scopes | yes |
 | 4 | Rule editor with conditions, splits, overlap warnings, preview; Merchants page with merges | yes |
 | 5 | UK merchant list build and onboarding batch check | yes (new users) |
 | 6 | Barclays statement parser; iOS To review | yes |

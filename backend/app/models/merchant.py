@@ -46,6 +46,11 @@ class Merchant(Base):
     # payment is reviewed (and can be split) unless a rule confirms it.
     always_review: Mapped[bool] = mapped_column(Boolean, default=False)
     created_from: Mapped[str] = mapped_column(String, default="pipeline")
+    # Where the usual category came from: rule (an old rule converted),
+    # history (90% of past payments agreed), decision, review, correction.
+    default_source: Mapped[str | None] = mapped_column(String, nullable=True)
+    # When you checked a learned default on "Check what we learned".
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     aliases: Mapped[list["MerchantAlias"]] = relationship(

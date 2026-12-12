@@ -1,11 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
+from app.labelling.categories import CategoryIndex, load_category_index
+from app.labelling.corrections import label_one
+from app.labelling.live import _relabel_lock, relabel
+from app.labelling.present import name_of, why
+from app.labelling.sql import CATEGORY_NAME, with_category
+from app.models.merchant import Merchant
+from app.models.rule import Rule
+from app.models.statement import Statement
 from app.models.transaction import Transaction
-from app.schemas.transaction import TransactionOut, TransactionUpdate, BulkUpdateItem
-from app.services.categoriser import recategorise_all
+from app.schemas.transaction import BulkUpdateItem, TransactionOut, TransactionUpdate
 
 router = APIRouter(prefix="/api/transactions", tags=["transactions"])
 
@@ -14,8 +21,41 @@ _SORT_COLUMNS = {
     "description": Transaction.description,
     "merchant": Transaction.merchant,
     "amount": Transaction.amount,
-    "category": Transaction.category,
+    "category": CATEGORY_NAME,
 }
+
+
+async def _lookups(session: AsyncSession) -> tuple[CategoryIndex, dict[int, Merchant], dict[int, Rule]]:
+    cats = await load_category_index(session)
+    merchants = {m.id: m for m in (await session.execute(select(Merchant))).scalars()}
+    rules = {r.id: r for r in (await session.execute(select(Rule))).scalars()}
+    return cats, merchants, rules
+
+
+def txn_out(t: Transaction, cats: CategoryIndex, merchants: dict[int, Merchant],
+            rules: dict[int, Rule]) -> TransactionOut:
+    """A payment with its rules v2 label."""
+    confirmed = t.label_state == "confirmed"
+    m = merchants.get(t.merchant_id) if t.merchant_id else None
+    return TransactionOut(
+        id=t.id,
+        statement_id=t.statement_id,
+        date=t.date,
+        description=t.description,
+        merchant=t.merchant,
+        amount=t.amount,
+        currency=t.currency or "GBP",
+        category=name_of(cats, t.category_id) if confirmed else None,
+        category_source=t.label_source or "none",
+        is_credit=bool(t.is_credit),
+        created_at=t.created_at,
+        category_id=t.category_id if confirmed else None,
+        label_state=t.label_state,
+        suggested_category=None if confirmed else name_of(cats, t.suggested_category_id),
+        merchant_id=t.merchant_id,
+        merchant_name=m.display_name if m else None,
+        why=why(t, m, rules.get(t.label_rule_id) if t.label_rule_id else None, cats),
+    )
 
 
 @router.get("", response_model=dict)
@@ -31,33 +71,32 @@ async def list_transactions(
     sort_order: str = Query("desc", description="asc or desc"),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    """Paginated, filterable transaction list."""
+    """Paginated, filterable transaction list. `category` filters by the
+    label's name ("To review" for spending waiting in To review)."""
     if sort_by not in _SORT_COLUMNS:
         raise HTTPException(422, f"Invalid sort_by. Allowed: {list(_SORT_COLUMNS)}")
     if sort_order not in ("asc", "desc"):
         raise HTTPException(422, "sort_order must be 'asc' or 'desc'")
 
-    query = select(Transaction)
-    count_query = select(func.count(Transaction.id))
+    query = with_category(select(Transaction))
+    count_query = with_category(select(func.count(Transaction.id)))
 
+    filters = []
     if category:
-        query = query.where(Transaction.category == category)
-        count_query = count_query.where(Transaction.category == category)
+        filters.append(CATEGORY_NAME == category)
     if start_date:
-        query = query.where(Transaction.date >= start_date)
-        count_query = count_query.where(Transaction.date >= start_date)
+        filters.append(Transaction.date >= start_date)
     if end_date:
-        query = query.where(Transaction.date <= end_date)
-        count_query = count_query.where(Transaction.date <= end_date)
+        filters.append(Transaction.date <= end_date)
     if search:
-        pattern = f"%{search}%"
-        query = query.where(Transaction.description.ilike(pattern))
-        count_query = count_query.where(Transaction.description.ilike(pattern))
+        filters.append(Transaction.description.ilike(f"%{search}%"))
     if source:
-        from app.models.statement import Statement
-
-        query = query.join(Statement).where(Statement.source == source)
-        count_query = count_query.join(Statement).where(Statement.source == source)
+        query = query.join(Statement, Transaction.statement_id == Statement.id)
+        count_query = count_query.join(Statement, Transaction.statement_id == Statement.id)
+        filters.append(Statement.source == source)
+    for f in filters:
+        query = query.where(f)
+        count_query = count_query.where(f)
 
     total = (await session.execute(count_query)).scalar() or 0
 
@@ -70,11 +109,10 @@ async def list_transactions(
         .limit(page_size)
     )
 
-    result = await session.execute(query)
-    items = [TransactionOut.model_validate(t) for t in result.scalars().all()]
-
+    rows = (await session.execute(query)).scalars().all()
+    cats, merchants, rules = await _lookups(session)
     return {
-        "items": items,
+        "items": [txn_out(t, cats, merchants, rules) for t in rows],
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -82,27 +120,30 @@ async def list_transactions(
     }
 
 
+async def _category_id(cats: CategoryIndex, name: str) -> int:
+    cat = cats.by_name.get(name)
+    if cat is None or cat.hidden:
+        raise HTTPException(422, f"Unknown category {name!r}")
+    return cat.id
+
+
 @router.patch("/bulk", response_model=list[TransactionOut])
 async def bulk_update_transactions(
     items: list[BulkUpdateItem],
     session: AsyncSession = Depends(get_session),
 ) -> list[TransactionOut]:
-    """Bulk update multiple transaction categories."""
+    """Set the category of several payments, each 'just this one'."""
+    cats = await load_category_index(session)
     updated = []
-    for item in items:
-        result = await session.execute(
-            select(Transaction).where(Transaction.id == item.id)
-        )
-        txn = result.scalar_one_or_none()
-        if txn:
-            txn.category = item.category
-            txn.category_source = "manual"
-            updated.append(txn)
-    if updated:
+    async with _relabel_lock:
+        for item in items:
+            txn = await session.get(Transaction, item.id)
+            if txn:
+                await label_one(session, txn, await _category_id(cats, item.category))
+                updated.append(txn)
         await session.commit()
-        for txn in updated:
-            await session.refresh(txn)
-    return [TransactionOut.model_validate(t) for t in updated]
+    cats, merchants, rules = await _lookups(session)
+    return [txn_out(t, cats, merchants, rules) for t in updated]
 
 
 @router.patch("/{txn_id}", response_model=TransactionOut)
@@ -111,28 +152,26 @@ async def update_transaction(
     body: TransactionUpdate,
     session: AsyncSession = Depends(get_session),
 ) -> TransactionOut:
-    """Update a transaction's category (manual override)."""
-    result = await session.execute(select(Transaction).where(Transaction.id == txn_id))
-    txn = result.scalar_one_or_none()
+    """Set one payment's category ('just this one')."""
+    txn = await session.get(Transaction, txn_id)
     if not txn:
         raise HTTPException(404, "Transaction not found.")
-
     if body.category is not None:
-        txn.category = body.category
-        txn.category_source = "manual"
-
-    await session.commit()
-    await session.refresh(txn)
-    return TransactionOut.model_validate(txn)
+        cats = await load_category_index(session)
+        async with _relabel_lock:
+            await label_one(session, txn, await _category_id(cats, body.category))
+            await session.commit()
+    cats, merchants, rules = await _lookups(session)
+    return txn_out(txn, cats, merchants, rules)
 
 
 @router.post("/recategorise", response_model=dict)
 async def recategorise_transactions(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    """Re-run categorisation rules on all rule-categorised transactions."""
-    updated = await recategorise_all(session)
-    return {"updated": updated}
+    """Label every payment again (rules v2)."""
+    await relabel(session)
+    return {"updated": 0}
 
 
 @router.delete("/{txn_id}")
@@ -141,11 +180,9 @@ async def delete_transaction(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     """Delete a transaction."""
-    result = await session.execute(select(Transaction).where(Transaction.id == txn_id))
-    txn = result.scalar_one_or_none()
+    txn = await session.get(Transaction, txn_id)
     if not txn:
         raise HTTPException(404, "Transaction not found.")
-
     await session.delete(txn)
     await session.commit()
     return {"deleted": txn_id}

@@ -40,6 +40,12 @@ _TAP_COLUMNS: dict[str, str] = {
 }
 
 
+_MERCHANT_COLUMNS: dict[str, str] = {
+    "default_source": "VARCHAR",
+    "checked_at": "DATETIME",
+}
+
+
 def _add_columns(conn: Connection, table: str, columns: dict[str, str]) -> list[str]:
     existing = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
     if not existing:
@@ -70,4 +76,5 @@ def upgrade_schema(conn: Connection) -> list[str]:
             text("UPDATE transactions SET status = 'booked' WHERE status IS NULL")
         )
     _add_columns(conn, "tap_events", _TAP_COLUMNS)
+    _add_columns(conn, "merchants", _MERCHANT_COLUMNS)
     return added

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.statement import Statement
 from app.models.transaction import Transaction
 from app.services.analytics import monthly_spend_by_category, summary_kpis
+from tests.labels import confirm_old_names
 
 
 @pytest.mark.asyncio
@@ -47,6 +48,7 @@ async def test_monthly_spend_with_data(db_session: AsyncSession) -> None:
     )
     db_session.add_all([txn1, txn2])
     await db_session.commit()
+    await confirm_old_names(db_session)
 
     result = await monthly_spend_by_category(db_session)
     assert len(result) == 2
@@ -91,6 +93,7 @@ async def _month_with_card_repayment(session: AsyncSession) -> None:
         txn(live, date(2026, 2, 26), "Credit", "3000.00", "Income", True, account.id),
     ])
     await session.commit()
+    await confirm_old_names(session)
 
 
 @pytest.mark.asyncio
