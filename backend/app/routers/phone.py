@@ -287,9 +287,12 @@ async def pot_items(
         choice = pot_map.choose(t, splits.get(t.id))
         if choice.kind not in ("spend", "income"):
             continue
-        for part_pot, part in choice.parts:
-            if part_pot == pot_id:
-                items.append(_txn_item(t, pot_map, sources, splits.get(t.id), part, merchants))
+        # A split can put several parts in one pot (e.g. rent and bills both in
+        # Rent & bills): list the payment once, with those parts added up.
+        parts = [part for part_pot, part in choice.parts if part_pot == pot_id]
+        if parts:
+            items.append(_txn_item(t, pot_map, sources, splits.get(t.id), sum(parts, ZERO),
+                                   merchants))
     for tap in taps:
         choice = pot_map.choose_tap(tap)
         if choice.kind == "internal":
