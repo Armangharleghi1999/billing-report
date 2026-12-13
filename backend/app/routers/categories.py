@@ -52,7 +52,7 @@ class CategoryChange(BaseModel):
 
 async def _full(session: AsyncSession) -> list[CategoryOut]:
     cats = list((await session.execute(
-        select(Category).order_by(Category.sort_order, Category.name))).scalars())
+        select(Category).order_by(func.lower(Category.name), Category.id))).scalars())
     pot_of = dict((await session.execute(select(PotCategory.category, PotCategory.pot_id))).all())
     counts = dict((await session.execute(
         select(Transaction.category_id, func.count()).where(Transaction.category_id.is_not(None))
@@ -70,7 +70,7 @@ async def list_categories(session: AsyncSession = Depends(get_session)) -> list[
     """Names you can choose (hidden categories left out)."""
     result = await session.execute(
         select(Category.name).where(Category.hidden.is_(False))
-        .order_by(Category.sort_order, Category.name))
+        .order_by(func.lower(Category.name), Category.id))
     return [r[0] for r in result.all()]
 
 

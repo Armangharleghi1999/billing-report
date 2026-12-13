@@ -643,9 +643,7 @@ export function PotSettingsModal({
   onSaved: (data: PotsResponse) => void;
 }) {
   const potOf = new Map(pots.map((p) => [p.id, p.name]));
-  const choices = categories
-    .filter((c) => (c.kind === "spend" || c.kind === "income") && !c.hidden)
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const choices = categories.filter((c) => (c.kind === "spend" || c.kind === "income") && !c.hidden);
   const [name, setName] = useState(pot?.name ?? "");
   const [budget, setBudget] = useState("0");
   const [chosen, setChosen] = useState<Set<string>>(

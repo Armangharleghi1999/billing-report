@@ -45,14 +45,13 @@ export default function Transactions() {
   const [saving, setSaving] = useState(false);
 
   const { data: categoriesData } = useCategories();
-  // Listed A–Z on this page (the server's order follows the category list).
-  const categories = [...(categoriesData ?? [])].sort((a, b) => a.localeCompare(b));
+  const categories = categoriesData ?? []; // A–Z from the server
   // The correction sheet (wider scopes than the quick per-row choice).
   const [fullCategories, setFullCategories] = useState<Category[]>([]);
   const [correcting, setCorrecting] = useState<TransactionOut | null>(null);
   useEffect(() => {
     fetchFullCategories()
-      .then((cats) => setFullCategories([...cats].sort((a, b) => a.name.localeCompare(b.name))))
+      .then(setFullCategories)
       .catch(() => setFullCategories([]));
   }, []);
 

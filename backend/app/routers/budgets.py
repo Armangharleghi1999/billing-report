@@ -59,7 +59,7 @@ async def get_categories(
         select(Category.name)
         .where(Category.hidden.is_(False))
         .where(or_(Category.kind == "spend", Category.key.in_(("savings", "investments"))))
-        .order_by(Category.sort_order, Category.name)
+        .order_by(sa_func.lower(Category.name), Category.id)
     )
     return [row[0] for row in result.all()]
 
