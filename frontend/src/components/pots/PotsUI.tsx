@@ -448,14 +448,15 @@ export function MovePotModal({
   );
 }
 
+/** Month arrows; forward stops at `lastMonth` (pots go up to next month). */
 export function MonthNav({
   month,
   onChange,
-  isCurrent,
+  lastMonth,
 }: {
   month: string;
   onChange: (m: string) => void;
-  isCurrent: boolean;
+  lastMonth: string;
 }) {
   return (
     <div className="lp-month-nav">
@@ -466,7 +467,7 @@ export function MonthNav({
       <button
         className="lp-btn"
         onClick={() => onChange(shiftMonth(month, 1))}
-        disabled={isCurrent}
+        disabled={month >= lastMonth}
         aria-label="Next month"
       >
         ›

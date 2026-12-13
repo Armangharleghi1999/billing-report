@@ -13,6 +13,7 @@ from app.models.income_rule import IncomeRule
 from app.models.merchant import Merchant, MerchantAlias
 from app.models.merchant_note import MerchantNote
 from app.models.pot import Pot, PotCategory
+from app.models.pot_budget import PotBudget
 from app.models.rule import Rule
 from app.models.statement import Statement
 from app.models.sync_run import SyncRun
@@ -30,6 +31,7 @@ __all__ = [
     "Device",
     "IncomeRule",
     "Pot",
+    "PotBudget",
     "PotCategory",
     "SyncRun",
     "TapEvent",

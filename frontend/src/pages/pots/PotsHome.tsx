@@ -4,9 +4,11 @@ import {
   currentMonth,
   fetchPots,
   money,
+  monthTitle,
   num,
   refreshPots,
   setPotBudgets,
+  shiftMonth,
   timeAgo,
   withBudgets,
   type PotsResponse,
@@ -17,6 +19,10 @@ export default function PotsHome() {
   const [params, setParams] = useSearchParams();
   const month = params.get("month") || currentMonth();
   const isCurrent = month === currentMonth();
+  const nextMonth = shiftMonth(currentMonth(), 1);
+  const isFuture = month > currentMonth();
+  // Budgets can be set for this month and next; past months keep theirs.
+  const canEdit = month >= currentMonth() && month <= nextMonth;
 
   const [data, setData] = useState<PotsResponse | null>(null);
   const [error, setError] = useState<Error | null>(null);
@@ -41,6 +47,7 @@ export default function PotsHome() {
 
   useEffect(() => {
     setData(null);
+    setDrafts(null); // edits belong to the month they were typed in
     load();
   }, [load]);
 
@@ -99,7 +106,7 @@ export default function PotsHome() {
   return (
     <div className="lp-page">
       <div className="lp-header">
-        <MonthNav month={month} onChange={setMonth} isCurrent={isCurrent} />
+        <MonthNav month={month} onChange={setMonth} lastMonth={nextMonth} />
         {editing ? (
           <div className="lp-header-actions">
             <button className="lp-btn" onClick={() => setDrafts(null)} disabled={saving}>
@@ -118,7 +125,7 @@ export default function PotsHome() {
             <Link className="lp-btn" to="/to-review">
               To review
             </Link>
-            {data && data.pots.length > 0 && (
+            {data && data.pots.length > 0 && canEdit && (
               <button className="lp-btn" onClick={startEditing}>
                 Edit pots
               </button>
@@ -140,14 +147,16 @@ export default function PotsHome() {
           <Summary
             data={shown}
             isCurrent={isCurrent}
+            isFuture={isFuture}
             notice={notice}
             error={error}
             budgetChange={editing ? num(shown.total_budget) - num(data.total_budget) : 0}
           />
           {editing && (
             <div className="lp-card lp-callout lp-edit-note" role="status">
-              Editing pots. Each budget applies to every month; the total and what's left
-              update as you type.
+              Editing {monthTitle(month)} pots. Budgets apply from {monthTitle(month)} on,
+              except in months you set separately; earlier months keep theirs. The total and
+              what's left update as you type.
               {parsed.invalid.size > 0 && (
                 <span className="lp-error"> Enter an amount of £0 or more for every pot.</span>
               )}
@@ -185,12 +194,14 @@ export default function PotsHome() {
 function Summary({
   data,
   isCurrent,
+  isFuture,
   notice,
   error,
   budgetChange,
 }: {
   data: PotsResponse;
   isCurrent: boolean;
+  isFuture: boolean;
   notice: string | null;
   error: Error | null;
   budgetChange: number;
@@ -203,7 +214,9 @@ function Summary({
   return (
     <div className="lp-card lp-summary">
       <div>
-        <div className="lp-muted">{isCurrent ? "Left this month" : "Left at month end"}</div>
+        <div className="lp-muted">
+          {isCurrent ? "Left this month" : isFuture ? "Budgeted for the month" : "Left at month end"}
+        </div>
         <div className={`lp-big ${remaining < 0 ? "lp-neg" : ""}`}>{money(remaining)}</div>
         <div className="lp-muted">
           of {money(data.total_budget)}

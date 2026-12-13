@@ -51,6 +51,8 @@ from app.services.pots import (
     load_pot_map,
     load_splits,
     month_bounds,
+    month_key,
+    save_budgets,
 )
 from app.services.sources import (
     countable_taps,
@@ -478,34 +480,48 @@ async def delete_tap(tap_id: int, session: AsyncSession = Depends(get_session)) 
     await session.commit()
 
 
+def _editable_month(month: str | None) -> str:
+    """The month budgets are being saved for: this month or next. Past months
+    keep the budgets they had."""
+    year, mon = _parse_month(month)
+    today = local_today()
+    this = month_key(today.year, today.month)
+    upcoming = month_key(today.year + today.month // 12, today.month % 12 + 1)
+    key = month_key(year, mon)
+    if key < this:
+        raise HTTPException(422, "Budgets for past months can't be changed")
+    if key > upcoming:
+        raise HTTPException(422, "Budgets can be set for this month or next month")
+    return key
+
+
 @router.put("/pots", response_model=PotsOut)
 async def set_pot_budgets(
     body: PotBudgetsIn,
-    month: str | None = Query(None, description="YYYY-MM to return; defaults to this month"),
+    month: str | None = Query(
+        None, description="YYYY-MM the budgets start from: this month (default) or next"
+    ),
     session: AsyncSession = Depends(get_session),
 ) -> PotsOut:
-    """Edit pots: save several budgets at once. All or nothing."""
-    _parse_month(month)
+    """Edit pots: save several budgets at once, all or nothing. They apply from
+    `month` on, except in later months that have budgets of their own."""
+    key = _editable_month(month)
     ids = [entry.pot_id for entry in body.budgets]
-    pots = {
-        p.id: p
-        for p in (await session.execute(select(Pot).where(Pot.id.in_(ids)))).scalars()
-    }
-    if len(pots) != len(ids):
+    found = set((await session.execute(select(Pot.id).where(Pot.id.in_(ids)))).scalars())
+    if len(found) != len(ids):
         raise HTTPException(404, "Pot not found")
-    for entry in body.budgets:
-        pots[entry.pot_id].monthly_budget = entry.monthly_budget
+    await save_budgets(session, key, {e.pot_id: e.monthly_budget for e in body.budgets})
     await session.commit()
-    return await build_pots(session, month)
+    return await build_pots(session, key)
 
 
 @router.put("/pots/{pot_id}", response_model=PotsOut)
 async def set_pot_budget(
     pot_id: int, body: PotBudgetIn, session: AsyncSession = Depends(get_session)
 ) -> PotsOut:
-    pot = await _check_pot(session, pot_id)
-    assert pot is not None
-    pot.monthly_budget = body.monthly_budget
+    """Change one pot's budget from this month on."""
+    await _check_pot(session, pot_id)
+    await save_budgets(session, _editable_month(None), {pot_id: body.monthly_budget})
     await session.commit()
     return await build_pots(session, None)
 

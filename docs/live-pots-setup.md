@@ -169,8 +169,8 @@ All routes need `Authorization: Bearer <device token>`.
 | `PUT /api/app/transactions/{id}/pot` | Move a transaction to a pot; `save_rule` adds a rule for that payer |
 | `POST /api/app/taps` | Called by the Shortcut |
 | `PUT /api/app/taps/{id}/pot`, `DELETE /api/app/taps/{id}` | Fix or remove a tap |
-| `PUT /api/app/pots` | Edit pots: save several monthly budgets at once (`{"budgets": [{"pot_id", "monthly_budget"}]}`, optional `?month=` for the month returned) |
-| `PUT /api/app/pots/{id}` | Change a pot's monthly budget |
+| `PUT /api/app/pots` | Edit pots: save several budgets at once (`{"budgets": [{"pot_id", "monthly_budget"}]}`). `?month=` is this month (default) or next; the budgets apply from that month on, except in months set separately. Past months keep theirs (422) |
+| `PUT /api/app/pots/{id}` | Change one pot's budget from this month on |
 | `GET /api/app/accounts` | Linked accounts, balance, last sync, errors |
 
 ## Keeping personal data out of git

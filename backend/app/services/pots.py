@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.labelling.categories import CategoryIndex, load_category_index
 from app.labelling.engine import CONFIRMED, UNKNOWN, Label, PotChoice, choose_pot
 from app.models.pot import Pot
+from app.models.pot_budget import PotBudget
 from app.models.rule import Rule
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
@@ -126,6 +127,47 @@ async def load_splits(
     return out
 
 
+def month_key(year: int, month: int) -> str:
+    return f"{year:04d}-{month:02d}"
+
+
+async def budgets_for_month(
+    session: AsyncSession, pots: list[Pot], month: str
+) -> dict[int, Decimal]:
+    """Each pot's budget for a month ("2027-01"): the one saved for the latest
+    month up to it, or the pot's own budget if none was saved that early."""
+    out = {p.id: Decimal(p.monthly_budget) for p in pots}
+    rows = (
+        await session.execute(
+            select(PotBudget).where(PotBudget.month <= month).order_by(PotBudget.month)
+        )
+    ).scalars()
+    for row in rows:
+        if row.pot_id in out:
+            out[row.pot_id] = Decimal(row.amount)  # later months overwrite earlier
+    return out
+
+
+async def save_budgets(session: AsyncSession, month: str, budgets: dict[int, Decimal]) -> None:
+    """Save budgets from `month` on. Earlier months keep theirs, and a later
+    month that has its own budget keeps it. Doesn't commit."""
+    existing = {
+        row.pot_id: row
+        for row in (
+            await session.execute(
+                select(PotBudget).where(
+                    PotBudget.month == month, PotBudget.pot_id.in_(list(budgets))
+                )
+            )
+        ).scalars()
+    }
+    for pot_id, amount in budgets.items():
+        if pot_id in existing:
+            existing[pot_id].amount = amount
+        else:
+            session.add(PotBudget(pot_id=pot_id, month=month, amount=amount))
+
+
 def month_bounds(year: int, month: int) -> tuple[date, date]:
     last = calendar.monthrange(year, month)[1]
     return date(year, month, 1), date(year, month, last)
@@ -174,17 +216,18 @@ async def compute_month(
 ) -> MonthSummary:
     start, end = month_bounds(year, month)
     pot_map = await load_pot_map(session)
+    budgets = await budgets_for_month(session, pot_map.pots, month_key(year, month))
     lines = {
         p.id: PotLine(
             id=p.id,
             name=p.name,
-            budget=Decimal(p.monthly_budget),
+            budget=budgets[p.id],
             sort_order=p.sort_order,
         )
         for p in pot_map.pots
     }
     summary = MonthSummary(
-        month=f"{year:04d}-{month:02d}",
+        month=month_key(year, month),
         start=start,
         end=end,
         day_of_month=min(max((today - start).days + 1, 0), (end - start).days + 1),
