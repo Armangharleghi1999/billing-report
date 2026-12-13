@@ -53,6 +53,10 @@ SwiftUI app and home-screen widget for the live pots backend
    xcodegen
    open BudgetPots.xcodeproj
    ```
+   Run `xcodegen` again after every pull: the project only lists the Swift
+   files that existed when it was generated. If it's out of date, the build
+   stops with "Not in the Xcode project: … run xcodegen". Projects generated
+   before that check was added fail with "Cannot find '…' in scope" instead.
 3. In `project.yml`, set `BUNDLE_ID_BASE` to something unique to you
    (e.g. `com.yourname.budgetpots`) and run `xcodegen` again. Then click the
    blue project icon, and for both targets (BudgetPots and BudgetPotsWidget)
