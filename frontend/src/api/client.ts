@@ -34,10 +34,16 @@ export interface TransactionOut {
   merchant: string | null;
   amount: number;
   currency: string;
-  category: string | null;
-  category_source: string;
+  category: string | null; // the confirmed category (rules v2)
+  category_source: string; // how it was labelled: manual, kept, transfer, rule, merchant, list, similar, none
   is_credit: boolean;
   created_at: string;
+  category_id: number | null;
+  label_state: "confirmed" | "suggested" | "unknown" | null;
+  suggested_category: string | null;
+  merchant_id: number | null;
+  merchant_name: string | null;
+  why: string | null;
 }
 
 export interface DuplicateItem {
@@ -184,8 +190,14 @@ export async function fetchMonthlySpend(
   return request(`/analytics/monthly-spend-by-category?${qs}`);
 }
 
-export async function fetchIncomeVsExpenses(): Promise<IncomeVsExpenses[]> {
-  return request("/analytics/income-vs-expenses");
+export async function fetchIncomeVsExpenses(
+  startDate?: string,
+  endDate?: string
+): Promise<IncomeVsExpenses[]> {
+  const qs = new URLSearchParams();
+  if (startDate) qs.set("start_date", startDate);
+  if (endDate) qs.set("end_date", endDate);
+  return request(`/analytics/income-vs-expenses?${qs}`);
 }
 
 export async function fetchMerchantBreakdown(
@@ -248,144 +260,7 @@ export async function fetchSpendingFlow(
   return request(`/analytics/spending-flow?${qs}`);
 }
 
-// -- Rules (full CRUD) --
-
-export interface RuleOut {
-  id: number;
-  pattern: string;
-  category: string;
-  priority: number;
-  enabled: boolean;
-  created_at: string;
-  updated_at: string;
-  last_matched_at: string | null;
-  match_count: number;
-}
-
-export interface PaginatedRules {
-  items: RuleOut[];
-  total: number;
-  page: number;
-  page_size: number;
-  pages: number;
-}
-
-export interface RuleStatsOut {
-  total_enabled: number;
-  categories_covered: number;
-  unused_count: number;
-  last_updated: string | null;
-}
-
-export interface TestPatternResult {
-  matches: string[];
-  count: number;
-}
-
-export async function fetchRules(params: {
-  page?: number;
-  page_size?: number;
-  category?: string;
-  enabled?: boolean;
-  search?: string;
-  unused_only?: boolean;
-  sort_by?: string;
-  sort_order?: string;
-}): Promise<PaginatedRules> {
-  const qs = new URLSearchParams();
-  Object.entries(params).forEach(([k, v]) => {
-    if (v !== undefined && v !== "") qs.set(k, String(v));
-  });
-  return request(`/rules?${qs}`);
-}
-
-export async function fetchRuleStats(): Promise<RuleStatsOut> {
-  return request("/rules/stats");
-}
-
-export async function createRule(data: {
-  pattern: string;
-  category: string;
-  priority?: number;
-  enabled?: boolean;
-}): Promise<RuleOut> {
-  return request("/rules", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-}
-
-export async function updateRule(
-  id: number,
-  data: { pattern?: string; category?: string; priority?: number; enabled?: boolean }
-): Promise<RuleOut> {
-  return request(`/rules/${id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-}
-
-export async function deleteRule(id: number): Promise<void> {
-  await request(`/rules/${id}`, { method: "DELETE" });
-}
-
-export async function bulkDeleteRules(ids: number[]): Promise<{ deleted: number }> {
-  return request("/rules/bulk-delete", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ids }),
-  });
-}
-
-export async function bulkToggleRules(
-  ids: number[],
-  enabled: boolean
-): Promise<{ updated: number }> {
-  return request("/rules/bulk-toggle", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ids, enabled }),
-  });
-}
-
-export async function testPattern(pattern: string): Promise<TestPatternResult> {
-  return request("/rules/test-pattern", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pattern }),
-  });
-}
-
-export async function rescanRules(): Promise<{
-  updated: number;
-  rules_matched: number;
-  rules_unused: number;
-}> {
-  return request("/rules/rescan", { method: "POST" });
-}
-
-// -- Rules (legacy preview/apply) --
-
-export interface RulePreviewItem {
-  description: string;
-  new_category: string;
-  suggested_pattern: string;
-  existing_rule_id: number | null;
-  existing_rule_pattern: string | null;
-  existing_rule_category: string | null;
-}
-
-export interface RulePreviewResponse {
-  items: RulePreviewItem[];
-}
-
-export interface RulePatch {
-  pattern: string;
-  category: string;
-  existing_rule_id: number | null;
-}
+// -- Category changes ('just this one') --
 
 export async function bulkUpdateTransactions(
   items: { id: number; category: string }[]
@@ -397,50 +272,10 @@ export async function bulkUpdateTransactions(
   });
 }
 
-export async function previewRuleChanges(
-  changes: { description: string; new_category: string }[]
-): Promise<RulePreviewResponse> {
-  return request("/rules/preview", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ changes }),
-  });
-}
-
-export async function applyRuleChanges(
-  patches: RulePatch[]
-): Promise<{ applied: number }> {
-  return request("/rules/apply", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ patches }),
-  });
-}
-
 // -- Categories --
 
 export async function fetchCategories(): Promise<string[]> {
   return request("/categories");
-}
-
-export async function createCategory(name: string): Promise<string> {
-  return request("/categories", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
-  });
-}
-
-export async function renameCategory(name: string, newName: string): Promise<string> {
-  return request(`/categories/${encodeURIComponent(name)}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ new_name: newName }),
-  });
-}
-
-export async function deleteCategory(name: string): Promise<void> {
-  await request(`/categories/${encodeURIComponent(name)}`, { method: "DELETE" });
 }
 
 // -- Merchant Notes --

@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.config import settings
 from app.models.transaction import Transaction
-from app.services import categoriser
+from app.labelling.live import relabel
 from app.services.device_auth import create_device
 from app.services.lunchflow import (
     LunchFlowClient,
@@ -37,26 +37,28 @@ SEED = {
         {
             "name": "Rent & bills",
             "budget": 2000,
-            "categories": ["Housing", "Utilities"],
+            "categories": ["Rent & mortgage", "Bills & utilities"],
         },
         {"name": "Groceries", "budget": 400, "categories": ["Groceries"]},
         {
             "name": "Eating out",
             "budget": 600,
-            "categories": ["Dining Out", "Coffee & Snacks"],
+            "categories": ["Eating out", "Coffee & snacks"],
         },
         {"name": "Everything else", "budget": 200, "categories": [], "default": True},
     ],
-    "income_rules": [
-        {"pattern": "J SMITH", "amount": 900.00, "pot": "Rent & bills"},
-        {"pattern": "J SMITH.*GROCER", "pot": "Groceries"},
+    "merchants": [
+        {"list_id": "tesco", "category": "groceries"},
+        {"list_id": "pret", "category": "coffee_snacks"},
+        {"list_id": "octopus_energy", "category": "bills"},
+        {"name": "Acmepay", "payee": True, "aliases": ["EMPLOYER ACMEPAY"], "in_category": "salary"},
+        {"name": "J Smith", "payee": True, "aliases": ["J SMITH"]},
     ],
-    "categorisation_rules": [
-        {"pattern": "AMERICAN EXP", "category": "Transfers"},
-        {"pattern": "ACMEPAY", "category": "Income"},
-        {"pattern": "TESCO", "category": "Groceries"},
-        {"pattern": "PRET", "category": "Coffee & Snacks"},
-        {"pattern": "OCTOPUS ENERGY", "category": "Utilities"},
+    "rules": [
+        {"id": "js-rent", "payee": "J SMITH", "direction": "in",
+         "amount": {"op": "eq", "value": "900.00"}, "pot": "Rent & bills"},
+        {"id": "js-groceries", "payee": "J SMITH", "direction": "in",
+         "text": {"op": "contains", "value": "GROCER"}, "pot": "Groceries"},
     ],
     "wallet_cards": [{"account_contains": "chase", "card_names": "chase"}],
 }
@@ -72,7 +74,6 @@ def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         monkeypatch.setattr(module, "local_now", lambda: NOW, raising=False)
     monkeypatch.setattr(sync, "_last_sync_finished", None)
     yield
-    categoriser._rules_cache = None
 
 
 class FakeProvider:
@@ -119,9 +120,19 @@ class FakeProvider:
         return Decimal("1234.56")
 
 
+async def mark_live(session: AsyncSession) -> None:
+    """As if the start-up switch-over had run on this (empty) database."""
+    from app.labelling.live import LIVE_KEY
+    from app.models.app_setting import AppSetting
+
+    session.add(AppSetting(key=LIVE_KEY, value={"switched_at": "2026-12-01T00:00:00"}))
+    await session.commit()
+
+
 @pytest_asyncio.fixture
 async def seeded(db_session: AsyncSession) -> AsyncSession:
     await apply_seed(db_session, SEED)
+    await mark_live(db_session)
     return db_session
 
 
@@ -354,31 +365,25 @@ async def test_sync_inserts_categorises_and_allocates(seeded: AsyncSession) -> N
 
 
 @pytest.mark.asyncio
-async def test_rescan_keeps_category_matched_on_merchant_field(
+async def test_relabel_keeps_category_matched_on_merchant_field(
     seeded: AsyncSession,
 ) -> None:
     # Arrange: Lunch Flow sends salary as "Credit" with the payroll reference
     # in `merchant`; only a rule on that reference recognises it.
-    from app.models.categorization_rule import CategorizationRule
-
-    seeded.add(
-        CategorizationRule(
-            pattern=r"0123456700\d+ \| CREDIT", category="Income", priority=900, enabled=True
-        )
-    )
-    await seeded.commit()
-    await categoriser.reload_rules(seeded)
+    await apply_seed(seeded, {"rules": [
+        {"id": "payroll", "text": {"op": "regex", "value": r"0123456700\d+ \| CREDIT"},
+         "category": "salary"}]})
     p = FakeProvider()
     p.add("s1", TODAY - timedelta(days=1), "3500.00", "Credit", credit=True,
           merchant="0801 0123456700012")
     await sync_all(seeded, provider=p, trigger="test")
 
-    # Act: the Rules page's rescan and setup both re-run every rule
-    await categoriser.recategorise_all(seeded)
+    # Act: every change relabels everything again
+    await relabel(seeded)
 
-    # Assert: still salary, not "Other" waiting to be sorted
+    # Assert: still salary, not waiting in To review
     row = (await seeded.execute(select(Transaction))).scalars().one()
-    assert row.category == "Income"
+    assert row.label_state == "confirmed" and row.label_source == "rule"
     summary = await compute_month(seeded, 2026, 12, TODAY)
     assert summary.salary == Decimal("3500.00")
     assert summary.unallocated_income == 0
@@ -423,6 +428,7 @@ async def test_chase_tap_counts_then_is_replaced_by_bank_row(
         seeded, amount="£4.10", merchant="Pret A Manger", card="Chase Debit"
     )
     await seeded.commit()
+    await relabel(seeded)
     assert tap.account_id is not None and tap.status == "live"
     summary = await compute_month(seeded, 2026, 12, TODAY)
     eating = next(line for line in summary.pots if line.name == "Eating out")
@@ -444,7 +450,8 @@ async def test_amex_tap_stays_live(seeded: AsyncSession) -> None:
         seeded, amount="£62.00", merchant="Tesco Express", card="American Express Gold"
     )
     await seeded.commit()
-    assert tap.account_id is None and tap.category == "Groceries"
+    await relabel(seeded)
+    assert tap.account_id is None and tap.label_state == "confirmed"
     summary = await compute_month(seeded, 2026, 12, TODAY)
     groceries = next(line for line in summary.pots if line.name == "Groceries")
     assert groceries.spent == Decimal("62.00")
@@ -484,6 +491,7 @@ async def test_schema_upgrade_adds_columns_to_old_table() -> None:
         await conn.execute(
             text("INSERT INTO transactions VALUES (1, 1, '2026-01-01', 'x', 1)")
         )
+        await conn.execute(text("CREATE TABLE merchants (id INTEGER PRIMARY KEY, key VARCHAR)"))
         added = await conn.run_sync(upgrade_schema)
         assert set(added) == {
             "account_id",
@@ -491,8 +499,23 @@ async def test_schema_upgrade_adds_columns_to_old_table() -> None:
             "status",
             "pot_id",
             "pot_source",
+            "pot_month",
+            "review_dismissed_at",
+            # rules v2 labelling
+            "counterparty",
+            "reference",
+            "processor",
+            "txn_type",
+            "merchant_id",
+            "category_id",
+            "suggested_category_id",
+            "label_state",
+            "label_source",
+            "label_rule_id",
         }
         assert await conn.run_sync(upgrade_schema) == []
+        merchant_cols = {r[1] for r in await conn.execute(text("PRAGMA table_info(merchants)"))}
+        assert {"default_source", "checked_at"} <= merchant_cols
         status = (
             await conn.execute(text("SELECT status FROM transactions"))
         ).scalar_one()
@@ -593,6 +616,7 @@ async def _statement_with(
             )
         )
     await session.commit()
+    await relabel(session)
 
 
 def _pot(summary, name: str):
@@ -682,6 +706,7 @@ async def test_amex_tap_stops_counting_once_statement_covers_it(
     # Arrange: an Apple Pay tap on Amex (no live link) today
     await record_tap(seeded, amount="£12.50", merchant="Pret A Manger", card="Amex Gold")
     await seeded.commit()
+    await relabel(seeded)
     before = _pot(await compute_month(seeded, 2026, 12, TODAY), "Eating out").spent
 
     # Act: the Amex statement covering today arrives with the real payment
@@ -725,13 +750,21 @@ async def test_income_rule_applies_to_uploaded_statement(
 
 @pytest.mark.asyncio
 async def test_money_paid_back_reduces_the_pots_net_spend(seeded: AsyncSession) -> None:
-    # Arrange: a £60 team lunch, and a friend paying £60 back for it
+    # Arrange: a £60 team lunch, and a friend paying £60 back for it, which
+    # you label as coffee & snacks (money in with a spending category goes
+    # back to that category's pot)
+    from app.labelling.corrections import label_one
+
     p = FakeProvider()
     p.add("d1", TODAY - timedelta(days=2), "60.00", "PRET A MANGER")
     p.add("d2", TODAY - timedelta(days=1), "60.00", "From Sam - PRET lunch", credit=True)
     await sync_all(seeded, provider=p, trigger="test")
+    back = (await seeded.execute(select(Transaction).where(Transaction.is_credit))).scalar_one()
+    coffee = (await seeded.execute(text("select id from categories where key='coffee_snacks'"))).scalar_one()
 
     # Act
+    await label_one(seeded, back, coffee)
+    await seeded.commit()
     pot = _pot(await compute_month(seeded, TODAY.year, TODAY.month, TODAY), "Eating out")
 
     # Assert: the pot has used nothing, so all of it is left

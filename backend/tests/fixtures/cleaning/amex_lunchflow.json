@@ -1,0 +1,12 @@
+{
+  "source": "lunchflow",
+  "institution": "American Express",
+  "note": "Made-up lines in the shape Lunch Flow sends for Amex: a padded 23-character merchant field, then the town; its merchant field is a tidier name.",
+  "cases": [
+    {"description": "BREAD CO                LONDON", "merchant": "BREAD CO", "expect": {"txn_type": "card", "counterparty": "BREAD CO"}},
+    {"description": "SAINSBURY'S             LONDON", "merchant": "SAINSBURYS", "expect": {"txn_type": "card", "counterparty": "SAINSBURY'S", "hint_name": "SAINSBURYS"}},
+    {"description": "PAYPAL *STEAM GAMES     4029000000", "merchant": "PAYPAL *STEAM GAMES", "expect": {"txn_type": "card", "counterparty": "STEAM GAMES", "processor": "paypal"}},
+    {"description": "GOOGLE *GOOGLE*ONE 05M  G.CO/HELPPAY#", "merchant": "GOOGLE SERVICES", "expect": {"txn_type": "card", "counterparty": "GOOGLE ONE", "processor": "google"}},
+    {"description": "TESCO STORES TESCO STOR UNITED KINGDOM", "merchant": "TESCO GROCERY", "expect": {"txn_type": "card", "counterparty": "TESCO STORES TESCO STOR UNITED", "hint_name": "TESCO GROCERY"}}
+  ]
+}

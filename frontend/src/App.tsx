@@ -1,11 +1,13 @@
-import { Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { fetchStatus } from "./api/labelling";
 import Budgeting from "./pages/Budgeting";
 import Dashboard from "./pages/Dashboard";
 import LiveSetup from "./pages/pots/LiveSetup";
 import PotDetail from "./pages/pots/PotDetail";
 import PotsHome from "./pages/pots/PotsHome";
-import ToSort from "./pages/pots/ToSort";
-import Rules from "./pages/Rules";
+import ToReview, { LABELS_CHANGED } from "./pages/pots/ToReview";
+import Labelling from "./pages/Labelling";
 import Settings from "./pages/Settings";
 import Transactions from "./pages/Transactions";
 import Upload from "./pages/Upload";
@@ -15,7 +17,7 @@ const navGroups = [
     label: "Live pots",
     items: [
       { to: "/pots", label: "Pots" },
-      { to: "/to-sort", label: "To sort" },
+      { to: "/to-review", label: "To review" },
       { to: "/live-setup", label: "Setup & accounts" },
     ],
   },
@@ -26,13 +28,34 @@ const navGroups = [
       { to: "/upload", label: "Upload" },
       { to: "/transactions", label: "Transactions" },
       { to: "/budgeting", label: "Budgeting" },
-      { to: "/rules", label: "Rules & Categories" },
+      { to: "/labelling", label: "Labelling" },
       { to: "/settings", label: "Settings" },
     ],
   },
 ];
 
+/** How many payments wait in To review, kept fresh as you label things. */
+function useToReviewCount(): number | null {
+  const [count, setCount] = useState<number | null>(null);
+  const location = useLocation();
+  useEffect(() => {
+    let stale = false;
+    const load = () =>
+      fetchStatus()
+        .then((s) => !stale && setCount(s.live ? s.to_review : null))
+        .catch(() => !stale && setCount(null));
+    load();
+    window.addEventListener(LABELS_CHANGED, load);
+    return () => {
+      stale = true;
+      window.removeEventListener(LABELS_CHANGED, load);
+    };
+  }, [location.pathname]);
+  return count;
+}
+
 export default function App() {
+  const toReview = useToReviewCount();
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
       {/* Sidebar */}
@@ -77,6 +100,11 @@ export default function App() {
                 })}
               >
                 {item.label}
+                {item.to === "/to-review" && toReview ? (
+                  <span className="nav-badge" aria-label={`${toReview} waiting`}>
+                    {toReview}
+                  </span>
+                ) : null}
               </NavLink>
             ))}
           </div>
@@ -89,13 +117,15 @@ export default function App() {
           <Route path="/" element={<Navigate to="/pots" replace />} />
           <Route path="/pots" element={<PotsHome />} />
           <Route path="/pots/:potId" element={<PotDetail />} />
-          <Route path="/to-sort" element={<ToSort />} />
+          <Route path="/to-review" element={<ToReview />} />
+          <Route path="/to-sort" element={<Navigate to="/to-review" replace />} />
           <Route path="/live-setup" element={<LiveSetup />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/upload" element={<Upload />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/budgeting" element={<Budgeting />} />
-          <Route path="/rules" element={<Rules />} />
+          <Route path="/labelling" element={<Labelling />} />
+          <Route path="/rules" element={<Navigate to="/labelling" replace />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>

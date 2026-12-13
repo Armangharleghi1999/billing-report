@@ -47,3 +47,6 @@ DerivedData/
 # Bank statements and payslips (personal)
 /Statements/
 *.tsbuildinfo
+
+# Local session logs
+production/

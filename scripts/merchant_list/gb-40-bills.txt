@@ -1,0 +1,266 @@
+# Bills, subscriptions, going out, education, charities (v0.2).
+
+# --- Energy and water
+ovo | OVO Energy | bills | OVO ENERGY; OVO; SSE ENERGY SERVICES
+eon | E.ON Next | bills | E.ON; EON; E.ON NEXT; EON NEXT; E ON NEXT
+scottish_power | ScottishPower | bills | SCOTTISH POWER; SCOTTISHPOWER
+so_energy | So Energy | bills | SO ENERGY
+utility_warehouse | Utility Warehouse | bills | UTILITY WAREHOUSE; TELECOM PLUS
+good_energy | Good Energy | bills | GOOD ENERGY
+ecotricity | Ecotricity | bills | ECOTRICITY
+outfox | Outfox the Market | bills | OUTFOX THE MARKET
+sse_airtricity | SSE Airtricity | bills | SSE AIRTRICITY
+calor | Calor Gas | bills | CALOR GAS; CALOR
+affinity_water | Affinity Water | bills | AFFINITY WATER
+anglian_water | Anglian Water | bills | ANGLIAN WATER
+severn_trent | Severn Trent | bills | SEVERN TRENT
+southern_water | Southern Water | bills | SOUTHERN WATER
+south_east_water | South East Water | bills | SOUTH EAST WATER
+south_west_water | South West Water | bills | SOUTH WEST WATER
+united_utilities | United Utilities | bills | UNITED UTILITIES
+yorkshire_water | Yorkshire Water | bills | YORKSHIRE WATER
+northumbrian_water | Northumbrian Water | bills | NORTHUMBRIAN WATER; ESSEX & SUFFOLK WATER
+welsh_water | Welsh Water | bills | WELSH WATER; DWR CYMRU
+wessex_water | Wessex Water | bills | WESSEX WATER
+scottish_water | Scottish Water | bills | SCOTTISH WATER
+sutton_east_surrey | SES Water | bills | SES WATER; SUTTON AND EAST SURREY WATER
+portsmouth_water | Portsmouth Water | bills | PORTSMOUTH WATER
+bristol_water | Bristol Water | bills | BRISTOL WATER
+council_tax | Council tax | bills | COUNCIL TAX; CTAX
+
+# --- Phone, broadband
+sky | Sky | phone_internet | SKY UK; SKY DIGITAL; SKY SUBSCRIPTION; SKY SUBSCRIPTIONS; SKY BROADBAND
+  + subscriptions | SKY TV; SKY GO; NOW TV; NOWTV; NOW TV SUBSCRIPTION | NOW / Sky TV
+  + phone_internet | SKY MOBILE | Sky Mobile
+plusnet | Plusnet | phone_internet | PLUSNET
+talktalk | TalkTalk | phone_internet | TALKTALK; TALK TALK
+hyperoptic | Hyperoptic | phone_internet | HYPEROPTIC
+community_fibre | Community Fibre | phone_internet | COMMUNITY FIBRE
+shell_energy_broadband | Shell Energy Broadband | phone_internet | SHELL ENERGY BROADBAND
+zen_internet | Zen Internet | phone_internet | ZEN INTERNET
+giffgaff | giffgaff | phone_internet | GIFFGAFF
+lebara | Lebara | phone_internet | LEBARA
+lyca | Lycamobile | phone_internet | LYCAMOBILE; LYCA MOBILE
+smarty | SMARTY | phone_internet | SMARTY; SMARTY MOBILE
+voxi | VOXI | phone_internet | VOXI
+id_mobile | iD Mobile | phone_internet | ID MOBILE
+honest_mobile | Honest Mobile | phone_internet | HONEST MOBILE
+airalo | Airalo | phone_internet | AIRALO
+holafly | Holafly | phone_internet | HOLAFLY
+google_fi | Google Fi | phone_internet | GOOGLE FI
+
+# --- Streaming, software, memberships
+amazon_music | Amazon Music | subscriptions | AMAZON MUSIC; AMAZON MUSIC UNLIMITED
+audible | Audible | subscriptions | AUDIBLE; AUDIBLE UK
+kindle_unlimited | Kindle | education | KINDLE UNLIMITED; KINDLE SVCS; KINDLE STORE
+apple_music | Apple Music | subscriptions | APPLE MUSIC
+apple_tv | Apple TV+ | subscriptions | APPLE TV
+icloud | iCloud | subscriptions | ICLOUD
+google_play | Google Play | subscriptions | GOOGLE PLAY; GOOGLE *PLAY; GOOGLE PLAY APPS
+google_workspace | Google Workspace | subscriptions | GOOGLE WORKSPACE; GOOGLE GSUITE; G SUITE
+tidal | Tidal | subscriptions | TIDAL
+deezer | Deezer | subscriptions | DEEZER
+soundcloud | SoundCloud | subscriptions | SOUNDCLOUD
+paramount_plus | Paramount+ | subscriptions | PARAMOUNT+; PARAMOUNT PLUS; PARAMOUNTPLUS
+discovery_plus | discovery+ | subscriptions | DISCOVERY+; DISCOVERY PLUS
+britbox | BritBox | subscriptions | BRITBOX
+itvx | ITVX | subscriptions | ITVX; ITV PREMIUM
+mubi | MUBI | subscriptions | MUBI
+crunchyroll | Crunchyroll | subscriptions | CRUNCHYROLL
+dazn | DAZN | subscriptions | DAZN
+tnt_sports | TNT Sports | subscriptions | TNT SPORTS; BT SPORT
+twitch | Twitch | subscriptions | TWITCH
+patreon | Patreon | subscriptions | PATREON | review
+substack | Substack | subscriptions | SUBSTACK
+medium | Medium | subscriptions | MEDIUM.COM; MEDIUM CORPORATION
+the_times | The Times | subscriptions | THE TIMES; TIMES NEWSPAPERS; NEWS UK
+the_guardian | The Guardian | subscriptions | THE GUARDIAN; GUARDIAN NEWS; GUARDIAN MEDIA
+the_telegraph | The Telegraph | subscriptions | THE TELEGRAPH; TELEGRAPH MEDIA
+financial_times | Financial Times | subscriptions | FINANCIAL TIMES; FT.COM
+the_economist | The Economist | subscriptions | THE ECONOMIST; ECONOMIST
+new_york_times | New York Times | subscriptions | NEW YORK TIMES; NYTIMES; NYT
+private_eye | Private Eye | subscriptions | PRIVATE EYE
+readly | Readly | subscriptions | READLY
+microsoft_365 | Microsoft 365 | subscriptions | MICROSOFT 365; MICROSOFT*365; MICROSOFT OFFICE 365; MSFT
+xbox | Xbox | entertainment | XBOX; XBOX LIVE; XBOX GAME PASS; MICROSOFT XBOX
+playstation | PlayStation | entertainment | PLAYSTATION; PLAYSTATION NETWORK; SONY PLAYSTATION; PSN
+nintendo | Nintendo | entertainment | NINTENDO; NINTENDO ESHOP
+epic_games | Epic Games | entertainment | EPIC GAMES; EPICGAMES
+roblox | Roblox | entertainment | ROBLOX
+ea | EA | entertainment | ELECTRONIC ARTS; EA GAMES
+adobe | Adobe | subscriptions | ADOBE; ADOBE SYSTEMS; ADOBE CREATIVE CLOUD
+canva | Canva | subscriptions | CANVA
+dropbox | Dropbox | subscriptions | DROPBOX
+notion | Notion | subscriptions | NOTION LABS; NOTION.SO
+openai | ChatGPT | subscriptions | OPENAI; CHATGPT; OPENAI CHATGPT
+anthropic | Claude | subscriptions | ANTHROPIC; CLAUDE.AI; CLAUDE.AI SUBSCRIPTION
+github | GitHub | subscriptions | GITHUB
+jetbrains | JetBrains | subscriptions | JETBRAINS
+onepassword | 1Password | subscriptions | 1PASSWORD
+lastpass | LastPass | subscriptions | LASTPASS
+nordvpn | NordVPN | subscriptions | NORDVPN; NORD VPN; NORDSEC
+expressvpn | ExpressVPN | subscriptions | EXPRESSVPN; EXPRESS VPN
+proton | Proton | subscriptions | PROTON AG; PROTONMAIL; PROTON MAIL; PROTON VPN
+squarespace | Squarespace | subscriptions | SQUARESPACE
+wix | Wix | subscriptions | WIX.COM; WIX
+godaddy | GoDaddy | subscriptions | GODADDY
+namecheap | Namecheap | subscriptions | NAMECHEAP
+duolingo | Duolingo | education | DUOLINGO
+babbel | Babbel | education | BABBEL
+headspace | Headspace | health | HEADSPACE
+calm_app | Calm | health | CALM.COM; CALM APP
+strava | Strava | health | STRAVA
+peloton | Peloton | health | PELOTON
+zwift | Zwift | health | ZWIFT
+fitbit | Fitbit | health | FITBIT
+whoop | Whoop | health | WHOOP
+tinder | Tinder | subscriptions | TINDER
+hinge | Hinge | subscriptions | HINGE
+bumble | Bumble | subscriptions | BUMBLE
+linkedin | LinkedIn | subscriptions | LINKEDIN
+amazon_web_services | AWS | subscriptions | AWS; AMAZON WEB SERVICES
+tastecard | Tastecard | subscriptions | TASTECARD
+costco_membership | Costco membership | subscriptions | COSTCO MEMBERSHIP
+national_trust | National Trust | entertainment | NATIONAL TRUST
+english_heritage | English Heritage | entertainment | ENGLISH HERITAGE
+historic_royal_palaces | Historic Royal Palaces | entertainment | HISTORIC ROYAL PALACES; TOWER OF LONDON; HAMPTON COURT PALACE
+royal_collection | Royal Collection Trust | entertainment | ROYAL COLLECTION TRUST; PALACE OF HOLYROODHOUSE; BUCKINGHAM PALACE
+rhs | RHS | entertainment | RHS; ROYAL HORTICULTURAL SOCIETY
+national_trust_scotland | National Trust for Scotland | entertainment | NATIONAL TRUST FOR SCOTLAND
+cadw | Cadw | entertainment | CADW
+historic_environment_scotland | Historic Environment Scotland | entertainment | HISTORIC ENVIRONMENT SCOTLAND
+merlin | Merlin attractions | entertainment | MERLIN ENTERTAINMENTS; MERLIN ANNUAL PASS; LONDON EYE; MADAME TUSSAUDS; SEA LIFE; LEGOLAND; ALTON TOWERS; THORPE PARK; CHESSINGTON
+kew_gardens | Kew Gardens | entertainment | KEW GARDENS; ROYAL BOTANIC GARDENS
+zsl | ZSL London Zoo | entertainment | ZSL; LONDON ZOO; WHIPSNADE ZOO
+science_museum | Science Museum Group | entertainment | SCIENCE MUSEUM
+natural_history_museum | Natural History Museum | entertainment | NATURAL HISTORY MUSEUM
+british_museum | British Museum | entertainment | BRITISH MUSEUM
+tate | Tate | entertainment | TATE; TATE MODERN; TATE BRITAIN
+v_and_a | V&A | entertainment | V&A; VICTORIA AND ALBERT MUSEUM; V AND A
+national_gallery | National Gallery | entertainment | NATIONAL GALLERY
+barbican | Barbican | entertainment | BARBICAN; BARBICAN CENTRE
+southbank_centre | Southbank Centre | entertainment | SOUTHBANK CENTRE
+royal_albert_hall | Royal Albert Hall | entertainment | ROYAL ALBERT HALL
+royal_opera_house | Royal Opera House | entertainment | ROYAL OPERA HOUSE
+shakespeares_globe | Shakespeare's Globe | entertainment | SHAKESPEARES GLOBE; SHAKESPEARE'S GLOBE
+atg | ATG Tickets | entertainment | ATG TICKETS; AMBASSADOR THEATRE GROUP; ATG
+nimax | Nimax Theatres | entertainment | NIMAX
+delfont_mackintosh | Delfont Mackintosh | entertainment | DELFONT MACKINTOSH
+todaytix | TodayTix | entertainment | TODAYTIX
+see_tickets | See Tickets | entertainment | SEE TICKETS; SEETICKETS
+eventbrite | Eventbrite | entertainment | EVENTBRITE
+dice_fm | DICE | entertainment | DICE.FM; DICE FM
+skiddle | Skiddle | entertainment | SKIDDLE
+fatsoma | Fatsoma | entertainment | FATSOMA
+gigantic | Gigantic | entertainment | GIGANTIC TICKETS
+axs | AXS | entertainment | AXS; AXS EUROPE
+stubhub | StubHub | entertainment | STUBHUB
+viagogo | Viagogo | entertainment | VIAGOGO
+twickets | Twickets | entertainment | TWICKETS
+ents24 | Ents24 | entertainment | ENTS24
+picturehouse | Picturehouse | entertainment | PICTUREHOUSE; PICTURE HOUSE CINEMAS
+everyman | Everyman Cinema | entertainment | EVERYMAN CINEMA; EVERYMAN MEDIA
+curzon | Curzon | entertainment | CURZON; CURZON CINEMAS
+showcase | Showcase Cinemas | entertainment | SHOWCASE CINEMAS; SHOWCASE CINEMA
+empire_cinemas | Empire Cinemas | entertainment | EMPIRE CINEMAS
+bfi | BFI | entertainment | BFI; BFI SOUTHBANK; BRITISH FILM INSTITUTE
+prince_charles_cinema | Prince Charles Cinema | entertainment | PRINCE CHARLES CINEMA
+comedy_store | The Comedy Store | entertainment | THE COMEDY STORE; COMEDY STORE
+top_golf | Topgolf | entertainment | TOPGOLF; TOP GOLF
+go_ape | Go Ape | entertainment | GO APE
+clip_n_climb | Clip 'n Climb | entertainment | CLIP N CLIMB; CLIP 'N CLIMB
+trampoline_parks | Trampoline parks | entertainment | GRAVITY ACTIVE; OXYGEN FREEJUMPING; JUMP IN TRAMPOLINE
+cluequest | clueQuest | entertainment | CLUEQUEST
+national_lottery | National Lottery | entertainment | NATIONAL LOTTERY; CAMELOT; ALLWYN; NATLOTTERY
+william_hill | William Hill | entertainment | WILLIAM HILL
+ladbrokes | Ladbrokes | entertainment | LADBROKES
+coral | Coral | entertainment | CORAL RACING; CORAL BETTING; CORAL.CO.UK
+paddy_power | Paddy Power | entertainment | PADDY POWER; PADDYPOWER
+bet365 | bet365 | entertainment | BET365
+sky_bet | Sky Bet | entertainment | SKY BET; SKYBET
+betfair | Betfair | entertainment | BETFAIR
+
+# --- Gyms, sport, wellness
+david_lloyd | David Lloyd | health | DAVID LLOYD; DAVID LLOYD LEISURE; DAVID LLOYD CLUBS
+virgin_active | Virgin Active | health | VIRGIN ACTIVE
+fitness_first | Fitness First | health | FITNESS FIRST
+anytime_fitness | Anytime Fitness | health | ANYTIME FITNESS
+snap_fitness | Snap Fitness | health | SNAP FITNESS
+jd_gyms | JD Gyms | health | JD GYMS
+bannatyne | Bannatyne | health | BANNATYNE; BANNATYNES
+everyone_active | Everyone Active | health | EVERYONE ACTIVE
+better_gym | Better (GLL) | health | BETTER LEISURE; GLL; BETTER GYM; GREENWICH LEISURE
+third_space | Third Space | health | THIRD SPACE
+gymbox | Gymbox | health | GYMBOX
+f45 | F45 | health | F45; F45 TRAINING
+barrys | Barry's | health | BARRYS; BARRY'S; BARRYS BOOTCAMP
+frame | Frame | health | FRAME FITNESS; MOVEYOURFRAME
+psycle | Psycle | health | PSYCLE
+1rebel | 1Rebel | health | 1REBEL
+classpass | ClassPass | health | CLASSPASS
+mindbody | Mindbody | health | MINDBODY
+climbing_walls | Climbing walls | health | THE CLIMBING HANGAR; CLIMBING HANGAR; BLOC CLIMBING; THE CASTLE CLIMBING; VAUXWALL CLIMBING; THE ARCH CLIMBING
+racket_courts | Padel and tennis courts | health | PADEL4ALL; GAME4PADEL; PLAYTOMIC; CLUBSPARK
+leisure_centres | Places Leisure | health | PLACES LEISURE; FUSION LIFESTYLE; FREEDOM LEISURE; SERCO LEISURE
+champneys | Champneys | personal_care | CHAMPNEYS
+rituals | Rituals | personal_care | RITUALS; RITUALS COSMETICS
+urban | Urban (massage at home) | personal_care | URBAN MASSAGE; URBAN.CO
+
+# --- Education and childcare
+open_university | Open University | education | OPEN UNIVERSITY; THE OPEN UNIVERSITY
+udemy | Udemy | education | UDEMY
+coursera | Coursera | education | COURSERA
+skillshare | Skillshare | education | SKILLSHARE
+masterclass | MasterClass | education | MASTERCLASS
+linkedin_learning | LinkedIn Learning | education | LINKEDIN LEARNING
+brilliant | Brilliant | education | BRILLIANT.ORG
+student_loans | Student Loans Company | education | STUDENT LOANS COMPANY; SLC STUDENT LOAN
+ucas | UCAS | education | UCAS
+bright_horizons | Bright Horizons | education | BRIGHT HORIZONS
+busy_bees | Busy Bees | education | BUSY BEES; BUSY BEES NURSERIES
+kidzania | KidZania | entertainment | KIDZANIA
+
+# --- Charities (Gifts & charity)
+justgiving | JustGiving | gifts | JUSTGIVING; JUST GIVING
+gofundme | GoFundMe | gifts | GOFUNDME; GO FUND ME
+cancer_research | Cancer Research UK | gifts | CANCER RESEARCH; CANCER RESEARCH UK; CRUK
+british_heart_foundation | British Heart Foundation | gifts | BRITISH HEART FOUNDATION; BHF
+oxfam | Oxfam | gifts | OXFAM
+british_red_cross | British Red Cross | gifts | BRITISH RED CROSS; RED CROSS
+save_the_children | Save the Children | gifts | SAVE THE CHILDREN
+unicef | UNICEF | gifts | UNICEF; UNICEF UK
+macmillan | Macmillan | gifts | MACMILLAN CANCER; MACMILLAN CANCER SUPPORT
+marie_curie | Marie Curie | gifts | MARIE CURIE
+mind_charity | Mind | gifts | MIND CHARITY; MIND THE MENTAL HEALTH
+samaritans | Samaritans | gifts | SAMARITANS
+shelter_charity | Shelter | gifts | SHELTER CHARITY; SHELTER ENGLAND
+crisis_charity | Crisis | gifts | CRISIS UK; CRISIS CHARITY
+rnli | RNLI | gifts | RNLI
+rspca | RSPCA | gifts | RSPCA
+rspb | RSPB | gifts | RSPB
+wwf | WWF | gifts | WWF; WWF-UK; WWF UK
+greenpeace | Greenpeace | gifts | GREENPEACE
+amnesty | Amnesty International | gifts | AMNESTY INTERNATIONAL; AMNESTY
+msf | Médecins Sans Frontières | gifts | MEDECINS SANS FRONTIERES; MSF UK
+barnardos | Barnardo's | gifts | BARNARDOS; BARNARDO'S
+nspcc | NSPCC | gifts | NSPCC
+age_uk | Age UK | gifts | AGE UK
+dogs_trust | Dogs Trust | gifts | DOGS TRUST
+battersea | Battersea | gifts | BATTERSEA DOGS; BATTERSEA DOGS & CATS HOME
+cats_protection | Cats Protection | gifts | CATS PROTECTION
+comic_relief | Comic Relief | gifts | COMIC RELIEF
+children_in_need | Children in Need | gifts | CHILDREN IN NEED; BBC CHILDREN IN NEED
+wikimedia | Wikimedia | gifts | WIKIMEDIA; WIKIPEDIA
+charity_shops | Charity shops | shopping | BRITISH HEART FOUNDATION SHOP; OXFAM SHOP; SUE RYDER; TRAID; SCOPE SHOP
+
+# --- Payment platforms and marketplaces (ask every time)
+card_readers | Square / SumUp / Zettle sellers | other | SQUARE UK; SUMUP; SUMUP UK; ZETTLE; IZETTLE | review
+stripe | Stripe | other | STRIPE; STRIPE PAYMENTS | review
+google_pay | Google Pay | other | GOOGLE PAY; GOOGLE PAYMENT | review
+wise_payments | Wise | other | WISE PAYMENTS; TRANSFERWISE | review
+revolut_pay | Revolut | other | REVOLUT PAY; REVOLUT LTD | review
+facebook_marketplace | Facebook / Meta | other | FACEBOOK; FACEBK; META PLATFORMS | review
+gumtree | Gumtree | shopping | GUMTREE | review
+onbuy | OnBuy | shopping | ONBUY | review
+fruugo | Fruugo | shopping | FRUUGO | review
+wish | Wish | shopping | WISH.COM | review

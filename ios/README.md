@@ -7,13 +7,36 @@ SwiftUI app and home-screen widget for the live pots backend
 
 - **Pots** (home): total left this month, a bar per pot with a tick for how
   far through the month you are (green on pace, orange ahead of pace, red
-  over budget), pending and Apple Pay amounts, pull to refresh.
+  over budget), pending and Apple Pay amounts, pull to refresh. A payment of
+  a quarter of a pot's budget or more (rent, a trip paid in full) counts as
+  paid upfront: pace is judged on the rest of the spending against the rest
+  of the budget.
   **Edit pots** unlocks every pot's budget; the total and what's left update
   as you type, and Save stores them all at once.
 - **Pot detail**: this month's payments in the pot. Tap or swipe to move one
   to another pot; swipe to remove an Apple Pay tap that didn't go through.
-- **To sort**: money in with no pot and spending no rule recognised. For money
-  in you can save a rule so that payer always goes to the same pot.
+- **To review** (rules v2): every payment that isn't confirmed, as on the web.
+  Spending is grouped by merchant with one tap to confirm the suggestion (or
+  Change to pick the usual category); merchants asked about every time come
+  one payment at a time, with Pot to move or split them; money in can be set
+  for just this one, only when it's that amount, or always for the payer.
+  Apple Pay taps get a pot, not a category. Against an older server without
+  `/api/app/review`, the button falls back to the old **To sort** list.
+
+> **Untested.** The To review screen (`Views/ReviewViews.swift`) was written
+> without a Mac and has never been compiled. When you next build:
+> 1. Fix any compile errors (most likely spots: the `Choice` enum's `switch`
+>    expression, the `onPot: item.isTap ? nil : { ... }` argument, and
+>    `ReviewItem.asItem`'s `Item(...)` initialiser order).
+> 2. Open Pots > **To review**: the count should match the web's To review
+>    badge, groups should match the web's Spending section.
+> 3. Confirm a group, Change a group's category, set one money-in payment
+>    "only when it's £X", and move an Apple Pay tap to a pot; check each on
+>    the web afterwards.
+> 4. Give one merchant three different one-off categories: the app should
+>    offer "Ask every time".
+> 5. Check that the buttons inside a group row can be tapped without
+>    expanding or collapsing the group.
 - **Settings**: server address and device token, Face ID lock, linked
   accounts and their last sync.
 - **Widget** (small and medium): total left and the pots that need attention.

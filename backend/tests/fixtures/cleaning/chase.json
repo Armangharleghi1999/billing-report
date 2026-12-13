@@ -1,0 +1,21 @@
+{
+  "source": "chase",
+  "institution": null,
+  "note": "Made-up lines in the shape of Chase UK statements (and Lunch Flow's Chase lines after sync joins them).",
+  "cases": [
+    {"description": "To J Smith - Rent", "expect": {"txn_type": "transfer_out", "counterparty": "J SMITH", "reference": "RENT"}},
+    {"description": "From A N Other - Dinner", "is_credit": true, "expect": {"txn_type": "transfer_in", "counterparty": "A N OTHER", "reference": "DINNER"}},
+    {"description": "To Mr Sam Taylor - Chase", "expect": {"txn_type": "transfer_out", "counterparty": "SAM TAYLOR", "reference": "CHASE"}},
+    {"description": "To AMERICAN EXP 1234 - PB0001", "expect": {"txn_type": "card_repayment", "counterparty": "AMERICAN EXP 1234", "reference": "PB0001"}},
+    {"description": "Round up", "expect": {"txn_type": "round_up", "counterparty": "ROUND UP"}},
+    {"description": "Round-up", "expect": {"txn_type": "round_up", "counterparty": "ROUND UP"}},
+    {"description": "From Chase Saver", "is_credit": true, "expect": {"txn_type": "savings_move", "counterparty": "CHASE SAVER"}},
+    {"description": "Sam's Account to Regular Saver", "expect": {"txn_type": "savings_move", "counterparty": "REGULAR SAVER"}},
+    {"description": "Interest earned", "is_credit": true, "expect": {"txn_type": "interest", "counterparty": "INTEREST"}},
+    {"description": "Credit", "merchant": "0801 PAYROLL", "is_credit": true, "expect": {"txn_type": "transfer_in", "counterparty": "CREDIT", "reference": "0801 PAYROLL"}},
+    {"description": "Octopus Energy - A1B2C3", "expect": {"txn_type": "direct_debit", "counterparty": "OCTOPUS ENERGY", "reference": "A1B2C3"}},
+    {"description": "Stripe - X1Y2Z3-FOO BAR", "expect": {"txn_type": "direct_debit", "counterparty": "X1Y2Z3-FOO BAR", "reference": "X1Y2Z3-FOO BAR", "processor": "stripe"}},
+    {"description": "TFL - Transport for London", "expect": {"txn_type": "card", "counterparty": "TFL - TRANSPORT FOR LONDON"}},
+    {"description": "Bread Co", "expect": {"txn_type": "card", "counterparty": "BREAD CO"}}
+  ]
+}

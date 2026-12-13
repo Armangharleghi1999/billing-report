@@ -9,6 +9,9 @@ final class AppModel {
     var token: String
     var pots: PotsResponse?
     var toSort: [Item] = []
+    /// Rules v2 To review; nil until loaded, or if the server is older.
+    var review: ReviewResponse?
+    var categories: [LabelCategory] = []
     var isLoading = false
     var errorMessage: String?
     var statusMessage: String?
@@ -43,6 +46,7 @@ final class AppModel {
         do {
             apply(try await client.pots())
             toSort = try await client.toSort()
+            await loadReview(client)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
@@ -59,10 +63,54 @@ final class AppModel {
             apply(result.pots)
             statusMessage = result.message
             toSort = try await client.toSort()
+            await loadReview(client)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// To review and the categories to choose from. An older server without
+    /// these routes leaves `review` nil, and the app shows To sort instead.
+    private func loadReview(_ client: APIClient) async {
+        review = try? await client.review()
+        if review != nil, categories.isEmpty {
+            categories = (try? await client.categories()) ?? []
+        }
+    }
+
+    /// What the To review button shows.
+    var toReviewCount: Int { review?.count ?? toSort.count }
+
+    func confirmGroup(_ group: ReviewGroup, categoryID: Int) async throws {
+        guard let client else { throw APIError(message: "Not connected") }
+        _ = try await client.confirmGroup(merchantID: group.merchantId, categoryID: categoryID)
+        await load()
+    }
+
+    func confirmPayment(_ item: ReviewItem) async throws {
+        guard let client else { throw APIError(message: "Not connected") }
+        _ = try await client.confirmPayment(item)
+        await load()
+    }
+
+    /// Returns true when the server suggests asking about this merchant every time.
+    func label(_ item: ReviewItem, categoryID: Int, scope: LabelScope) async throws -> Bool {
+        guard let client else { throw APIError(message: "Not connected") }
+        let result = try await client.label(item, categoryID: categoryID, scope: scope)
+        await load()
+        return result.suggestAlwaysReview ?? false
+    }
+
+    func alwaysReview(merchantID: Int) async throws {
+        guard let client else { throw APIError(message: "Not connected") }
+        _ = try await client.alwaysReview(merchantID: merchantID)
+        await load()
+    }
+
+    func categoryName(_ id: Int?) -> String? {
+        guard let id else { return nil }
+        return categories.first { $0.id == id }?.name
     }
 
     func items(for pot: Pot) async throws -> [Item] {

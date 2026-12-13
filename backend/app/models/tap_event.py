@@ -39,4 +39,12 @@ class TapEvent(Base):
     matched_transaction_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("transactions.id", ondelete="SET NULL"), nullable=True
     )
+    # --- Rules v2 labelling (shadow until switch-over)
+    merchant_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("merchants.id", ondelete="SET NULL"), nullable=True
+    )
+    category_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
+    )
+    label_state: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

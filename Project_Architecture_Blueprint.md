@@ -25,7 +25,7 @@ This document analyzes the codebase to capture the architecture, boundaries, imp
 ## **Architectural Overview**
 - **Guiding principles observed**: small focused modules, separation of concerns (routers vs services vs models), explicit DI via FastAPI `Depends`, async-first IO for non-blocking behavior.
 - **Boundaries**: HTTP surface (routers) → application services (business logic) → persistence layer (SQLAlchemy). Parsers and ingestion are implemented as services that write to persistence.
-- **Hybrid patterns**: A small in-process caching layer (rules cache in `categoriser`) and dev conveniences (automatic table creation in app lifespan) complement the layered architecture.
+- **Hybrid patterns**: Labelling is a pipeline package (`app/labelling`: clean, find the merchant, spot transfers, categorise, choose the pot) that relabels every payment after each change, plus dev conveniences (automatic table creation in app lifespan) complement the layered architecture.
 
 ## **Architecture Visualization**
 High-level flow (Mermaid):
@@ -77,14 +77,14 @@ sequenceDiagram
 
 - **Routers (presentation layer)**
   - **Purpose**: Translate HTTP requests to application operations; perform request validation using Pydantic schemas.
-  - **Internal structure**: One router per feature (e.g., `transactions`, `ingest`, `rules`, `analytics`). Example: [backend/app/routers/transactions.py](backend/app/routers/transactions.py).
+  - **Internal structure**: One router per feature (e.g., `transactions`, `ingest`, `labelling`, `analytics`). Example: [backend/app/routers/transactions.py](backend/app/routers/transactions.py).
   - **Interaction patterns**: Routers call `services` functions and use `Depends(get_session)` to obtain DB sessions (DI pattern).
   - **Evolution**: Keep routers thin; put logic in services for testability.
 
 - **Services (application/business logic)**
   - **Purpose**: Encapsulate business rules and workflows (e.g., categorisation, deduplication, parsing, analytics).
-  - **Internal structure**: Synchronous or async functions receiving a DB session and domain inputs. Examples: [backend/app/services/categoriser.py](backend/app/services/categoriser.py) and [backend/app/services/deduplication.py](backend/app/services/deduplication.py).
-  - **Interaction patterns**: Services use SQLAlchemy ORM models and explicit commits/refreshes; some services maintain in-memory caches (rules).
+  - **Internal structure**: Synchronous or async functions receiving a DB session and domain inputs. Examples: [backend/app/labelling/pipeline.py](backend/app/labelling/pipeline.py) and [backend/app/services/deduplication.py](backend/app/services/deduplication.py).
+  - **Interaction patterns**: Services use SQLAlchemy ORM models and explicit commits/refreshes; relabelling is serialised by one lock in `app/labelling/live.py`.
   - **Evolution**: Services are the primary extension point for new features and reuse.
 
 - **Domain Models & Schemas**
@@ -103,7 +103,7 @@ sequenceDiagram
   - **Implementation**: Parsers under [backend/app/services/pdf_parser](backend/app/services/pdf_parser). They are invoked by `ingest` router and persist statements/transactions.
 
 - **Frontend (React SPA)**
-  - **Purpose**: Single-page UI providing upload, transaction review, rules management, analytics and budgeting.
+  - **Purpose**: Single-page UI providing upload, transaction review, To review and labelling, analytics and budgeting.
   - **Structure**: Pages in `frontend/src/pages`, reusable components in `frontend/src/components`, and a typed API client in [frontend/src/api/client.ts](frontend/src/api/client.ts).
   - **Interaction patterns**: Client uses `fetch` wrapper `request()` to call backend endpoints under `/api` (which Vite proxies to backend during dev).
 
@@ -122,9 +122,9 @@ sequenceDiagram
 ## **Data Architecture**
 - Domain model highlights:
   - `Statement` (1) ←→ (many) `Transaction` (see [backend/app/models/statement.py](backend/app/models/statement.py) and [backend/app/models/transaction.py](backend/app/models/transaction.py)).
-  - `CategorizationRule` drives automatic tagging (used by `categoriser`).
+  - `Merchant` (usual categories, aliases) and `Rule` (conditions and actions) drive labelling in `app/labelling`; `Category` carries a `kind`. The old `CategorizationRule` table is kept read-only after the rules v2 switch-over.
 - Access patterns: services use SQLAlchemy ORM queries and explicit commits/refreshes; examples in [backend/app/routers/transactions.py](backend/app/routers/transactions.py).
-- Caching: In-memory rule cache in `categoriser` (`_rules_cache`). Consider replacing with external cache (Redis) if scaling beyond single process.
+- Caching: none; a full relabel takes about a second for a few thousand payments.
 - Validation: Input/output validation uses Pydantic schemas under [backend/app/schemas](backend/app/schemas).
 
 ## **Cross-Cutting Concerns Implementation**
@@ -188,7 +188,7 @@ async def list_transactions(session: AsyncSession = Depends(get_session)):
     ...
 ```
 
-- **Service implementation pattern**: keep business logic in `services/*` and keep routers thin. Example: `categoriser` exposes `categorise()` and `recategorise_all()`.
+- **Service implementation pattern**: keep business logic in `services/*` and keep routers thin. Example: `app/labelling/corrections.py` exposes `correct()` and `confirm_merchant()`.
 
 - **Frontend API client (single request wrapper)**
 
@@ -204,7 +204,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 Use this `request` wrapper for all API calls to centralize error handling and auth headers.
 
 ## **Testing Architecture**
-- Tests live under [backend/tests](backend/tests) and use `pytest` + `pytest-asyncio` for async tests. Example: [backend/tests/test_categoriser.py](backend/tests/test_categoriser.py).
+- Tests live under [backend/tests](backend/tests) and use `pytest` + `pytest-asyncio` for async tests. Example: [backend/tests/test_labelling_live.py](backend/tests/test_labelling_live.py).
 - Integration-style tests can be written using `httpx.AsyncClient` against the FastAPI app and fixtures in `conftest.py`.
 
 ## **Deployment Architecture**
@@ -231,7 +231,7 @@ If focusing on extensibility, follow these patterns:
   3. Use the API client for backend calls and add tests (Jest / React Testing Library) as appropriate.
 
 ## **Implementation Examples**
-- Layer separation example (API -> service -> DB): see [backend/app/routers/transactions.py](backend/app/routers/transactions.py) and [backend/app/services/categoriser.py](backend/app/services/categoriser.py).
+- Layer separation example (API -> service -> DB): see [backend/app/routers/transactions.py](backend/app/routers/transactions.py) and [backend/app/labelling/corrections.py](backend/app/labelling/corrections.py).
 - Extension point example: add a new parser file `backend/app/services/pdf_parser/newbank.py` and register detection logic in the `ingest` service.
 
 ## **Architectural Governance**
@@ -264,7 +264,7 @@ npm run dev
 ## **References (key files)**
 - App entry: [backend/app/main.py](backend/app/main.py)
 - DB session: [backend/app/database.py](backend/app/database.py)
-- Categoriser service: [backend/app/services/categoriser.py](backend/app/services/categoriser.py)
+- Labelling: [backend/app/labelling/](backend/app/labelling/) (design: [docs/rules-v2-design.md](docs/rules-v2-design.md))
 - Transactions router: [backend/app/routers/transactions.py](backend/app/routers/transactions.py)
 - Models: [backend/app/models/transaction.py](backend/app/models/transaction.py), [backend/app/models/statement.py](backend/app/models/statement.py)
 - Frontend entry: [frontend/src/App.tsx](frontend/src/App.tsx)

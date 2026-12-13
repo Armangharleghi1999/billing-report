@@ -1,0 +1,21 @@
+{
+  "source": "amex",
+  "institution": null,
+  "note": "Made-up lines in the shape of American Express PDF statements (padding collapsed to one space).",
+  "cases": [
+    {"description": "BREAD CO LONDON", "expect": {"txn_type": "card", "counterparty": "BREAD CO"}},
+    {"description": "SUMUP*BREAD CO LONDON", "expect": {"txn_type": "card", "counterparty": "BREAD CO", "processor": "sumup"}},
+    {"description": "PAYPAL *STEAM GAMES 4029000000", "expect": {"txn_type": "card", "counterparty": "STEAM GAMES", "processor": "paypal"}},
+    {"description": "TESCO STORE 1234 1234TE LONDON", "expect": {"txn_type": "card", "counterparty": "TESCO STORE"}},
+    {"description": "AMZNMKTPLACE*AB12CD34E AMAZON.CO.UK", "expect": {"txn_type": "card", "counterparty": "AMZNMKTPLACE"}},
+    {"description": "CKO*SUNDAY*THE CORNER BAR LONDON", "expect": {"txn_type": "card", "counterparty": "THE CORNER BAR", "processor": "checkout"}},
+    {"description": "GOOGLE*YOUTUBEPREMIUM LONDON", "expect": {"txn_type": "card", "counterparty": "YOUTUBEPREMIUM", "processor": "google"}},
+    {"description": "GOOGLE*ONE LONDON", "expect": {"txn_type": "card", "counterparty": "GOOGLE ONE"}},
+    {"description": "HOUSEKEEP_1234567 LONDON", "expect": {"txn_type": "card", "counterparty": "HOUSEKEEP"}},
+    {"description": "DINES* 1234 SMALL PLATES LONDON", "expect": {"txn_type": "card", "counterparty": "SMALL PLATES", "processor": "dines"}},
+    {"description": "SP HANDMADE KNIVES GLASGOW", "expect": {"txn_type": "card", "counterparty": "HANDMADE KNIVES", "processor": "shopify"}},
+    {"description": "PAYMENT RECEIVED - THANK YOU", "is_credit": true, "expect": {"txn_type": "card_repayment", "counterparty": "CARD REPAYMENT"}},
+    {"description": "CASHBACK REBATE", "is_credit": true, "expect": {"txn_type": "cashback", "counterparty": "CASHBACK"}},
+    {"description": "BREAD CO LONDON", "is_credit": true, "expect": {"txn_type": "refund", "counterparty": "BREAD CO"}}
+  ]
+}

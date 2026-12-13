@@ -59,8 +59,24 @@ export interface Pot {
   income: Money;
   net_spent: Money; // spent - income: what the pot has really used
   remaining: Money; // budget - net_spent
+  unconfirmed?: Money; // part of spent waiting in To review
+  upfront?: Money; // part of spent paid upfront (rent, a trip): left out of the pace
   used_fraction: number;
   status: PotStatus;
+  is_default?: boolean; // catches spending whose category has no pot
+}
+
+/**
+ * A confirmed category with money in it this month but no pot. Its money in
+ * counts in no pot; its spending counts in the default pot.
+ */
+export interface NoPotCategory {
+  category_id: number;
+  name: string;
+  money_in: Money;
+  payments_in: number;
+  money_out: Money;
+  payments_out: number;
 }
 
 export interface Account {
@@ -86,6 +102,8 @@ export interface PotsResponse {
   unallocated_income: Money;
   unallocated_count: number;
   unpotted_spend: Money;
+  unconfirmed_spend?: Money; // spending waiting in To review
+  categories_without_pot?: NoPotCategory[]; // A-Z
   pots: Pot[];
   accounts: Account[];
   last_synced_at: string | null;
@@ -100,9 +118,17 @@ export interface Item {
   amount: Money;
   is_credit: boolean;
   status: "booked" | "pending" | "tap";
-  category: string | null;
+  category: string | null; // the confirmed category
+  category_id?: number | null;
+  label_state?: "confirmed" | "suggested" | "unknown" | null;
+  suggested_category?: string | null;
+  suggested_category_id?: number | null;
+  merchant_id?: number | null;
+  why?: string | null;
   pot_id: number | null;
   pot_source: string | null;
+  // Counts in this month's pots ("2026-04") rather than the month it was paid
+  pot_month?: string | null;
   card_name: string | null;
   // bank (live sync), amex statement, chase statement, apple pay
   origin?: string | null;
@@ -128,7 +154,13 @@ export interface TapResponse {
   status: string;
   amount: Money;
   currency: string;
-  category: string | null;
+  category: string | null; // the confirmed category
+  category_id?: number | null;
+  label_state?: "confirmed" | "suggested" | "unknown" | null;
+  suggested_category?: string | null;
+  suggested_category_id?: number | null;
+  merchant_id?: number | null;
+  why?: string | null;
   pot_id: number | null;
   pot_name: string | null;
   pot_remaining: Money | null;
@@ -145,9 +177,6 @@ export const refreshPots = () =>
 
 export const fetchPotItems = (potId: number, month?: string) =>
   request<Item[]>(`/pots/${potId}/items${monthQuery(month)}`);
-
-export const fetchToSort = (month?: string) =>
-  request<Item[]>(`/to-sort${monthQuery(month)}`);
 
 export const fetchAccounts = () => request<Account[]>("/accounts");
 
@@ -175,6 +204,13 @@ export const setSplits = (item: Item, splits: { pot_id: number; amount: string }
     body: JSON.stringify({ splits }),
   });
 
+/** Count a payment in another month's pots; null puts it back in the month it was paid. */
+export const setPotMonth = (item: Item, month: string | null) =>
+  request<Item>(`/transactions/${item.id}/month`, {
+    method: "PUT",
+    body: JSON.stringify({ month }),
+  });
+
 export const clearSplits = (item: Item) =>
   request<void>(`/transactions/${item.id}/splits`, { method: "DELETE" });
 
@@ -193,7 +229,40 @@ export const setPotBudgets = (budgets: Record<number, number>, month?: string) =
     }),
   });
 
+// -- Managing pots (each returns this month's pots) --
+
+export const createPot = (name: string, budget: number, categories: string[]) =>
+  request<PotsResponse>("/pots", {
+    method: "POST",
+    body: JSON.stringify({ name, monthly_budget: budget.toFixed(2), categories }),
+  });
+
+export interface PotEdit {
+  name?: string;
+  categories?: string[]; // exactly this pot's categories
+  make_default?: boolean;
+  replace_default?: boolean; // when another pot is the default
+}
+
+export const editPot = (potId: number, edit: PotEdit) =>
+  request<PotsResponse>(`/pots/${potId}`, { method: "PATCH", body: JSON.stringify(edit) });
+
+export const removePot = (potId: number) =>
+  request<PotsResponse>(`/pots/${potId}`, { method: "DELETE" });
+
+export const reorderPots = (potIds: number[]) =>
+  request<PotsResponse>("/pot-order", { method: "PUT", body: JSON.stringify({ pot_ids: potIds }) });
+
 const toPence = (v: Money) => Math.round(num(v) * 100);
+
+/**
+ * How much of the budget left after upfront payments is used: what "ahead of
+ * the month" is judged on. Same rule as the server's PotLine.pace.
+ */
+export function pace(budget: number, netSpent: number, upfront: number): number {
+  const rest = budget - upfront;
+  return rest > 0 ? (netSpent - upfront) / rest : 0;
+}
 
 /**
  * The pots as they would look with these budgets: each pot's amount left,
@@ -206,8 +275,8 @@ export function withBudgets(data: PotsResponse, budgets: Record<number, number>)
     const net = toPence(p.net_spent);
     const remaining = budget - net;
     const used = budget > 0 ? net / budget : net > 0 ? 1 : 0;
-    const status: PotStatus =
-      remaining < 0 ? "over" : used > data.month_fraction + 0.1 ? "ahead" : "ok";
+    const ahead = pace(budget, net, toPence(p.upfront ?? 0)) > data.month_fraction + 0.1;
+    const status: PotStatus = remaining < 0 ? "over" : ahead ? "ahead" : "ok";
     return { ...p, budget: budget / 100, remaining: remaining / 100, used_fraction: used, status };
   });
   const total = (key: "budget" | "remaining") =>

@@ -1,0 +1,96 @@
+# The first 88 merchants (v0.1). Ids here are stored on payments: never rename them.
+
+tesco | Tesco | groceries | TESCO; TESCO STORES; TESCO STORE; TESCO EXPRESS; TESCO EXTRA; TESCO METRO
+  + car_fuel | TESCO PFS; TESCO PETROL
+  + phone_internet | TESCO MOBILE
+sainsburys | Sainsbury's | groceries | SAINSBURY'S; SAINSBURYS; SAINSBURY; JS ONLINE GROCERY
+  + car_fuel | SAINSBURYS PETROL; SAINSBURY'S PETROL
+morrisons | Morrisons | groceries | WM MORRISON; WM MORRISONS; MORRISONS; MORRISON
+asda | Asda | groceries | ASDA; ASDA STORES; ASDA SUPERSTORE
+aldi | Aldi | groceries | ALDI
+lidl | Lidl | groceries | LIDL; LIDL GB
+waitrose | Waitrose | groceries | WAITROSE
+marks_and_spencer | M&S | groceries | M&S; M & S; MARKS AND SPENCER; MARKS & SPENCER; MARKS&SPENCER
+coop | Co-op | groceries | CO-OP; COOP; CO OP; CO-OPERATIVE
+iceland | Iceland | groceries | ICELAND FOODS; ICELAND
+ocado | Ocado | groceries | OCADO
+pret | Pret A Manger | coffee_snacks | PRET A MANGER; PRET
+costa | Costa | coffee_snacks | COSTA; COSTA COFFEE
+starbucks | Starbucks | coffee_snacks | STARBUCKS
+caffe_nero | Caffè Nero | coffee_snacks | CAFFE NERO
+greggs | Greggs | coffee_snacks | GREGGS
+blank_street | Blank Street | coffee_snacks | BLANK STREET
+deliveroo | Deliveroo | takeaway | DELIVEROO; ROOFOODS
+just_eat | Just Eat | takeaway | JUST EAT; JUST-EAT; JUSTEAT
+mcdonalds | McDonald's | takeaway | MCDONALDS; MCDONALD'S
+nandos | Nando's | eating_out | NANDOS; NANDO'S
+wagamama | Wagamama | eating_out | WAGAMAMA
+pizza_express | PizzaExpress | eating_out | PIZZA EXPRESS; PIZZAEXPRESS; PIZZAEXPRESSMOBILE
+wetherspoon | Wetherspoon | pubs_bars | JD WETHERSPOON; WETHERSPOON; WETHERSPOONS
+tfl | Transport for London | transport | TFL; TFL TRAVEL CHARGE; TRANSPORT FOR LONDON; OYSTERCARD; OYSTER
+trainline | Trainline | transport | TRAINLINE; TRAINLINE.COM; THETRAINLINE
+uber | Uber | transport | UBER; UBER TRIP; UBER BV
+  + takeaway | UBER EATS; UBEREATS
+  + subscriptions | UBER ONE
+bolt | Bolt | transport | BOLT.EU; BOLT
+lner | LNER | transport | LNER
+shell | Shell | car_fuel | SHELL
+bp | BP | car_fuel | BP
+esso | Esso | car_fuel | ESSO
+netflix | Netflix | subscriptions | NETFLIX; NETFLIX.COM
+spotify | Spotify | subscriptions | SPOTIFY
+disney_plus | Disney+ | subscriptions | DISNEY PLUS; DISNEYPLUS
+youtube_premium | YouTube Premium | subscriptions | YOUTUBEPREMIUM; YOUTUBE PREMIUM
+google_one | Google One | subscriptions | GOOGLE ONE
+apple_bill | Apple | subscriptions | APPLE.COM/BILL; APPLE.COM BILL
+amazon_prime | Amazon Prime | subscriptions | AMAZON PRIME; PRIME VIDEO
+amazon | Amazon | shopping | AMAZON; AMAZON.CO.UK; AMAZON CO UK; AMZNMKTPLACE; AMZN MKTP; AMZN; AMAZON MARKETPLACE | review
+ebay | eBay | shopping | EBAY | review
+paypal | PayPal | shopping | PAYPAL | review
+klarna | Klarna | shopping | KLARNA | review
+clearpay | Clearpay | shopping | CLEARPAY | review
+etsy | Etsy | shopping | ETSY; ETSY.COM | review
+asos | ASOS | shopping | ASOS; ASOS.COM
+uniqlo | Uniqlo | shopping | UNIQLO
+zara | Zara | shopping | ZARA
+primark | Primark | shopping | PRIMARK
+john_lewis | John Lewis | shopping | JOHN LEWIS
+argos | Argos | shopping | ARGOS
+ikea | IKEA | household | IKEA
+  + eating_out | IKEA RESTAURANT; IKEA BISTRO; IKEA SWEDISH FOOD | IKEA Restaurant
+dunelm | Dunelm | household | DUNELM
+b_and_q | B&Q | household | B&Q; B & Q
+boots | Boots | personal_care | BOOTS
+superdrug | Superdrug | personal_care | SUPERDRUG
+waterstones | Waterstones | education | WATERSTONES; WATERSTONE'S
+vodafone | Vodafone | phone_internet | VODAFONE
+ee | EE | phone_internet | EE; EE LIMITED
+o2 | O2 | phone_internet | O2 UK; TELEFONICA UK
+three | Three | phone_internet | THREE.CO.UK; HUTCHISON 3G; H3G
+bt | BT | phone_internet | BT GROUP; BRITISH TELECOM; BT.COM
+virgin_media | Virgin Media | phone_internet | VIRGIN MEDIA
+octopus_energy | Octopus Energy | bills | OCTOPUS ENERGY
+british_gas | British Gas | bills | BRITISH GAS
+edf | EDF | bills | EDF ENERGY; EDF
+thames_water | Thames Water | bills | THAMES WATER
+tv_licence | TV Licence | bills | TV LICENCE; TV LICENSING; TVLICENSING
+odeon | Odeon | entertainment | ODEON
+vue | Vue | entertainment | VUE
+cineworld | Cineworld | entertainment | CINEWORLD; CINEWORLDCI; CINEWORLD CINEMAS
+steam | Steam | entertainment | STEAM GAMES; STEAMGAMES; STEAM GAME; STEAM PURCHASE
+ticketmaster | Ticketmaster | entertainment | TICKETMASTER
+puregym | PureGym | health | PUREGYM; PURE GYM
+booking_com | Booking.com | travel | BOOKING.COM; HOTEL ON BOOKING.COM
+airbnb | Airbnb | travel | AIRBNB
+easyjet | easyJet | travel | EASYJET
+ryanair | Ryanair | travel | RYANAIR
+british_airways | British Airways | travel | BRITISH AIRWAYS; BRIT AIR
+premier_inn | Premier Inn | travel | PREMIER INN
+itsu | itsu | eating_out | ITSU
+kfc | KFC | takeaway | KFC
+popeyes | Popeyes | takeaway | POPEYES
+the_gym_group | The Gym Group | health | THE GYM GROUP; THE GYM
+savers | Savers | personal_care | SAVERS; SAVERS HEALTH & BEAUTY
+o2_arena | The O2 arena | entertainment | O2 ARENA; THE O2 ARENA
+national_theatre | National Theatre | entertainment | NATIONAL THEATRE
+lw_theatres | LW Theatres | entertainment | LW THEATRES; LW THEATRES GROUP

@@ -122,6 +122,39 @@ struct APIClient {
         return try await send("PUT", "api/app/pots", body: BudgetsBody(budgets: entries))
     }
 
+    // MARK: To review (rules v2)
+
+    func review() async throws -> ReviewResponse {
+        try await get("api/app/review")
+    }
+
+    func categories() async throws -> [LabelCategory] {
+        try await get("api/app/categories")
+    }
+
+    func confirmGroup(merchantID: Int, categoryID: Int) async throws -> LabelResult {
+        try await send(
+            "POST", "api/app/review/confirm",
+            body: ConfirmGroupBody(merchantId: merchantID, categoryId: categoryID))
+    }
+
+    func confirmPayment(_ item: ReviewItem) async throws -> LabelResult {
+        let data = try await perform(try makeRequest("POST", "api/app/payments/\(item.id)/confirm"))
+        return try Self.decoder.decode(LabelResult.self, from: data)
+    }
+
+    func label(_ item: ReviewItem, categoryID: Int, scope: LabelScope) async throws -> LabelResult {
+        try await send(
+            "POST", "api/app/payments/\(item.id)/label",
+            body: LabelBody(categoryId: categoryID, scope: scope))
+    }
+
+    func alwaysReview(merchantID: Int) async throws -> LabelResult {
+        let data = try await perform(
+            try makeRequest("POST", "api/app/merchants/\(merchantID)/always-review"))
+        return try Self.decoder.decode(LabelResult.self, from: data)
+    }
+
     func health() async throws {
         _ = try await perform(try makeRequest("GET", "api/health"))
     }

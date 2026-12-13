@@ -16,12 +16,8 @@ from app.schemas.budget import (
     BudgetTemplateOut,
 )
 from app.services.clock import local_today
-from app.services.pots import INTERNAL_CATEGORIES
+from app.labelling.categories import load_category_index
 from app.services.sources import countable_transactions
-
-# Not spending: income, money from friends, and money moving between your
-# own accounts (card repayments, savings, investments).
-_EXCLUDE_CATS = {"Income", "Money From Friends", *INTERNAL_CATEGORIES}
 
 MONTHS = 3
 
@@ -50,16 +46,24 @@ async def generate_budget_template(session: AsyncSession) -> BudgetTemplateOut:
     # 3. Per merchant: total per month, and the categories it was filed under
     merchant_months: dict[str, dict[str, Decimal]] = {}
     merchant_cats: dict[str, list[str]] = {}
+    cats = await load_category_index(session)
     for t in txns:
-        if t.is_credit or not t.category or t.category in _EXCLUDE_CATS:
+        if t.is_credit:
             continue
+        # Only spending: a confirmed category, or else the suggestion (this is
+        # a draft you edit). Money between your own accounts never counts.
+        cid = t.category_id if t.label_state == "confirmed" else t.suggested_category_id
+        cat = cats.by_id.get(cid) if cid is not None else None
+        if cat is not None and cat.kind != "spend":
+            continue
+        category = cat.name if cat is not None else "Other"
         merchant = (t.merchant or t.description or "").strip()
         if not merchant:
             continue
         month = f"{t.date.year:04d}-{t.date.month:02d}"
         by_month = merchant_months.setdefault(merchant, {})
         by_month[month] = by_month.get(month, Decimal("0")) + Decimal(t.amount)
-        merchant_cats.setdefault(merchant, []).append(t.category)
+        merchant_cats.setdefault(merchant, []).append(category)
 
     # Months that have any spending at all
     n = len({m for by_month in merchant_months.values() for m in by_month})

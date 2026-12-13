@@ -5,9 +5,11 @@ import {
   getGraphVisibility,
   setGraphVisible,
 } from "../hooks/useGraphSettings";
+import { setSkipTapRemoveConfirm, skipTapRemoveConfirm } from "../components/pots/PotsUI";
 
 export default function Settings() {
   const [visibility, setVisibility] = useState(getGraphVisibility);
+  const [askTapRemove, setAskTapRemove] = useState(() => !skipTapRemoveConfirm());
 
   function toggle(id: GraphId) {
     const next = !visibility[id];
@@ -54,6 +56,33 @@ export default function Settings() {
             </label>
           ))}
         </div>
+      </div>
+
+      <div
+        style={{
+          background: "var(--bg-card)",
+          border: "1px solid var(--border)",
+          borderRadius: "var(--radius)",
+          padding: "20px 24px",
+          marginTop: 24,
+        }}
+      >
+        <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Pots</h3>
+        <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20 }}>
+          Saved in this browser.
+        </p>
+        <label style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer", fontSize: 14 }}>
+          <input
+            type="checkbox"
+            checked={askTapRemove}
+            onChange={(e) => {
+              setAskTapRemove(e.target.checked);
+              setSkipTapRemoveConfirm(!e.target.checked);
+            }}
+            style={{ width: 16, height: 16, cursor: "pointer", accentColor: "var(--primary)" }}
+          />
+          Ask before removing an Apple Pay tap
+        </label>
       </div>
     </div>
   );

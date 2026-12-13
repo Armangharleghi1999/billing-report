@@ -2,21 +2,22 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, text
+from sqlalchemy import case, or_, select, text
 from sqlalchemy import func as sa_func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import get_session
-from app.services.pots import INTERNAL_CATEGORIES
+from app.labelling.sql import CATEGORY_NAME, IS_INTERNAL, IS_FROM_PEOPLE, IS_SALARY, with_category
 from app.models import (
     Budget,
     BudgetCategory,
     BudgetIncomeItem,
     BudgetLineItem,
-    CategorizationRule,
     Transaction,
 )
+from app.models.category import Category
+from app.services.sources import not_replaced_by_live_sync
 from app.schemas.budget import (
     BudgetComparisonOut,
     BudgetCreate,
@@ -29,8 +30,9 @@ from app.schemas.budget import (
 )
 
 # Money between your own accounts that is never spending: a card repayment
-# (Chase -> Amex) and the card's matching "payment received".
-CARD_REPAYMENT_CATEGORIES = ("Transfers", "Payment")
+# (Chase -> Amex) re-counts purchases already made on the card. Savings and
+# investments stay: a budget can plan for them.
+_CARD_REPAYMENT_KEYS = ("card_repayment", "transfers")
 
 router = APIRouter(prefix="/api/budgets", tags=["budgets"])
 
@@ -51,12 +53,15 @@ async def get_available_months(
 async def get_categories(
     session: AsyncSession = Depends(get_session),
 ) -> list[str]:
+    """Categories a budget can plan for: spending ones you haven't hidden,
+    plus savings and investments."""
     result = await session.execute(
-        select(CategorizationRule.category)
-        .where(CategorizationRule.enabled == True)
-        .distinct()
+        select(Category.name)
+        .where(Category.hidden.is_(False))
+        .where(or_(Category.kind == "spend", Category.key.in_(("savings", "investments"))))
+        .order_by(sa_func.lower(Category.name), Category.id)
     )
-    return sorted(row[0] for row in result.all())
+    return [row[0] for row in result.all()]
 
 
 @router.get("/", response_model=list[BudgetSummaryOut])
@@ -258,45 +263,38 @@ async def compare_budget(
     if budget is None:
         raise HTTPException(status_code=404, detail="Budget not found")
 
+    counted = await not_replaced_by_live_sync(session)
     exp_result = await session.execute(
-        select(Transaction.category, sa_func.sum(Transaction.amount))
+        with_category(select(CATEGORY_NAME, sa_func.sum(Transaction.amount)))
         .where(Transaction.date >= first_day)
         .where(Transaction.date < next_month_first)
-        .where(Transaction.is_credit == False)
-        # Card repayments re-count purchases already made on the card.
-        # Savings and investments stay: a budget can plan for them.
-        .where(Transaction.category.not_in(CARD_REPAYMENT_CATEGORIES))
-        .group_by(Transaction.category)
+        .where(Transaction.is_credit == False, counted)
+        .where(sa_func.coalesce(Category.key, "").not_in(_CARD_REPAYMENT_KEYS))
+        .where(or_(Category.id.is_(None), Category.kind.in_(("spend", "internal"))))
+        .group_by(CATEGORY_NAME)
     )
-    actual_expenses = {
-        row[0] or "Other": Decimal(str(row[1])) for row in exp_result.all()
-    }
+    actual_expenses = {row[0]: Decimal(str(row[1])) for row in exp_result.all()}
 
+    # Budgets plan income as salary ("Income"), money from people and other.
+    income_type = case(
+        (IS_SALARY, "Income"), (IS_FROM_PEOPLE, "Money From Friends"), else_="Other"
+    )
     inc_result = await session.execute(
-        select(Transaction.category, sa_func.sum(Transaction.amount))
+        with_category(select(income_type, sa_func.sum(Transaction.amount)))
         .where(Transaction.date >= first_day)
         .where(Transaction.date < next_month_first)
-        .where(Transaction.is_credit == True)
+        .where(Transaction.is_credit == True, counted)
         # Own money moving back (a card's "payment received", savings) isn't income.
-        .where(Transaction.category.not_in(INTERNAL_CATEGORIES))
-        .group_by(Transaction.category)
+        .where(~IS_INTERNAL)
+        .group_by(income_type)
     )
-    actual_income_raw = {
-        row[0] or "Other": Decimal(str(row[1])) for row in inc_result.all()
-    }
-
     actual_income: dict[str, Decimal] = {
         "Income": Decimal(0),
         "Money From Friends": Decimal(0),
         "Other": Decimal(0),
     }
-    for cat, total in actual_income_raw.items():
-        if cat == "Income":
-            actual_income["Income"] += total
-        elif cat == "Money From Friends":
-            actual_income["Money From Friends"] += total
-        else:
-            actual_income["Other"] += total
+    for kind, total in inc_result.all():
+        actual_income[kind] += Decimal(str(total))
 
     budget_category_names = {c.category for c in budget.categories}
     category_comparisons: list[CategoryComparison] = []

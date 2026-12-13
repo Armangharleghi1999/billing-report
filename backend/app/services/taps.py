@@ -19,7 +19,6 @@ from app.config import settings
 from app.models.bank_account import BankAccount
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
-from app.services.categoriser import categorise
 from app.services.clock import local_now, local_today, to_local_naive
 
 _SYMBOLS = {"£": "GBP", "$": "USD", "€": "EUR", "¥": "JPY", "₹": "INR", "CHF": "CHF"}
@@ -86,7 +85,6 @@ async def record_tap(
     value, currency = parse_amount(amount)
     when = to_local_naive(occurred_at) if occurred_at else local_now()
     tap_date = when.date()
-    category, _ = categorise(merchant, is_credit=False)
     account = await account_for_card(session, card)
     tap = TapEvent(
         occurred_at=when,
@@ -96,7 +94,6 @@ async def record_tap(
         amount=value,
         currency=currency,
         raw_amount=str(amount)[:64],
-        category=category,
         account_id=account.id if account else None,
         status="live",
     )

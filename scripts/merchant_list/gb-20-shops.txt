@@ -1,0 +1,257 @@
+# Shops: clothes, department stores, home, DIY, electronics, beauty, health (v0.2).
+
+# --- Clothes, shoes, department stores
+next_retail | Next | shopping | NEXT RETAIL; NEXT PLC; NEXT DIRECTORY; NEXT ONLINE; NEXT STORES
+h_and_m | H&M | shopping | H&M; H & M; H AND M; HENNES & MAURITZ; HENNES
+cos | COS | shopping | COS STORES; COS LTD
+arket | Arket | shopping | ARKET
+weekday | Weekday | shopping | WEEKDAY STORES
+massimo_dutti | Massimo Dutti | shopping | MASSIMO DUTTI
+pull_and_bear | Pull&Bear | shopping | PULL&BEAR; PULL & BEAR; PULL AND BEAR
+bershka | Bershka | shopping | BERSHKA
+mango | Mango | shopping | MANGO UK; MANGO STORE; MANGO ONLINE
+gap | Gap | shopping | GAP STORES; GAP UK; GAP ONLINE
+river_island | River Island | shopping | RIVER ISLAND
+new_look | New Look | shopping | NEW LOOK
+topshop | Topshop | shopping | TOPSHOP; TOPMAN
+tk_maxx | TK Maxx | shopping | TK MAXX; TKMAXX; TJX UK; TJX EUROPE
+  + household | HOMESENSE | Homesense
+matalan | Matalan | shopping | MATALAN
+tu_clothing | TU Clothing | shopping | TU CLOTHING
+fat_face | FatFace | shopping | FAT FACE; FATFACE
+white_stuff | White Stuff | shopping | WHITE STUFF
+seasalt | Seasalt Cornwall | shopping | SEASALT; SEASALT CORNWALL
+joules | Joules | shopping | JOULES
+boden | Boden | shopping | BODEN; JP BODEN
+jigsaw | Jigsaw | shopping | JIGSAW
+reiss | Reiss | shopping | REISS
+ted_baker | Ted Baker | shopping | TED BAKER
+hobbs | Hobbs | shopping | HOBBS
+whistles | Whistles | shopping | WHISTLES
+phase_eight | Phase Eight | shopping | PHASE EIGHT
+monsoon | Monsoon | shopping | MONSOON; MONSOON ACCESSORIZE; ACCESSORIZE
+oasis | Oasis | shopping | OASIS STORES
+superdry | Superdry | shopping | SUPERDRY
+jack_wills | Jack Wills | shopping | JACK WILLS
+hollister | Hollister | shopping | HOLLISTER
+abercrombie | Abercrombie & Fitch | shopping | ABERCROMBIE; ABERCROMBIE & FITCH
+levis | Levi's | shopping | LEVIS; LEVI'S; LEVI STRAUSS
+urban_outfitters | Urban Outfitters | shopping | URBAN OUTFITTERS
+anthropologie | Anthropologie | shopping | ANTHROPOLOGIE
+all_saints | AllSaints | shopping | ALLSAINTS; ALL SAINTS RETAIL
+charles_tyrwhitt | Charles Tyrwhitt | shopping | CHARLES TYRWHITT; CT SHIRTS
+tm_lewin | TM Lewin | shopping | TM LEWIN; T M LEWIN
+moss_bros | Moss | shopping | MOSS BROS; MOSS LTD
+sports_direct | Sports Direct | shopping | SPORTS DIRECT; SPORTSDIRECT; SPORTS DIRECT.COM; SPORTS WORLD
+jd_sports | JD Sports | shopping | JD SPORTS; JD SPORTS FASHION; JOHN DAVID SPORTS
+footlocker | Foot Locker | shopping | FOOT LOCKER; FOOTLOCKER
+schuh | Schuh | shopping | SCHUH
+office_shoes | Office | shopping | OFFICE SHOES; OFFICE LONDON; OFFICE HOLDINGS
+clarks | Clarks | shopping | CLARKS; C&J CLARK
+dr_martens | Dr. Martens | shopping | DR MARTENS; DR. MARTENS; DOCTOR MARTENS
+kurt_geiger | Kurt Geiger | shopping | KURT GEIGER
+nike | Nike | shopping | NIKE; NIKE UK; NIKE.COM; NIKE STORE
+adidas | Adidas | shopping | ADIDAS; ADIDAS UK
+puma | Puma | shopping | PUMA UK; PUMA STORE
+new_balance | New Balance | shopping | NEW BALANCE
+on_running | On | shopping | ON RUNNING; ON AG
+lululemon | Lululemon | shopping | LULULEMON
+gymshark | Gymshark | shopping | GYMSHARK
+sweaty_betty | Sweaty Betty | shopping | SWEATY BETTY
+decathlon | Decathlon | shopping | DECATHLON
+go_outdoors | GO Outdoors | shopping | GO OUTDOORS
+cotswold_outdoor | Cotswold Outdoor | shopping | COTSWOLD OUTDOOR
+millets | Millets | shopping | MILLETS
+blacks | Blacks | shopping | BLACKS OUTDOOR
+mountain_warehouse | Mountain Warehouse | shopping | MOUNTAIN WAREHOUSE
+north_face | The North Face | shopping | THE NORTH FACE; NORTH FACE
+patagonia | Patagonia | shopping | PATAGONIA
+rapha | Rapha | shopping | RAPHA
+evans_cycles | Evans Cycles | shopping | EVANS CYCLES
+halfords | Halfords | car_fuel | HALFORDS; HALFORDS AUTOCENTRE
+wiggle | Wiggle | shopping | WIGGLE; CHAIN REACTION CYCLES
+pandora | Pandora | shopping | PANDORA JEWELLERY; PANDORA UK
+h_samuel | H.Samuel | shopping | H SAMUEL; H.SAMUEL
+ernest_jones | Ernest Jones | shopping | ERNEST JONES
+goldsmiths | Goldsmiths | shopping | GOLDSMITHS
+claires | Claire's | shopping | CLAIRES; CLAIRE'S; CLAIRES ACCESSORIES
+debenhams | Debenhams | shopping | DEBENHAMS
+house_of_fraser | House of Fraser | shopping | HOUSE OF FRASER
+fenwick | Fenwick | shopping | FENWICK
+liberty | Liberty London | shopping | LIBERTY LONDON; LIBERTY OF LONDON
+harvey_nichols | Harvey Nichols | shopping | HARVEY NICHOLS
+flannels | Flannels | shopping | FLANNELS
+end_clothing | END. Clothing | shopping | END CLOTHING; END. CLOTHING
+boohoo | boohoo | shopping | BOOHOO; BOOHOO.COM; BOOHOOMAN
+pretty_little_thing | PrettyLittleThing | shopping | PRETTYLITTLETHING; PRETTY LITTLE THING
+shein | Shein | shopping | SHEIN
+temu | Temu | shopping | TEMU; TEMU.COM
+aliexpress | AliExpress | shopping | ALIEXPRESS; ALIEXPRESS.COM; ALIPAY ALIEXPRESS
+vinted | Vinted | shopping | VINTED | review
+depop | Depop | shopping | DEPOP | review
+very | Very | shopping | VERY.CO.UK; VERY CO UK; VERY GROUP; VERY ONLINE
+littlewoods | Littlewoods | shopping | LITTLEWOODS
+jd_williams | JD Williams | shopping | JD WILLIAMS; N BROWN
+zalando | Zalando | shopping | ZALANDO
+farfetch | Farfetch | shopping | FARFETCH
+net_a_porter | Net-a-Porter | shopping | NET-A-PORTER; NET A PORTER; YOOX NET-A-PORTER; MR PORTER
+mytheresa | Mytheresa | shopping | MYTHERESA
+matches | Matches | shopping | MATCHESFASHION; MATCHES FASHION
+lands_end | Lands' End | shopping | LANDS END; LANDS' END
+
+# --- Home, furniture, DIY, garden
+the_range | The Range | household | THE RANGE; RANGE (CDS); CDS SUPERSTORES
+b_and_m | B&M | household | B&M; B & M; B AND M; B&M RETAIL; B & M RETAIL
+home_bargains | Home Bargains | household | HOME BARGAINS; TJ MORRIS
+poundland | Poundland | household | POUNDLAND
+poundstretcher | Poundstretcher | household | POUNDSTRETCHER
+wilko | Wilko | household | WILKO; WILKINSON; WILKINSONS
+the_works | The Works | shopping | THE WORKS; THEWORKS
+robert_dyas | Robert Dyas | household | ROBERT DYAS
+lakeland | Lakeland | household | LAKELAND
+habitat | Habitat | household | HABITAT RETAIL; HABITAT UK
+heals | Heal's | household | HEALS; HEAL'S
+made_com | Made.com | household | MADE.COM; MADE COM
+loaf | Loaf | household | LOAF.COM; LOAF CO
+dfs | DFS | household | DFS; DFS FURNITURE
+sofology | Sofology | household | SOFOLOGY
+furniture_village | Furniture Village | household | FURNITURE VILLAGE
+oak_furnitureland | Oak Furnitureland | household | OAK FURNITURELAND; OAK FURNITURE LAND
+wayfair | Wayfair | household | WAYFAIR; WAYFAIR.CO.UK
+dreams | Dreams | household | DREAMS BEDS; DREAMS LTD; DREAMS LIMITED
+simba | Simba | household | SIMBA SLEEP; SIMBA HYBRID
+emma_mattress | Emma | household | EMMA SLEEP; EMMA MATTRESS
+eve_sleep | Eve Sleep | household | EVE SLEEP
+silentnight | Silentnight | household | SILENTNIGHT
+the_white_company | The White Company | household | THE WHITE COMPANY; WHITE COMPANY
+oliver_bonas | Oliver Bonas | shopping | OLIVER BONAS
+cox_and_cox | Cox & Cox | household | COX & COX; COX AND COX
+next_home | Next Home | household | NEXT HOME
+flying_tiger | Flying Tiger | household | FLYING TIGER; TIGER STORES; FLYING TIGER COPENHAGEN
+muji | Muji | household | MUJI
+sostrene_grene | Søstrene Grene | household | SOSTRENE GRENE; SØSTRENE GRENE
+hobbycraft | Hobbycraft | shopping | HOBBYCRAFT
+homebase | Homebase | household | HOMEBASE
+wickes | Wickes | household | WICKES
+screwfix | Screwfix | household | SCREWFIX
+toolstation | Toolstation | household | TOOLSTATION
+travis_perkins | Travis Perkins | household | TRAVIS PERKINS
+jewson | Jewson | household | JEWSON
+topps_tiles | Topps Tiles | household | TOPPS TILES
+tile_giant | Tile Giant | household | TILE GIANT
+dulux | Dulux Decorator Centre | household | DULUX; DULUX DECORATOR CENTRE
+carpetright | Carpetright | household | CARPETRIGHT
+dobbies | Dobbies | household | DOBBIES; DOBBIES GARDEN CENTRE
+wyevale | Wyevale | household | WYEVALE
+blue_diamond | Blue Diamond | household | BLUE DIAMOND
+notcutts | Notcutts | household | NOTCUTTS
+smol | Smol | household | SMOL; SMOL PRODUCTS
+who_gives_a_crap | Who Gives A Crap | household | WHO GIVES A CRAP
+pets_at_home | Pets at Home | household | PETS AT HOME; PETSATHOME
+jollyes | Jollyes | household | JOLLYES
+zooplus | Zooplus | household | ZOOPLUS
+tails_com | Tails.com | household | TAILS.COM; TAILS COM
+butternut_box | Butternut Box | household | BUTTERNUT BOX
+lily_s_kitchen | Lily's Kitchen | household | LILYS KITCHEN; LILY'S KITCHEN
+johnsons_cleaners | Johnsons | household | JOHNSONS THE CLEANERS; JOHNSONS CLEANERS
+timpson | Timpson | household | TIMPSON
+mister_minit | Mister Minit | household | MISTER MINIT
+the_entertainer | The Entertainer | gifts | THE ENTERTAINER; TOYMASTER
+smyths | Smyths Toys | gifts | SMYTHS; SMYTHS TOYS
+hamleys | Hamleys | gifts | HAMLEYS
+lego | LEGO | shopping | LEGO; LEGO STORE; LEGO.COM
+moonpig | Moonpig | gifts | MOONPIG; MOONPIG.COM
+funky_pigeon | Funky Pigeon | gifts | FUNKY PIGEON; FUNKYPIGEON
+card_factory | Card Factory | gifts | CARD FACTORY; CARDFACTORY
+clintons | Clintons | gifts | CLINTONS; CLINTON CARDS
+paperchase | Paperchase | shopping | PAPERCHASE
+not_on_the_high_street | Not On The High Street | gifts | NOTONTHEHIGHSTREET; NOT ON THE HIGH STREET; NOTHS
+interflora | Interflora | gifts | INTERFLORA
+bloom_and_wild | Bloom & Wild | gifts | BLOOM & WILD; BLOOM AND WILD; BLOOMANDWILD
+serenata | Serenata Flowers | gifts | SERENATA FLOWERS
+virgin_experience | Virgin Experience Days | gifts | VIRGIN EXPERIENCE DAYS; VIRGIN EXPERIENCES
+buyagift | Buyagift | gifts | BUYAGIFT; BUY A GIFT
+red_letter_days | Red Letter Days | gifts | RED LETTER DAYS
+
+# --- Electronics, books, music, games
+currys | Currys | shopping | CURRYS; CURRYS PC WORLD; PC WORLD; DSG RETAIL
+apple_store | Apple Store | shopping | APPLE STORE; APPLE RETAIL; APPLE.COM/UK; APPLE ONLINE STORE
+ao_com | AO.com | shopping | AO.COM; AO RETAIL; APPLIANCES ONLINE
+richer_sounds | Richer Sounds | shopping | RICHER SOUNDS
+jessops | Jessops | shopping | JESSOPS
+cex | CeX | shopping | CEX; CEX LTD; COMPLETE ENTERTAINMENT EXCHANGE
+game_retail | GAME | entertainment | GAME RETAIL; GAME STORES; GAME DIGITAL
+hmv | HMV | entertainment | HMV
+foyles | Foyles | education | FOYLES
+blackwells | Blackwell's | education | BLACKWELLS; BLACKWELL'S
+daunt_books | Daunt Books | education | DAUNT BOOKS
+book_depository | Book Depository | education | BOOK DEPOSITORY; BOOKDEPOSITORY
+bookshop_org | Bookshop.org | education | BOOKSHOP.ORG; BOOKSHOP ORG
+world_of_books | World of Books | education | WORLD OF BOOKS
+ryman | Ryman | shopping | RYMAN; RYMAN STATIONERY
+viking_direct | Viking | shopping | VIKING DIRECT; VIKING OFFICE
+ebuyer | Ebuyer | shopping | EBUYER
+scan_computers | Scan Computers | shopping | SCAN COMPUTERS
+overclockers | Overclockers UK | shopping | OVERCLOCKERS
+backmarket | Back Market | shopping | BACK MARKET; BACKMARKET
+music_magpie | musicMagpie | shopping | MUSIC MAGPIE; MUSICMAGPIE
+samsung | Samsung | shopping | SAMSUNG; SAMSUNG UK; SAMSUNG ELECTRONICS
+dyson | Dyson | household | DYSON
+lenovo | Lenovo | shopping | LENOVO
+dell | Dell | shopping | DELL COMPUTERS; DELL TECHNOLOGIES; DELL.COM
+microsoft_store | Microsoft Store | shopping | MICROSOFT STORE; MSFT STORE
+mediamarkt | MediaMarkt | shopping | MEDIAMARKT; MEDIA MARKT
+
+# --- Beauty and personal care
+lush | Lush | personal_care | LUSH; LUSH RETAIL; LUSH COSMETICS
+the_body_shop | The Body Shop | personal_care | THE BODY SHOP; BODY SHOP
+space_nk | Space NK | personal_care | SPACE NK; SPACENK
+sephora | Sephora | personal_care | SEPHORA
+lookfantastic | Lookfantastic | personal_care | LOOKFANTASTIC; LOOK FANTASTIC
+cult_beauty | Cult Beauty | personal_care | CULT BEAUTY
+feelunique | Feelunique | personal_care | FEELUNIQUE; FEEL UNIQUE
+charlotte_tilbury | Charlotte Tilbury | personal_care | CHARLOTTE TILBURY
+mac_cosmetics | MAC Cosmetics | personal_care | MAC COSMETICS
+kiehls | Kiehl's | personal_care | KIEHLS; KIEHL'S
+loreal | L'Oréal | personal_care | L'OREAL; LOREAL; L'OREAL (U.K.)
+the_ordinary | The Ordinary | personal_care | THE ORDINARY; DECIEM
+molton_brown | Molton Brown | personal_care | MOLTON BROWN
+jo_malone | Jo Malone | personal_care | JO MALONE
+aesop | Aesop | personal_care | AESOP
+neals_yard | Neal's Yard Remedies | personal_care | NEALS YARD; NEAL'S YARD REMEDIES; NEALS YARD REMEDIES
+the_perfume_shop | The Perfume Shop | personal_care | THE PERFUME SHOP; PERFUME SHOP
+fragrance_direct | Fragrance Direct | personal_care | FRAGRANCE DIRECT
+toni_and_guy | Toni & Guy | personal_care | TONI & GUY; TONI AND GUY; TONI&GUY
+rush_hair | Rush Hair | personal_care | RUSH HAIR
+headmasters | Headmasters | personal_care | HEADMASTERS
+supercuts | Supercuts | personal_care | SUPERCUTS
+regis | Regis | personal_care | REGIS SALON; REGIS SALONS
+blue_tit | Blue Tit | personal_care | BLUE TIT; BLUE TIT LONDON
+treatwell | Treatwell | personal_care | TREATWELL
+fresha | Fresha | personal_care | FRESHA
+benefit_brow | Benefit Brow Bar | personal_care | BENEFIT COSMETICS; BENEFIT BROW BAR
+strip_wax_bar | Strip Wax Bar | personal_care | STRIP WAX BAR; STRIP WAX
+specsavers | Specsavers | health | SPECSAVERS
+vision_express | Vision Express | health | VISION EXPRESS
+boots_opticians | Boots Opticians | health | BOOTS OPTICIANS
+optical_express | Optical Express | health | OPTICAL EXPRESS
+leightons | Leightons | health | LEIGHTONS OPTICIANS; LEIGHTONS
+lloyds_pharmacy | LloydsPharmacy | health | LLOYDS PHARMACY; LLOYDSPHARMACY
+well_pharmacy | Well Pharmacy | health | WELL PHARMACY
+rowlands | Rowlands Pharmacy | health | ROWLANDS PHARMACY
+day_lewis | Day Lewis Pharmacy | health | DAY LEWIS; DAY LEWIS PHARMACY
+pharmacy2u | Pharmacy2U | health | PHARMACY2U; PHARMACY 2U
+nhs_prescriptions | NHS prescriptions | health | NHS PRESCRIPTION; NHSBSA; NHS BSA; NHS PPC; NHS PRESCRIPTION PREPAYMENT
+bupa | Bupa | health | BUPA; BUPA DENTAL
+mydentist | mydentist | health | MYDENTIST; MY DENTIST
+nuffield_health | Nuffield Health | health | NUFFIELD HEALTH
+babylon | Babylon / eMed | health | BABYLON HEALTH; EMED
+push_doctor | Push Doctor | health | PUSH DOCTOR
+livi | Livi | health | LIVI
+numan | Numan | health | NUMAN
+manual | Manual | health | MANUAL.CO; MANUAL HEALTH
+hims | Hims & Hers | health | HIMS; HIMS & HERS
+zava | Zava | health | ZAVA; ZAVAMED
+superdrug_online_doctor | Superdrug Online Doctor | health | SUPERDRUG ONLINE DOCTOR; SUPERDRUG HEALTH CLINIC
+vitabiotics | Vitabiotics | health | VITABIOTICS
+huel | Huel | groceries | HUEL

@@ -53,6 +53,34 @@ class Transaction(Base):
         Integer, ForeignKey("pots.id", ondelete="SET NULL"), nullable=True
     )
     pot_source: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Counts in this month's pots ("2026-04") instead of the month it was paid,
+    # e.g. a friend's June payback reconciling April. Pots only; charts keep
+    # the real date.
+    pot_month: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    # Dismissed from To review (with no suggestion to accept). Relabelling
+    # leaves it alone; it still counts as unconfirmed in the default pot.
+    review_dismissed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # --- Rules v2 labelling (filled by app/labelling; see docs/rules-v2-design.md).
+    # Until switch-over these are a shadow of the old `category`, which the app
+    # still reads.
+    counterparty: Mapped[str | None] = mapped_column(String, nullable=True)
+    reference: Mapped[str | None] = mapped_column(String, nullable=True)
+    processor: Mapped[str | None] = mapped_column(String, nullable=True)
+    txn_type: Mapped[str | None] = mapped_column(String, nullable=True)
+    merchant_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("merchants.id", ondelete="SET NULL"), nullable=True
+    )
+    category_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
+    )
+    suggested_category_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
+    )
+    label_state: Mapped[str | None] = mapped_column(String, nullable=True)  # confirmed|suggested|unknown
+    label_source: Mapped[str | None] = mapped_column(String, nullable=True)
+    label_rule_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("rules.id", ondelete="SET NULL"), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     statement: Mapped["Statement"] = relationship(

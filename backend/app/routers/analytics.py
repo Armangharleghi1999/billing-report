@@ -36,9 +36,11 @@ async def get_monthly_spend_by_category(
 
 @router.get("/income-vs-expenses", response_model=list[IncomeVsExpenses])
 async def get_income_vs_expenses(
+    start_date: str | None = Query(None, description="YYYY-MM-DD"),
+    end_date: str | None = Query(None, description="YYYY-MM-DD"),
     session: AsyncSession = Depends(get_session),
 ) -> list[IncomeVsExpenses]:
-    return await income_vs_expenses(session)
+    return await income_vs_expenses(session, start_date, end_date)
 
 
 @router.get("/merchant-breakdown", response_model=list[MerchantBreakdownItem])

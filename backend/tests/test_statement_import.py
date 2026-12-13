@@ -133,16 +133,79 @@ async def test_amex_lines_covered_by_live_sync_are_skipped(db_session: AsyncSess
     assert [t.description for t in kept] == ["BEFORE"] and skipped == 1
 
 
-def test_barclays_statement_is_not_detected_as_chase(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Arrange: Barclays text contains "PURCHASE", which contains "CHASE"
+def test_barclaycard_statement_is_detected_and_not_taken_for_chase(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange: Barclaycard text contains "PURCHASE", which contains "CHASE"
     monkeypatch.setattr(
         ingest, "_first_pages_text", lambda _b: "BARCLAYCARD STATEMENT CARD PURCHASE TESCO"
     )
 
     # Act / Assert
+    assert ingest._detect_source(b"") == "barclaycard"
+
+
+def test_barclays_current_account_statement_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Arrange: a current account statement, with a "Chase" payee on it
+    monkeypatch.setattr(
+        ingest, "_first_pages_text", lambda _b: "BARCLAYS BANK UK PLC TO A SAMPLE CHASE FT"
+    )
+
+    # Act / Assert
     with pytest.raises(HTTPException) as exc:
         ingest._detect_source(b"")
-    assert "Barclays" in exc.value.detail
+    assert "Barclays current account" in exc.value.detail
+
+
+@pytest.mark.asyncio
+async def test_barclaycard_upload_is_read_and_labelled(client, db_session: AsyncSession) -> None:
+    # Arrange: a made-up Barclaycard statement
+    from tests.test_barclaycard_parser import _statement
+
+    # Act
+    resp = await client.post("/api/ingest/statement", files={"file": ("bc.pdf", _statement())})
+
+    # Assert
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["detected_source"] == "barclaycard"
+    assert resp.json()["new_count"] == 5
+    rows = (await db_session.execute(select(Transaction).order_by(Transaction.date))).scalars().all()
+    repayment = next(t for t in rows if t.is_credit)
+    assert repayment.description == "Payment, Thank You"
+    stmt = (await db_session.execute(select(Statement))).scalars().one()
+    assert (stmt.source, stmt.period_start, stmt.period_end) == (
+        "barclaycard", date(2026, 12, 19), date(2027, 1, 20))
+
+
+@pytest.mark.asyncio
+async def test_barclaycard_lines_covered_by_live_sync_are_skipped(db_session: AsyncSession) -> None:
+    # Arrange: Lunch Flow has the card from 12 Sep, named "Barclaycard UK"
+    live = await _statement(db_session, "lunchflow", "live")
+    account = BankAccount(
+        provider="lunchflow", provider_account_id="3", name="Account 1",
+        institution="Barclaycard UK", statement_id=live.id,
+    )
+    db_session.add(account)
+    await db_session.flush()
+    db_session.add(
+        Transaction(
+            statement_id=live.id, account_id=account.id, provider_txn_id="z",
+            date=date(2026, 9, 12), description="Corner Cafe, London", amount=Decimal("4.00"),
+            is_credit=False, status="booked",
+        )
+    )
+    await db_session.commit()
+    parsed = [
+        ParsedTransaction(date(2026, 9, 11), "BEFORE", Decimal("1")),
+        ParsedTransaction(date(2026, 9, 12), "AFTER", Decimal("2")),
+    ]
+
+    # Act
+    kept, skipped = await ingest.drop_lines_covered_by_live_sync(
+        db_session, "barclaycard", parsed)
+
+    # Assert
+    assert [t.description for t in kept] == ["BEFORE"] and skipped == 1
 
 
 @pytest.mark.asyncio
