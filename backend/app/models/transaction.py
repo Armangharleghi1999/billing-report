@@ -57,6 +57,9 @@ class Transaction(Base):
     # e.g. a friend's June payback reconciling April. Pots only; charts keep
     # the real date.
     pot_month: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    # Dismissed from To review (with no suggestion to accept). Relabelling
+    # leaves it alone; it still counts as unconfirmed in the default pot.
+    review_dismissed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # --- Rules v2 labelling (filled by app/labelling; see docs/rules-v2-design.md).
     # Until switch-over these are a shadow of the old `category`, which the app
     # still reads.

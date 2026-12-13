@@ -19,7 +19,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
@@ -27,6 +27,7 @@ from app.labelling.categories import CategoryIndex
 from app.labelling.corrections import (
     Change,
     CorrectionError,
+    accept_suggestion,
     checked_every_time,
     confirm_merchant,
     correct,
@@ -42,6 +43,7 @@ from app.labelling.present import name_of, why
 from app.models.merchant import Merchant
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
+from app.services.clock import local_now
 from app.services.pots import PotMap, load_pot_map, load_splits
 from app.services.sources import countable_taps, countable_transactions, statement_source_by_id
 
@@ -93,6 +95,16 @@ class ReviewOut(BaseModel):
     groups: list[ReviewGroup]  # spending, one Confirm per merchant
     each: list[ReviewItem]  # always-reviewed merchants: one payment at a time
     money_in: list[ReviewItem]
+    dismissed: int = 0  # hidden with "dismiss older"; can be brought back
+
+
+class DismissIn(BaseModel):
+    before: date  # payments dated before this day
+
+
+class DismissOut(BaseModel):
+    confirmed: int  # had a suggestion: now confirmed with it
+    dismissed: int  # no suggestion: hidden from To review
 
 
 class StatusOut(BaseModel):
@@ -206,6 +218,8 @@ async def _waiting(session: AsyncSession) -> tuple[list[ReviewItem], PotMap, dic
     splits = await load_splits(session, [t.id for t in txns])
     items = []
     for t in txns:
+        if t.review_dismissed_at is not None:
+            continue
         choice = pot_map.choose(t, splits.get(t.id))
         if choice.unconfirmed:
             items.append(_txn_item(t, pot_map, merchants, sources, choice.parts[0][0]))
@@ -290,7 +304,51 @@ async def review(session: AsyncSession = Depends(get_session)) -> ReviewOut:
         live=True, count=len(items),
         unconfirmed_spend=sum((i.amount for i in items if not i.is_credit), Decimal(0)),
         groups=out_groups, each=each, money_in=money_in,
+        dismissed=await _dismissed_count(session),
     )
+
+
+async def _dismissed_count(session: AsyncSession) -> int:
+    return (await session.execute(
+        select(func.count()).select_from(Transaction)
+        .where(Transaction.review_dismissed_at.is_not(None))
+    )).scalar_one()
+
+
+@router.post("/review/dismiss", response_model=DismissOut)
+async def dismiss_older(body: DismissIn,
+                        session: AsyncSession = Depends(get_session)) -> DismissOut:
+    """Clear To review before a date: payments with a suggestion are confirmed
+    with it, the rest are hidden (Bring back undoes that). Apple Pay taps are
+    left: the bank's payment replaces them."""
+    await _require_live(session)
+    confirmed = dismissed = 0
+    async with _relabel_lock:
+        items, _, _ = await _waiting(session)
+        ids = [i.id for i in items if i.kind == "transaction" and i.date < body.before]
+        txns = (await session.execute(
+            select(Transaction).where(Transaction.id.in_(ids)))).scalars().all() if ids else []
+        now = local_now()
+        for txn in txns:
+            if txn.suggested_category_id is not None:
+                accept_suggestion(txn)
+                confirmed += 1
+            else:
+                txn.review_dismissed_at = now
+                dismissed += 1
+        await session.commit()
+    return DismissOut(confirmed=confirmed, dismissed=dismissed)
+
+
+@router.post("/review/restore", response_model=LabelOut)
+async def restore_dismissed(session: AsyncSession = Depends(get_session)) -> LabelOut:
+    """Bring every dismissed payment back into To review."""
+    result = await session.execute(
+        update(Transaction).where(Transaction.review_dismissed_at.is_not(None))
+        .values(review_dismissed_at=None)
+    )
+    await session.commit()
+    return LabelOut(changed=result.rowcount or 0)
 
 
 @router.post("/review/confirm", response_model=LabelOut)

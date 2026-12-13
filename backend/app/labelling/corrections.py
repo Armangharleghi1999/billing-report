@@ -91,6 +91,12 @@ def _pin(txn: Transaction, category_id: int | None, source: str) -> None:
     txn.label_rule_id = None
 
 
+def accept_suggestion(txn: Transaction) -> None:
+    """Keep this payment's suggestion as its category (To review › dismiss
+    older): pinned like a kept label, so relabelling leaves it."""
+    _pin(txn, txn.suggested_category_id, "kept")
+
+
 async def _clear_pot_choice(session: AsyncSession, txn: Transaction) -> None:
     """A new category decides the pot again: drop a pot or split you chose."""
     if txn.pot_source in ("manual", "split"):

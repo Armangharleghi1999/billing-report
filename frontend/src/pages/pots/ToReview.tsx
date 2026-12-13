@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import {
   confirmGroup,
   confirmPayment,
+  dismissOlder,
+  restoreDismissed,
   fetchFullCategories,
   fetchReview,
   fetchStatus,
@@ -74,6 +76,10 @@ export default function ToReview() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [showOlder, setShowOlder] = useState(false);
+  // Clear older: the date, whether we're asking to confirm, and the result.
+  const [dismissBefore, setDismissBefore] = useState(cutoffDate);
+  const [askDismiss, setAskDismiss] = useState(false);
+  const [dismissNote, setDismissNote] = useState<string | null>(null);
   const [toCheck, setToCheck] = useState(0);
 
   const load = useCallback(async () => {
@@ -152,6 +158,12 @@ export default function ToReview() {
   const olderIn = review.money_in.filter((i) => i.date < cutoff);
   const olderCount =
     olderGroups.reduce((n, g) => n + g.count, 0) + olderEach.length + olderIn.length;
+
+  // Clear older: bank payments before the chosen date (Apple Pay taps stay).
+  const toDismiss = [...review.groups.flatMap((g) => g.items), ...review.each, ...review.money_in]
+    .filter((i) => i.kind === "transaction" && i.date < dismissBefore);
+  const withGuess = toDismiss.filter((i) => i.suggested_category_id != null).length;
+  const dismissed = review.dismissed ?? 0;
 
   // Where unconfirmed spending counts until you confirm it (the default pot).
   const spendPots = [...review.groups.flatMap((g) => g.items), ...review.each]
@@ -280,6 +292,80 @@ export default function ToReview() {
               )}
             </section>
           )}
+
+          <section className="lp-section">
+            <div className="lp-card lb-dismiss">
+              <label>
+                Clear everything before{" "}
+                <input
+                  type="date"
+                  value={dismissBefore}
+                  onChange={(e) => {
+                    setDismissBefore(e.target.value || cutoffDate());
+                    setAskDismiss(false);
+                  }}
+                />
+              </label>
+              <p className="lp-muted lp-small">
+                {toDismiss.length === 0
+                  ? "Nothing waiting before then."
+                  : `${toDismiss.length} payment${toDismiss.length === 1 ? "" : "s"}: ` +
+                    `${withGuess} with a guess get it confirmed, ` +
+                    `${toDismiss.length - withGuess} without one are hidden ` +
+                    "(they stay uncategorised). Apple Pay taps stay."}
+              </p>
+              {askDismiss ? (
+                <div className="lp-modal-buttons">
+                  <button className="lp-btn" onClick={() => setAskDismiss(false)}>
+                    Cancel
+                  </button>
+                  <button
+                    className="lp-btn lp-btn-primary"
+                    disabled={busy !== null}
+                    onClick={() =>
+                      run("dismiss", async () => {
+                        const r = await dismissOlder(dismissBefore);
+                        setAskDismiss(false);
+                        setDismissNote(`Confirmed ${r.confirmed}, hid ${r.dismissed}.`);
+                      })
+                    }
+                  >
+                    Clear {toDismiss.length} before {shortDate(dismissBefore)}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  className="lp-btn"
+                  disabled={toDismiss.length === 0 || busy !== null}
+                  onClick={() => {
+                    setDismissNote(null);
+                    setAskDismiss(true);
+                  }}
+                >
+                  Clear older…
+                </button>
+              )}
+              {(dismissNote || dismissed > 0) && (
+                <p className="lp-muted lp-small">
+                  {dismissNote} {dismissed > 0 && <>{dismissed} hidden. </>}
+                  {dismissed > 0 && (
+                    <button
+                      className="lp-link"
+                      disabled={busy !== null}
+                      onClick={() =>
+                        run("restore", async () => {
+                          await restoreDismissed();
+                          setDismissNote(null);
+                        })
+                      }
+                    >
+                      Bring them back
+                    </button>
+                  )}
+                </p>
+              )}
+            </div>
+          </section>
         </>
       )}
 

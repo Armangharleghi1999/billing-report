@@ -100,6 +100,7 @@ export interface Review {
   groups: ReviewGroup[];
   each: ReviewItem[];
   money_in: ReviewItem[];
+  dismissed?: number; // hidden with "dismiss older"; can be brought back
 }
 
 export interface LabellingStatus {
@@ -115,6 +116,13 @@ export const fetchReview = () => request<Review>("/labelling/review");
 
 export const confirmGroup = (merchantId: number, categoryId: number) =>
   post<LabelResult>("/labelling/review/confirm", { merchant_id: merchantId, category_id: categoryId });
+
+/** Clear To review before a date: guesses are confirmed, the rest hidden. */
+export const dismissOlder = (before: string) =>
+  post<{ confirmed: number; dismissed: number }>("/labelling/review/dismiss", { before });
+
+/** Bring every dismissed payment back into To review. */
+export const restoreDismissed = () => post<LabelResult>("/labelling/review/restore", {});
 
 export const confirmPayment = (txnId: number) =>
   post<LabelResult>(`/labelling/payments/${txnId}/confirm`, {});

@@ -21,6 +21,7 @@ _TRANSACTION_COLUMNS: dict[str, str] = {
     "pot_id": "INTEGER REFERENCES pots(id) ON DELETE SET NULL",
     "pot_source": "VARCHAR",
     "pot_month": "VARCHAR(7)",
+    "review_dismissed_at": "DATETIME",
     # rules v2 labelling (shadow until switch-over)
     "counterparty": "VARCHAR",
     "reference": "VARCHAR",

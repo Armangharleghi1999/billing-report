@@ -443,3 +443,12 @@ a.lp-callout:hover { border-color: var(--primary); }
   background: var(--bg); color: var(--text);
 }
 .lp-edit-tools { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+
+/* To review › clear older */
+.lb-dismiss { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.lb-dismiss input[type="date"] {
+  padding: 4px 8px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg); color: var(--text);
+}
+.lp-link { background: none; border: none; padding: 0; color: var(--primary); cursor: pointer; font: inherit; text-decoration: underline; }
+.lp-link:disabled { opacity: 0.5; cursor: default; }
