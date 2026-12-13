@@ -423,3 +423,23 @@ a.lp-callout:hover { border-color: var(--primary); }
   .mt-field { grid-template-columns: 1fr; }
   .re-seg-4 { grid-template-columns: 1fr 1fr; }
 }
+
+/* Edit pots: managing pots */
+.lp-pot-name .lp-tag { margin-left: 8px; font-size: 11.5px; font-weight: 500; }
+.lp-pot-edit-actions { display: flex; gap: 6px; margin-top: 10px; }
+.lp-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; font-size: 13px; color: var(--text-muted); }
+.lp-field input:not([type="checkbox"]) {
+  padding: 8px 10px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: 14px;
+}
+.lp-cat-choices {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 16px;
+  max-height: 260px; overflow-y: auto; padding: 8px; border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text); font-size: 14px;
+}
+.lp-cat-choice { cursor: pointer; }
+.lp-month-move input[type="month"] {
+  padding: 4px 8px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg); color: var(--text);
+}
+.lp-edit-tools { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }

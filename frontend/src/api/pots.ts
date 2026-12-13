@@ -62,6 +62,7 @@ export interface Pot {
   unconfirmed?: Money; // part of spent waiting in To review
   used_fraction: number;
   status: PotStatus;
+  is_default?: boolean; // catches spending whose category has no pot
 }
 
 export interface Account {
@@ -212,6 +213,30 @@ export const setPotBudgets = (budgets: Record<number, number>, month?: string) =
       })),
     }),
   });
+
+// -- Managing pots (each returns this month's pots) --
+
+export const createPot = (name: string, budget: number, categories: string[]) =>
+  request<PotsResponse>("/pots", {
+    method: "POST",
+    body: JSON.stringify({ name, monthly_budget: budget.toFixed(2), categories }),
+  });
+
+export interface PotEdit {
+  name?: string;
+  categories?: string[]; // exactly this pot's categories
+  make_default?: boolean;
+  replace_default?: boolean; // when another pot is the default
+}
+
+export const editPot = (potId: number, edit: PotEdit) =>
+  request<PotsResponse>(`/pots/${potId}`, { method: "PATCH", body: JSON.stringify(edit) });
+
+export const removePot = (potId: number) =>
+  request<PotsResponse>(`/pots/${potId}`, { method: "DELETE" });
+
+export const reorderPots = (potIds: number[]) =>
+  request<PotsResponse>("/pot-order", { method: "PUT", body: JSON.stringify({ pot_ids: potIds }) });
 
 const toPence = (v: Money) => Math.round(num(v) * 100);
 

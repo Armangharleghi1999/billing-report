@@ -7,13 +7,16 @@ import {
   monthTitle,
   num,
   refreshPots,
+  reorderPots,
   setPotBudgets,
   shiftMonth,
   timeAgo,
   withBudgets,
+  type Pot,
   type PotsResponse,
 } from "../../api/pots";
-import { ErrorPanel, MonthNav, PotRow } from "../../components/pots/PotsUI";
+import { fetchFullCategories, type Category } from "../../api/labelling";
+import { ErrorPanel, MonthNav, PotRow, PotSettingsModal } from "../../components/pots/PotsUI";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 
 export default function PotsHome() {
@@ -33,6 +36,10 @@ export default function PotsHome() {
   // Edit pots: the budget typed for each pot, by pot id. null when not editing.
   const [drafts, setDrafts] = useState<Record<number, string> | null>(null);
   const [saving, setSaving] = useState(false);
+  // Edit pots: the pot whose settings are open ("new" to add one).
+  const [settingsFor, setSettingsFor] = useState<Pot | "new" | null>(null);
+  // Loaded when settings open; the dialog waits for them (its ticks start from them).
+  const [categories, setCategories] = useState<Category[] | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,6 +61,41 @@ export default function PotsHome() {
 
   // Changes from the phone or a sync show up here; not while editing budgets.
   useLiveRefresh(load, drafts !== null || saving);
+
+  // Pots added or removed while editing: give new ones a budget field, drop gone ones.
+  useEffect(() => {
+    if (!data) return;
+    setDrafts((d) => {
+      if (d === null) return d;
+      const next: Record<number, string> = {};
+      for (const p of data.pots) next[p.id] = d[p.id] ?? num(p.budget).toFixed(2);
+      return next;
+    });
+  }, [data]);
+
+  const openSettings = (pot: Pot | "new") => {
+    setCategories(null);
+    setSettingsFor(pot);
+    fetchFullCategories()
+      .then(setCategories)
+      .catch((e) => {
+        setSettingsFor(null);
+        setError(e as Error);
+      });
+  };
+
+  const move = async (index: number, by: number) => {
+    if (!data) return;
+    const ids = data.pots.map((p) => p.id);
+    const [id] = ids.splice(index, 1);
+    ids.splice(index + by, 0, id);
+    try {
+      await reorderPots(ids);
+      await load();
+    } catch (e) {
+      setError(e as Error);
+    }
+  };
 
   const refresh = async () => {
     setRefreshing(true);
@@ -164,6 +206,15 @@ export default function PotsHome() {
               {parsed.invalid.size > 0 && (
                 <span className="lp-error"> Enter an amount of £0 or more for every pot.</span>
               )}
+              <div className="lp-edit-tools">
+                <button className="lp-btn lp-btn-small" onClick={() => openSettings("new")}>
+                  + Add a pot
+                </button>
+                <span className="lp-muted lp-small">
+                  Adding, removing, renaming, categories and order save straight away and apply
+                  to every month.
+                </span>
+              </div>
             </div>
           )}
           {data.pots.length === 0 ? (
@@ -175,7 +226,7 @@ export default function PotsHome() {
             </div>
           ) : (
             <div className="lp-pot-grid">
-              {shown.pots.map((p) => (
+              {shown.pots.map((p, i) => (
                 <PotRow
                   key={p.id}
                   pot={p}
@@ -184,11 +235,43 @@ export default function PotsHome() {
                   budgetInput={drafts?.[p.id]}
                   budgetInvalid={parsed.invalid.has(p.id)}
                   onBudgetChange={(v) => setDrafts((d) => d && { ...d, [p.id]: v })}
+                  editActions={
+                    <>
+                      <button
+                        className="lp-btn lp-btn-small"
+                        aria-label={`Move ${p.name} up`}
+                        disabled={i === 0}
+                        onClick={() => move(i, -1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        className="lp-btn lp-btn-small"
+                        aria-label={`Move ${p.name} down`}
+                        disabled={i === shown.pots.length - 1}
+                        onClick={() => move(i, 1)}
+                      >
+                        ↓
+                      </button>
+                      <button className="lp-btn lp-btn-small" onClick={() => openSettings(p)}>
+                        Name, categories…
+                      </button>
+                    </>
+                  }
                 />
               ))}
             </div>
           )}
           {!editing && <Extras data={data} month={isCurrent ? undefined : month} />}
+          {settingsFor && categories && (
+            <PotSettingsModal
+              pot={settingsFor === "new" ? null : settingsFor}
+              pots={data.pots}
+              categories={categories}
+              onClose={() => setSettingsFor(null)}
+              onSaved={() => load()}
+            />
+          )}
         </>
       )}
     </div>

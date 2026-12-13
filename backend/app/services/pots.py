@@ -183,6 +183,7 @@ class PotLine:
     unconfirmed: Decimal = ZERO  # part of `spent` waiting in To review
     income: Decimal = ZERO
     sort_order: int = 0
+    is_default: bool = False
 
     @property
     def net_spent(self) -> Decimal:
@@ -223,6 +224,7 @@ async def compute_month(
             name=p.name,
             budget=budgets[p.id],
             sort_order=p.sort_order,
+            is_default=bool(p.is_default),
         )
         for p in pot_map.pots
     }

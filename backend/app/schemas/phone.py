@@ -18,6 +18,7 @@ class PotOut(BaseModel):
     unconfirmed: Decimal = Decimal(0)  # part of spent waiting in To review
     used_fraction: float  # net_spent / budget
     status: str  # ok | ahead | over
+    is_default: bool = False  # catches spending whose category has no pot
 
 
 class AccountOut(BaseModel):

@@ -172,6 +172,10 @@ All routes need `Authorization: Bearer <device token>`.
 | `PUT /api/app/taps/{id}/pot`, `DELETE /api/app/taps/{id}` | Fix or remove a tap |
 | `PUT /api/app/pots` | Edit pots: save several budgets at once (`{"budgets": [{"pot_id", "monthly_budget"}]}`). `?month=` is this month (default) or next; the budgets apply from that month on, except in months set separately. Past months keep theirs (422) |
 | `PUT /api/app/pots/{id}` | Change one pot's budget from this month on |
+| `POST /api/app/pots` | Add a pot (`{"name", "monthly_budget", "categories": [names]}`); its budget starts this month |
+| `PATCH /api/app/pots/{id}` | Rename, set its categories exactly, or `make_default` (with `replace_default` when another pot is the default; 409 otherwise) |
+| `PUT /api/app/pot-order` | `{"pot_ids": [...]}`: every pot once, in the new order |
+| `DELETE /api/app/pots/{id}` | Remove a pot; its categories, payments, split parts and rules go to the default pot (which can't be removed) |
 | `GET /api/app/accounts` | Linked accounts, balance, last sync, errors |
 
 ## Keeping personal data out of git

@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import type { Category } from "../../api/labelling";
 import {
   AuthError,
   clearSplits,
+  createPot,
+  editPot,
+  removePot,
+  type PotsResponse,
   moveItem,
   money,
   monthTitle,
@@ -52,6 +57,7 @@ export function PotRow({
   budgetInput,
   budgetInvalid,
   onBudgetChange,
+  editActions,
 }: {
   pot: Pot;
   monthFraction: number;
@@ -59,6 +65,7 @@ export function PotRow({
   budgetInput?: string;
   budgetInvalid?: boolean;
   onBudgetChange?: (value: string) => void;
+  editActions?: React.ReactNode; // Edit pots: reorder and settings buttons
 }) {
   const remaining = num(pot.remaining);
   const paidBack = num(pot.income);
@@ -70,6 +77,11 @@ export function PotRow({
         <span className="lp-pot-name">
           <span className={`lp-dot lp-${pot.status}`} />
           {pot.name}
+          {pot.is_default && (
+            <span className="lp-tag" title="Catches spending whose category has no pot">
+              Default
+            </span>
+          )}
         </span>
         <span className={`lp-pot-status lp-status-${pot.status}`}>{STATUS_LABEL[pot.status]}</span>
       </div>
@@ -101,6 +113,7 @@ export function PotRow({
         </div>
       )}
       <PaceBar used={pot.used_fraction} pace={monthFraction} status={pot.status} />
+      {editing && editActions && <div className="lp-pot-edit-actions">{editActions}</div>}
       {(paidBack > 0 || pending > 0) && (
         <div className="lp-pot-meta">
           {paidBack > 0 && (
@@ -603,6 +616,237 @@ export function RemoveTapModal({
           >
             Remove
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// -- Adding a pot, or a pot's name, categories and default -------------------
+
+/**
+ * Add a pot (no `pot`) or change one: name, categories and whether it's the
+ * default pot. Categories ticked here that belong to another pot move here.
+ * Saves straight away and hands back the new pots.
+ */
+export function PotSettingsModal({
+  pot,
+  pots,
+  categories,
+  onClose,
+  onSaved,
+}: {
+  pot: Pot | null;
+  pots: Pot[];
+  categories: Category[];
+  onClose: () => void;
+  onSaved: (data: PotsResponse) => void;
+}) {
+  const potOf = new Map(pots.map((p) => [p.id, p.name]));
+  const choices = categories
+    .filter((c) => (c.kind === "spend" || c.kind === "income") && !c.hidden)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const [name, setName] = useState(pot?.name ?? "");
+  const [budget, setBudget] = useState("0");
+  const [chosen, setChosen] = useState<Set<string>>(
+    () => new Set(pot ? choices.filter((c) => c.pot_id === pot.id).map((c) => c.name) : [])
+  );
+  const currentDefault = pots.find((p) => p.is_default);
+  const [makeDefault, setMakeDefault] = useState(!!pot?.is_default);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const budgetValue = Number(budget);
+  const budgetOk = budget.trim() !== "" && Number.isFinite(budgetValue) && budgetValue >= 0;
+  const replacing =
+    makeDefault && !pot?.is_default && currentDefault !== undefined && currentDefault.id !== pot?.id;
+
+  const run = async (action: () => Promise<PotsResponse>) => {
+    setSaving(true);
+    setError(null);
+    try {
+      onSaved(await action());
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const save = () => {
+    if (replacing && !confirmReplace) {
+      setConfirmReplace(true); // ask first: there can only be one default pot
+      return;
+    }
+    const cats = [...chosen];
+    run(async () => {
+      if (!pot) {
+        const created = await createPot(name, budgetValue, cats);
+        const made = created.pots.find((p) => p.name === name.trim().replace(/\s+/g, " "));
+        return makeDefault && made
+          ? editPot(made.id, { make_default: true, replace_default: replacing })
+          : created;
+      }
+      return editPot(pot.id, {
+        name,
+        categories: cats,
+        make_default: makeDefault && !pot.is_default,
+        replace_default: replacing,
+      });
+    });
+  };
+
+  const toggle = (cat: string) =>
+    setChosen((s) => {
+      const next = new Set(s);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+
+  return (
+    <div className="lp-modal-backdrop" onClick={onClose}>
+      <div
+        className="lp-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={pot ? `Edit ${pot.name}` : "Add a pot"}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3>{pot ? `Edit ${pot.name}` : "Add a pot"}</h3>
+        <label className="lp-field">
+          Name
+          <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} autoFocus />
+        </label>
+        {!pot && (
+          <label className="lp-field">
+            Budget this month (£)
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={budget}
+              onChange={(e) => setBudget(e.target.value)}
+            />
+          </label>
+        )}
+
+        <div className="lp-field">
+          Categories
+          <div className="lp-cat-choices">
+            {choices.map((c) => {
+              const elsewhere =
+                c.pot_id !== null && c.pot_id !== pot?.id && chosen.has(c.name)
+                  ? potOf.get(c.pot_id)
+                  : null;
+              return (
+                <label key={c.id} className="lp-cat-choice">
+                  <input
+                    type="checkbox"
+                    checked={chosen.has(c.name)}
+                    onChange={() => toggle(c.name)}
+                  />{" "}
+                  {c.name}
+                  {c.pot_id !== null && c.pot_id !== pot?.id && (
+                    <span className="lp-muted lp-small">
+                      {" "}
+                      {elsewhere ? `moves from ${elsewhere}` : `in ${potOf.get(c.pot_id) ?? "a pot"}`}
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="lp-rule-opts">
+          <label>
+            <input
+              type="checkbox"
+              checked={makeDefault}
+              disabled={!!pot?.is_default}
+              onChange={(e) => {
+                setMakeDefault(e.target.checked);
+                setConfirmReplace(false);
+              }}
+            />{" "}
+            Default pot: catches spending whose category has no pot
+          </label>
+          {pot?.is_default && (
+            <p className="lp-muted">
+              To change the default, open another pot and make it the default.
+            </p>
+          )}
+        </div>
+
+        {confirmReplace && currentDefault && (
+          <div className="lp-card lp-callout lp-warn" role="alert">
+            {currentDefault.name} is the default pot. Make {name.trim() || "this pot"} the
+            default instead? {currentDefault.name} stays as an ordinary pot.
+            <div className="lp-modal-buttons">
+              <button className="lp-btn" onClick={() => setConfirmReplace(false)}>
+                Keep {currentDefault.name}
+              </button>
+              <button className="lp-btn lp-btn-primary" onClick={save} disabled={saving}>
+                Replace the default
+              </button>
+            </div>
+          </div>
+        )}
+
+        {confirmRemove && pot && (
+          <div className="lp-card lp-callout lp-warn" role="alert">
+            Remove {pot.name}? Its categories, payments you put in it and its share of splits go
+            to {currentDefault?.name ?? "the default pot"}. It disappears from past months too.
+            <div className="lp-modal-buttons">
+              <button className="lp-btn" onClick={() => setConfirmRemove(false)}>
+                Keep it
+              </button>
+              <button
+                className="lp-btn lp-btn-danger"
+                onClick={() => run(() => removePot(pot.id))}
+                disabled={saving}
+              >
+                Remove {pot.name}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {error && <p className="lp-error">{error}</p>}
+        <div className="lp-modal-buttons">
+          {pot && !confirmRemove && (
+            <button
+              className="lp-btn lp-btn-left lp-btn-danger"
+              disabled={saving || !!pot.is_default}
+              title={pot.is_default ? "Make another pot the default first" : undefined}
+              onClick={() => setConfirmRemove(true)}
+            >
+              Remove pot
+            </button>
+          )}
+          <button className="lp-btn" onClick={onClose}>
+            Cancel
+          </button>
+          {!confirmReplace && (
+            <button
+              className="lp-btn lp-btn-primary"
+              onClick={save}
+              disabled={saving || !name.trim() || (!pot && !budgetOk)}
+            >
+              {saving ? "Saving…" : pot ? "Save" : "Add pot"}
+            </button>
+          )}
         </div>
       </div>
     </div>

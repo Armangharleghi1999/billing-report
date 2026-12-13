@@ -115,6 +115,7 @@ async def build_pots(session: AsyncSession, month: str | None) -> PotsOut:
                 unconfirmed=line.unconfirmed,
                 used_fraction=round(used, 4),
                 status=status,
+                is_default=line.is_default,
             )
         )
     accounts = (

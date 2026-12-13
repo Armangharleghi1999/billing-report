@@ -24,6 +24,7 @@ from app.routers import (
     labelling_rules,
     merchant_notes,
     phone,
+    pot_admin,
     transactions,
 )
 from app.labelling.categories import ensure_categories
@@ -136,6 +137,7 @@ app.include_router(analytics.router)
 app.include_router(merchant_notes.router)
 app.include_router(auth.router)
 app.include_router(phone.router)
+app.include_router(pot_admin.router)
 
 
 @app.get("/api/changes")
