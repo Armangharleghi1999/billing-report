@@ -7,7 +7,8 @@ POST /api/labelling/payments/{id}/confirm   confirm one payment's suggestion
 POST /api/labelling/payments/{id}/preview   what a correction would change
 POST /api/labelling/payments/{id}/label     apply a correction (scope)
 POST /api/labelling/merchants/{id}/always-review   "ask me every time"
-GET  /api/labelling/learned             usual categories learned from your old rules
+GET  /api/labelling/learned             usual categories to check: learned from your old
+                                        rules, or recognised from the UK merchant list
 POST /api/labelling/learned             check them: ok, change, ask every time, forget
 """
 
@@ -35,6 +36,7 @@ from app.labelling.corrections import (
     set_usual,
 )
 from app.labelling.live import _relabel_lock, live_since, relabel
+from app.labelling.merchant_list import bundled_list
 from app.labelling.pipeline import rescan
 from app.labelling.present import name_of, why
 from app.models.merchant import Merchant
@@ -141,7 +143,7 @@ class LearnedItem(BaseModel):
     direction: str  # out | in
     category_id: int
     category: str
-    source: str  # rule (an old rule) | history (your past payments)
+    source: str  # rule (an old rule) | history (past payments) | list | list_review
     payments: int
     total: Decimal
     latest: date | None
@@ -378,6 +380,12 @@ async def always_review(merchant_id: int, session: AsyncSession = Depends(get_se
     return LabelOut(changed=0)
 
 
+def _list_category(cats: CategoryIndex, m: Merchant) -> int | None:
+    entry = bundled_list().entries.get(m.list_id) if m.list_id else None
+    cat = cats.by_key.get(entry.category_key) if entry else None
+    return cat.id if cat is not None and not cat.hidden else None
+
+
 def _ask_every_time(merchant: Merchant) -> None:
     merchant.always_review = True
     merchant.default_category_id = None
@@ -390,34 +398,60 @@ def _ask_every_time(merchant: Merchant) -> None:
 
 
 async def _learned(session: AsyncSession) -> list[LearnedItem]:
-    """Usual categories the switch-over learned (old rules, past payments)
-    that you haven't checked yet."""
+    """What's waiting to be checked in one go (design §5.3, §7):
+    - usual categories the switch-over learned from old rules and past
+      payments ("rule", "history");
+    - merchants recognised from the UK merchant list that have no usual
+      category yet ("list"): ticking one makes the list's category its usual;
+    - list merchants that are asked about every time ("list_review"), shown
+      once so you know why their payments always wait in To review."""
     pot_map = await load_pot_map(session)
     cats = pot_map.cats
-    merchants = [m for m in (await _merchants(session)).values()
-                 if m.checked_at is None and not m.always_review
-                 and m.merged_into_id is None and m.default_source in LEARNED_SOURCES]
-    if not merchants:
+    merchant_list = bundled_list()
+    merchants = await _merchants(session)
+    learned: list[Merchant] = []
+    listed: dict[int, tuple[str, int]] = {}  # merchant id -> (source, list category)
+    for m in merchants.values():
+        if m.checked_at is not None or m.merged_into_id is not None:
+            continue
+        if not m.always_review and m.default_source in LEARNED_SOURCES and (
+                m.default_category_id is not None or m.default_in_category_id is not None):
+            learned.append(m)
+        elif m.list_id and not m.is_payee and m.default_category_id is None:
+            entry = merchant_list.entries.get(m.list_id)
+            cat = cats.by_key.get(entry.category_key) if entry else None
+            if cat is not None and not cat.hidden:
+                listed[m.id] = ("list_review" if m.always_review else "list", cat.id)
+    ids = [m.id for m in learned] + list(listed)
+    if not ids:
         return []
     payments: dict[tuple[int, bool], list[Transaction]] = {}
     for t in (await session.execute(select(Transaction).where(
-            Transaction.merchant_id.in_([m.id for m in merchants])))).scalars():
+            Transaction.merchant_id.in_(ids)))).scalars():
         payments.setdefault((t.merchant_id, bool(t.is_credit)), []).append(t)
-    out = []
-    for m in merchants:
+
+    def item(m: Merchant, direction: str, cid: int, source: str) -> LearnedItem | None:
+        rows = payments.get((m.id, direction == "in"), [])
+        if source.startswith("list") and not rows:
+            return None  # nothing to check until it has a payment
+        rows.sort(key=lambda t: t.date, reverse=True)
+        return LearnedItem(
+            merchant_id=m.id, name=m.display_name, is_payee=bool(m.is_payee),
+            direction=direction, category_id=cid, category=cats.by_id[cid].name,
+            source=source, payments=len(rows),
+            total=sum((Decimal(t.amount) for t in rows), Decimal(0)),
+            latest=rows[0].date if rows else None,
+            examples=list(dict.fromkeys(t.description for t in rows))[:3],
+        )
+
+    out: list[LearnedItem] = []
+    for m in learned:
         for direction, cid in (("out", m.default_category_id), ("in", m.default_in_category_id)):
-            if cid is None or cid not in cats.by_id:
-                continue
-            rows = payments.get((m.id, direction == "in"), [])
-            rows.sort(key=lambda t: t.date, reverse=True)
-            out.append(LearnedItem(
-                merchant_id=m.id, name=m.display_name, is_payee=bool(m.is_payee),
-                direction=direction, category_id=cid, category=cats.by_id[cid].name,
-                source=m.default_source or "rule", payments=len(rows),
-                total=sum((Decimal(t.amount) for t in rows), Decimal(0)),
-                latest=rows[0].date if rows else None,
-                examples=list(dict.fromkeys(t.description for t in rows))[:3],
-            ))
+            if cid is not None and cid in cats.by_id:
+                out.append(item(m, direction, cid, m.default_source or "rule"))
+    for mid, (source, cid) in listed.items():
+        if (row := item(merchants[mid], "out", cid, source)) is not None:
+            out.append(row)
     out.sort(key=lambda i: (cats.by_id[i.category_id].sort_order, -i.payments, i.name))
     return out
 
@@ -438,27 +472,43 @@ async def check_learned(body: LearnedIn, session: AsyncSession = Depends(get_ses
     cats = (await load_pot_map(session)).cats
     now = datetime.now()
     async with _relabel_lock:
-        for a in body.actions:
-            m = await session.get(Merchant, a.merchant_id)
-            if m is None:
-                raise HTTPException(404, f"Merchant {a.merchant_id} not found")
-            is_credit = a.direction == "in"
-            if a.action == "ok":
-                m.checked_at = now
-            elif a.action == "change":
-                if a.category_id is None:
-                    raise HTTPException(422, "Choose the category")
-                cid = _category(cats, a.category_id, is_credit)
-                for t in await merchant_payments(session, m.id):
-                    if t.label_source == "kept":
-                        t.label_source = None
-                set_usual(m, is_credit, cid, "correction")
-            elif a.action == "ask":
-                _ask_every_time(m)
-            elif a.action == "forget":
-                set_usual(m, is_credit, None, "review")
-            else:
-                raise HTTPException(422, f"Unknown action {a.action!r}")
+        try:
+            await _check_learned(session, cats, body.actions, now)
+        except CorrectionError as exc:
+            await session.rollback()
+            raise HTTPException(422, str(exc)) from exc
         await rescan(session, legacy_manual=False)
         await session.commit()
     return LabelOut(changed=len(body.actions))
+
+
+async def _check_learned(session: AsyncSession, cats: CategoryIndex,
+                         actions: list[LearnedAction], now: datetime) -> None:
+    for a in actions:
+        m = await session.get(Merchant, a.merchant_id)
+        if m is None:
+            raise HTTPException(404, f"Merchant {a.merchant_id} not found")
+        is_credit = a.direction == "in"
+        if a.action == "ok":
+            if not is_credit and m.default_category_id is None and not m.always_review:
+                # Recognised from the merchant list: its category becomes the usual
+                cid = _list_category(cats, m)
+                if cid is None:
+                    raise HTTPException(422, f"{m.display_name} has no category to confirm")
+                set_usual(m, False, cid, "list")
+            m.checked_at = now
+        elif a.action == "change":
+            if a.category_id is None:
+                raise HTTPException(422, "Choose the category")
+            cid = _category(cats, a.category_id, is_credit)
+            m.always_review = False  # one usual category means no longer asking each time
+            for t in await merchant_payments(session, m.id):
+                if t.label_source == "kept":
+                    t.label_source = None
+            set_usual(m, is_credit, cid, "correction")
+        elif a.action == "ask":
+            _ask_every_time(m)
+        elif a.action == "forget":
+            set_usual(m, is_credit, None, "review")
+        else:
+            raise HTTPException(422, f"Unknown action {a.action!r}")

@@ -417,8 +417,8 @@ merchant, and any rule beats it.
 ## 7. The UK merchant list
 
 - Shipped as `backend/app/data/merchants/gb.json`, versioned, bundled in the
-  Docker image. No network calls. Until phase 5 builds the full list, it's a
-  hand-made starter list of about 90 well-known UK brands (v0.1.1).
+  Docker image. No network calls. v0.2.0 (phase 5) has about 1,000
+  hand-kept UK brands with 1,800 aliases; v0.1.1 was a starter list of 88.
 - An entry looks like this:
   ```json
   {
@@ -445,6 +445,29 @@ merchant, and any rule beats it.
   3. Your own confirmed merchants, **only** where they're businesses (no
      payees), added by hand during review. Nothing personal goes into the
      repo: the pre-commit check runs on the list.
+- **Built (phase 5, 13 Dec 2026).** NSI wasn't used: the decision was a
+  hand-built list with no outside data, so steps 1 and 3 above are replaced
+  by text sources in `scripts/merchant_list/gb-*.txt`, one line per brand
+  (`id | Name | category | ALIAS; ALIAS [| review]`, variants as
+  `+ category | ALIASES [| Name]`). The build refuses duplicate ids or
+  aliases, unknown categories and everyday words as lone aliases ("NEXT" must
+  be "NEXT RETAIL"). Ids are stored on payments, so they're never renamed;
+  variants are numbered, so new ones go at the end of an entry.
+  - Pipeline merchants made before the list knew a brand **adopt** the entry
+    on the next rescan (its category becomes the suggestion; always-review
+    entries make them always reviewed unless you've set a usual category).
+    Merchants you made, named or merged are left alone. Branches stay
+    separate merchants; the merge suggestions offer to join them.
+  - The onboarding batch is "Check what we learned": list-recognised
+    merchants with no usual category appear by category ("recognised from
+    the UK merchant list"); ticking one sets the list category as its usual
+    (`default_source = "list"`), unticking marks it checked and leaves its
+    payments as suggestions. Always-review entries get their own section
+    ("Asked about every time") with "Got it" or "Give it a usual category".
+  - On a copy of the real data (2,346 countable payments): unknown 214 → 179,
+    list suggestions 17 → 52, 43 existing merchants adopted an entry;
+    confirmed precision unchanged (gold sets 96.3% and 96.7%); suggestion
+    accuracy on gold set 1 went from 3/6 to 7/11.
 - **Updates** arrive with app updates. They never change a confirmed merchant
   or a manual label. Payments that are still only suggested pick up the new
   suggestion on the next rescan.
@@ -623,7 +646,7 @@ than engine errors.
 | 2 ✅ | Decision engine (§3.5–3.6), label states, transfer pairing, migration steps 1–4, difference report, evaluation script | report only |
 | 3 ✅ | Switch-over (apply `decisions.json` to the live database); a one-off "check what we learned" screen for the merchants and payees learned from your old rules; To review with merchant grouping, always-review payments with Split, and the correction sheet with scopes | yes |
 | 4 ✅ | Rule editor with conditions, splits, overlap warnings, preview; Merchants page with merges | yes |
-| 5 | UK merchant list build and onboarding batch check | yes (new users) |
+| 5 ✅ | UK merchant list build and onboarding batch check | yes (new users) |
 | 6 | Barclays statement parser; iOS To review | yes |
 
 ## 14. Decisions (10 Dec 2026, revised 12 Dec 2026)

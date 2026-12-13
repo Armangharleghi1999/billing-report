@@ -5,6 +5,7 @@ import {
   confirmPayment,
   fetchFullCategories,
   fetchReview,
+  fetchStatus,
   type Category,
   type Review,
   type ReviewGroup,
@@ -72,6 +73,7 @@ export default function ToReview() {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [showOlder, setShowOlder] = useState(false);
+  const [toCheck, setToCheck] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -82,6 +84,9 @@ export default function ToReview() {
     } catch (e) {
       setError(e as Error);
     }
+    fetchStatus()
+      .then((s) => setToCheck(s.learned_to_check))
+      .catch(() => setToCheck(0));
     // Pots need this browser's device token; without one, Split and pot choices are hidden.
     fetchPots()
       .then((p) => setPots(p.pots))
@@ -205,6 +210,19 @@ export default function ToReview() {
           <h2>To review</h2>
         </div>
       </div>
+
+      {toCheck > 0 && (
+        <Link to="/labelling" className="lp-card lp-callout lb-check-banner">
+          <strong>
+            {toCheck} merchant{toCheck === 1 ? "" : "s"} to check in one go
+          </strong>
+          <span className="lp-muted">
+            {" "}
+            · usual categories we learned or recognised. Ticking them clears many payments here at
+            once. ›
+          </span>
+        </Link>
+      )}
 
       {review.count === 0 ? (
         <div className="lp-card lp-empty">

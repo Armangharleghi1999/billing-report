@@ -86,6 +86,24 @@ their rules. You can rename one, set or clear its usual category, ask about
 every payment instead, and **merge** two names for the same business. Merging
 is undoable, and the app suggests likely merges (which you can dismiss).
 
+### The UK merchant list
+
+The app ships with about 1,000 UK businesses (supermarkets, cafés, chains,
+transport, bills, subscriptions, charities), each with a category. A payment
+from one of them gets that category as a **suggestion**, never a confirmed
+label, until you say so. **Labelling › Check what we learned** lists the
+recognised merchants next to the usual categories learned from your old
+rules, so you can tick them off a category at a time; To review shows a link
+to it while anything is waiting. Marketplaces and payment services (Amazon,
+PayPal, eBay, Stripe and so on) are listed once under *Asked about every
+time*, unless you give one a usual category.
+
+The list's sources are the text files in `scripts/merchant_list/`; after
+editing them, run `python scripts/build_merchant_list.py` to rebuild
+`backend/app/data/merchants/gb.json` (a test fails if you forget). New
+entries reach merchants you already have on the next relabel, but only ones
+the app made itself and you haven't given a usual category.
+
 ## 6. Categories
 
 Shipped categories each have a **kind**: *spend*, *income*, *salary* or

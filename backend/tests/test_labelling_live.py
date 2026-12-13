@@ -385,6 +385,55 @@ async def test_learned_ask_every_time_sends_payments_to_review(client, live: Asy
     assert {t.label_state for t in rows} == {"unknown"}  # not on the UK list: no guess
 
 
+@pytest.mark.asyncio
+async def test_list_recognised_merchants_are_checked_in_one_go(client, live: AsyncSession) -> None:
+    # Arrange: two brands from the bundled UK list, one asked about every time
+    bakery, market = await _add(live, [
+        (date(2026, 11, 2), "GREGGS 1234 LONDON", "2.50"),
+        (date(2026, 11, 3), "EBAY O*12-34567-89012", "20.00"),
+    ])
+    await relabel(live)
+    coffee = await _cat(live, "coffee_snacks")
+
+    # Act
+    before = {i["name"]: i for i in (await client.get("/api/labelling/learned")).json()}
+    resp = await client.post("/api/labelling/learned", json={"actions": [
+        {"merchant_id": bakery.merchant_id, "direction": "out", "action": "ok"},
+        {"merchant_id": market.merchant_id, "direction": "out", "action": "ok"}]})
+    after = (await client.get("/api/labelling/learned")).json()
+
+    # Assert: offered with the list's category; ticking confirms it as the usual
+    assert resp.status_code == 200, resp.text
+    assert (before["Greggs"]["source"], before["Greggs"]["category_id"]) == ("list", coffee)
+    assert before["eBay"]["source"] == "list_review"
+    assert after == []
+    greggs = await live.get(Merchant, bakery.merchant_id)
+    ebay = await live.get(Merchant, market.merchant_id)
+    assert greggs.default_category_id == coffee and greggs.default_source == "list"
+    assert (bakery.label_state, bakery.category_id) == ("confirmed", coffee)
+    assert ebay.always_review and ebay.default_category_id is None
+    assert market.label_state == "suggested"  # still asked about each time
+
+
+@pytest.mark.asyncio
+async def test_unticked_list_merchant_leaves_the_check_and_stays_a_suggestion(
+    client, live: AsyncSession
+) -> None:
+    # Arrange
+    (bakery,) = await _add(live, [(date(2026, 11, 2), "GREGGS 1234 LONDON", "2.50")])
+    await relabel(live)
+
+    # Act
+    before = (await client.get("/api/labelling/learned")).json()
+    await client.post("/api/labelling/learned", json={"actions": [
+        {"merchant_id": bakery.merchant_id, "direction": "out", "action": "forget"}]})
+
+    # Assert: offered once, then gone; its payment is still only a suggestion
+    assert [i["name"] for i in before] == ["Greggs"]
+    assert (await client.get("/api/labelling/learned")).json() == []
+    assert bakery.label_state == "suggested"
+
+
 # --- categories ----------------------------------------------------------------
 
 

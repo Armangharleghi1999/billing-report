@@ -1,0 +1,241 @@
+# Getting about: rail, buses, taxis, bikes, parking, fuel, charging, cars,
+# airlines, hotels, holidays (v0.2).
+
+# --- Rail
+gwr | Great Western Railway | transport | GWR; GREAT WESTERN RAILWAY; FIRST GREAT WESTERN
+avanti | Avanti West Coast | transport | AVANTI WEST COAST; AVANTI WC
+southern | Southern | transport | SOUTHERN RAILWAY; SOUTHERN RAIL; GOVIA THAMESLINK
+thameslink | Thameslink | transport | THAMESLINK
+southeastern | Southeastern | transport | SOUTHEASTERN; SOUTH EASTERN RAILWAY; SE TRAINS
+south_western | South Western Railway | transport | SOUTH WESTERN RAILWAY; SWR; SOUTHWESTERN RAILWAY
+greater_anglia | Greater Anglia | transport | GREATER ANGLIA; ABELLIO GREATER ANGLIA
+c2c | c2c | transport | C2C; C2C RAIL
+chiltern | Chiltern Railways | transport | CHILTERN RAILWAYS; CHILTERN RAILWAY
+crosscountry | CrossCountry | transport | CROSSCOUNTRY; CROSS COUNTRY TRAINS; XC TRAINS
+east_midlands_railway | East Midlands Railway | transport | EAST MIDLANDS RAILWAY; EMR TRAINS
+northern | Northern | transport | NORTHERN RAIL; NORTHERN TRAINS
+transpennine | TransPennine Express | transport | TRANSPENNINE; TRANSPENNINE EXPRESS
+scotrail | ScotRail | transport | SCOTRAIL
+transport_for_wales | Transport for Wales | transport | TRANSPORT FOR WALES; TFW RAIL
+merseyrail | Merseyrail | transport | MERSEYRAIL
+west_midlands_trains | West Midlands Trains | transport | WEST MIDLANDS TRAINS; WEST MIDLANDS RAILWAY; LONDON NORTHWESTERN
+grand_central | Grand Central | transport | GRAND CENTRAL RAIL; GRAND CENTRAL TRAINS
+hull_trains | Hull Trains | transport | HULL TRAINS
+lumo | Lumo | transport | LUMO
+caledonian_sleeper | Caledonian Sleeper | travel | CALEDONIAN SLEEPER
+heathrow_express | Heathrow Express | transport | HEATHROW EXPRESS
+gatwick_express | Gatwick Express | transport | GATWICK EXPRESS
+stansted_express | Stansted Express | transport | STANSTED EXPRESS
+eurostar | Eurostar | travel | EUROSTAR
+national_rail | National Rail | transport | NATIONAL RAIL; NATIONAL RAIL ENQUIRIES; RAIL DELIVERY GROUP
+railcard | Railcard | transport | RAILCARD; RAILCARDS; RAILCARD.CO.UK; 16-25 RAILCARD; TWO TOGETHER RAILCARD
+split_my_fare | SplitMyFare | transport | SPLITMYFARE; SPLIT MY FARE
+seatfrog | Seatfrog | transport | SEATFROG
+london_overground | London Overground | transport | LONDON OVERGROUND
+elizabeth_line | Elizabeth line | transport | ELIZABETH LINE
+dlr | DLR | transport | DLR; DOCKLANDS LIGHT RAILWAY
+ifs_cable_car | IFS Cloud Cable Car | entertainment | IFS CLOUD CABLE CAR; EMIRATES AIR LINE
+uber_boat | Uber Boat by Thames Clippers | transport | THAMES CLIPPERS; UBER BOAT
+metrolink | Metrolink | transport | METROLINK; BEE NETWORK
+tyne_and_wear_metro | Tyne and Wear Metro | transport | NEXUS METRO; TYNE AND WEAR METRO
+west_midlands_metro | West Midlands Metro | transport | WEST MIDLANDS METRO
+nottingham_tram | Nottingham Express Transit | transport | NET TRAM; NOTTINGHAM EXPRESS TRANSIT
+edinburgh_trams | Edinburgh Trams | transport | EDINBURGH TRAMS
+spt_subway | Glasgow Subway | transport | GLASGOW SUBWAY; SPT SUBWAY
+
+# --- Buses and coaches
+national_express | National Express | transport | NATIONAL EXPRESS; NATIONALEXPRESS
+megabus | Megabus | transport | MEGABUS; MEGABUS.COM
+flixbus | FlixBus | transport | FLIXBUS
+stagecoach | Stagecoach | transport | STAGECOACH; STAGECOACH BUS
+first_bus | First Bus | transport | FIRST BUS; FIRSTBUS; FIRST GROUP; FIRSTGROUP
+arriva | Arriva | transport | ARRIVA; ARRIVA BUS
+go_ahead | Go-Ahead | transport | GO-AHEAD; GO AHEAD; GO NORTH EAST; GO SOUTH COAST
+lothian_buses | Lothian Buses | transport | LOTHIAN BUSES; LOTHIAN BUS
+oxford_bus | Oxford Bus Company | transport | OXFORD BUS
+translink | Translink | transport | TRANSLINK
+oxford_tube | Oxford Tube | transport | OXFORD TUBE
+green_line | Green Line | transport | GREEN LINE COACHES
+
+# --- Taxis, bikes, scooters, car clubs
+freenow | FREENOW | transport | FREENOW; FREE NOW; MYTAXI
+addison_lee | Addison Lee | transport | ADDISON LEE
+gett | Gett | transport | GETT
+curb | Curb (black cabs) | transport | CURB MOBILITY
+ola | Ola | transport | OLA CABS; OLA UK
+veezu | Veezu | transport | VEEZU
+delta_taxis | Delta | transport | DELTA TAXIS
+santander_cycles | Santander Cycles | transport | SANTANDER CYCLES; TFL CYCLE HIRE
+lime_bikes | Lime | transport | LIME RIDES; LIMEBIKE; LIME*RIDE; LIME RIDE
+forest_bikes | Forest | transport | FOREST BIKES; HUMAN FOREST
+tier | Tier / Dott | transport | TIER MOBILITY; TIER SCOOTER; DOTT; RIDEDOTT
+voi | Voi | transport | VOI TECHNOLOGY; VOI SCOOTERS
+brompton_bike_hire | Brompton Bike Hire | transport | BROMPTON BIKE HIRE
+beryl | Beryl | transport | BERYL BIKES; BERYL BIKE
+zipcar | Zipcar | transport | ZIPCAR
+enterprise_car_club | Enterprise Car Club | transport | ENTERPRISE CAR CLUB
+co_wheels | Co Wheels | transport | CO WHEELS; CO-WHEELS
+getaround | Getaround | transport | GETAROUND
+hiyacar | Hiyacar | transport | HIYACAR
+
+# --- Parking, tolls, charges
+ringgo | RingGo | car_fuel | RINGGO; RING GO; RINGGO PARKING
+paybyphone | PayByPhone | car_fuel | PAYBYPHONE; PAY BY PHONE
+justpark | JustPark | car_fuel | JUSTPARK; JUST PARK
+ncp | NCP | car_fuel | NCP; NCP LTD; NATIONAL CAR PARKS
+apcoa | APCOA | car_fuel | APCOA; APCOA PARKING
+q_park | Q-Park | car_fuel | Q-PARK; Q PARK
+euro_car_parks | Euro Car Parks | car_fuel | EURO CAR PARKS
+parkingeye | ParkingEye | fees | PARKINGEYE; PARKING EYE
+dart_charge | Dartford Crossing | car_fuel | DART CHARGE; DARTFORD CROSSING
+m6_toll | M6 Toll | car_fuel | M6 TOLL
+tfl_congestion | Congestion & ULEZ charge | car_fuel | TFL CONGESTION; CONGESTION CHARGE; ULEZ; TFL ULEZ; TFL ROAD USER CHARGING
+dvla | DVLA | car_fuel | DVLA; DVLA VEHICLE TAX; DVLA-VEHICLE TAX
+dvsa | DVSA | car_fuel | DVSA; DVSA DRIVING TEST
+penalty_charge | Penalty charge notices | fees | PENALTY CHARGE; PCN PAYMENT
+
+# --- Fuel and charging
+texaco | Texaco | car_fuel | TEXACO
+jet | JET | car_fuel | JET PETROL; JET STATION
+gulf | Gulf | car_fuel | GULF PETROL; GULF OIL
+murco | Murco | car_fuel | MURCO
+mfg | MFG | car_fuel | MFG; MOTOR FUEL GROUP; MFG EXPRESSWAY
+euro_garages | EG Group | car_fuel | EURO GARAGES; EG GROUP; EG ON THE MOVE
+rontec | Rontec | car_fuel | RONTEC
+asda_petrol | Asda Express Petrol | car_fuel | ASDA PETROL; ASDA EXPRESS PETROL
+morrisons_petrol | Morrisons Petrol | car_fuel | MORRISONS PETROL; MORRISONS PFS; WM MORRISON PETROL
+moto | Moto services | car_fuel | MOTO HOSPITALITY; MOTO SERVICES
+welcome_break | Welcome Break | car_fuel | WELCOME BREAK
+roadchef | Roadchef | car_fuel | ROADCHEF
+extra_msa | Extra services | car_fuel | EXTRA MSA; EXTRA MOTORWAY SERVICES
+pod_point | Pod Point | car_fuel | POD POINT; POD-POINT; PODPOINT
+bp_pulse | bp pulse | car_fuel | BP PULSE; BP CHARGEMASTER; CHARGEMASTER
+shell_recharge | Shell Recharge | car_fuel | SHELL RECHARGE; UBITRICITY
+ionity | Ionity | car_fuel | IONITY
+instavolt | InstaVolt | car_fuel | INSTAVOLT
+gridserve | Gridserve | car_fuel | GRIDSERVE; GRIDSERVE ELECTRIC HIGHWAY
+osprey | Osprey Charging | car_fuel | OSPREY CHARGING
+tesla_supercharger | Tesla | car_fuel | TESLA SUPERCHARGER; TESLA UK; TESLA MOTORS
+zapmap | Zapmap | car_fuel | ZAPMAP; ZAP-MAP
+source_london | Source London | car_fuel | SOURCE LONDON
+char_gy | char.gy | car_fuel | CHAR.GY; CHARGY
+
+# --- Cars: servicing, hire, breakdown
+kwik_fit | Kwik Fit | car_fuel | KWIK FIT; KWIK-FIT; KWIKFIT
+national_tyres | National Tyres | car_fuel | NATIONAL TYRES
+ats_euromaster | ATS Euromaster | car_fuel | ATS EUROMASTER
+mr_clutch | Mr Clutch | car_fuel | MR CLUTCH
+euro_car_parts | Euro Car Parts | car_fuel | EURO CAR PARTS
+autoglass | Autoglass | car_fuel | AUTOGLASS
+aa | The AA | car_fuel | AA MEMBERSHIP; THE AA; AUTOMOBILE ASSOCIATION; AA INSURANCE
+rac | RAC | car_fuel | RAC; RAC MOTORING; RAC INSURANCE
+green_flag | Green Flag | car_fuel | GREEN FLAG
+enterprise | Enterprise Rent-A-Car | travel | ENTERPRISE RENT-A-CAR; ENTERPRISE RENT A CAR; ENTERPRISE HOLDINGS
+hertz | Hertz | travel | HERTZ
+avis | Avis | travel | AVIS; AVIS BUDGET
+europcar | Europcar | travel | EUROPCAR
+sixt | Sixt | travel | SIXT
+budget_car | Budget | travel | BUDGET RENT A CAR; BUDGET CAR RENTAL
+rentalcars | Rentalcars.com | travel | RENTALCARS; RENTALCARS.COM
+turo | Turo | travel | TURO
+
+# --- Airlines and airports
+jet2 | Jet2 | travel | JET2; JET2.COM; JET2HOLIDAYS
+tui | TUI | travel | TUI; TUI UK; TUI AIRWAYS
+virgin_atlantic | Virgin Atlantic | travel | VIRGIN ATLANTIC
+wizz_air | Wizz Air | travel | WIZZ AIR; WIZZAIR; WIZZ
+loganair | Loganair | travel | LOGANAIR
+aer_lingus | Aer Lingus | travel | AER LINGUS
+klm | KLM | travel | KLM; KLM ROYAL DUTCH
+air_france | Air France | travel | AIR FRANCE
+lufthansa | Lufthansa | travel | LUFTHANSA
+swiss | Swiss | travel | SWISS INTERNATIONAL; SWISS AIR LINES
+iberia | Iberia | travel | IBERIA
+vueling | Vueling | travel | VUELING
+volotea | Volotea | travel | VOLOTEA
+norwegian | Norwegian | travel | NORWEGIAN AIR
+sas | SAS | travel | SAS SCANDINAVIAN; SCANDINAVIAN AIRLINES
+tap | TAP Air Portugal | travel | TAP AIR PORTUGAL; TAP PORTUGAL
+ita_airways | ITA Airways | travel | ITA AIRWAYS
+turkish_airlines | Turkish Airlines | travel | TURKISH AIRLINES; TURK HAVA YOLLARI
+emirates | Emirates | travel | EMIRATES AIRLINE; EMIRATES AIRLINES; EMIRATES.COM
+qatar_airways | Qatar Airways | travel | QATAR AIRWAYS; QATAR AIR
+etihad | Etihad | travel | ETIHAD; ETIHAD AIRWAYS
+delta | Delta Air Lines | travel | DELTA AIR LINES; DELTA AIRLINES
+united | United Airlines | travel | UNITED AIRLINES
+american_airlines | American Airlines | travel | AMERICAN AIRLINES
+air_canada | Air Canada | travel | AIR CANADA
+singapore_airlines | Singapore Airlines | travel | SINGAPORE AIRLINES
+cathay | Cathay Pacific | travel | CATHAY PACIFIC
+eurowings | Eurowings | travel | EUROWINGS
+heathrow | Heathrow Airport | travel | HEATHROW AIRPORT
+gatwick | Gatwick Airport | travel | GATWICK AIRPORT
+stansted | Stansted Airport | travel | STANSTED AIRPORT
+luton_airport | Luton Airport | travel | LONDON LUTON AIRPORT; LUTON AIRPORT
+manchester_airport | Manchester Airport | travel | MANCHESTER AIRPORT
+holiday_extras | Holiday Extras | travel | HOLIDAY EXTRAS
+no1_lounges | No1 Lounges | travel | NO1 LOUNGES; NO1 LOUNGE
+plaza_premium | Plaza Premium Lounge | travel | PLAZA PREMIUM
+priority_pass | Priority Pass | travel | PRIORITY PASS
+world_duty_free | World Duty Free | shopping | WORLD DUTY FREE; WDF; AVOLTA; DUFRY
+dixons_travel | Dixons Travel | shopping | DIXONS TRAVEL
+inmotion | InMotion | shopping | INMOTION
+p_and_o_ferries | P&O Ferries | travel | P&O FERRIES; P & O FERRIES; POFERRIES
+dfds | DFDS | travel | DFDS
+brittany_ferries | Brittany Ferries | travel | BRITTANY FERRIES
+stena_line | Stena Line | travel | STENA LINE
+calmac | CalMac | travel | CALMAC; CALEDONIAN MACBRAYNE
+red_funnel | Red Funnel | travel | RED FUNNEL
+wightlink | Wightlink | travel | WIGHTLINK
+eurotunnel | LeShuttle | travel | EUROTUNNEL; LE SHUTTLE; LESHUTTLE
+gov_eta | UK ETA / visas | travel | GOV.UK ETA; HOME OFFICE VISA; UKVI
+esta | US ESTA | travel | ESTA APPLICATION; CBP ESTA; ESTA OFFICIAL
+hm_passport | HM Passport Office | travel | HM PASSPORT OFFICE; HMPO; PASSPORT OFFICE
+
+# --- Hotels, stays, holidays
+travelodge | Travelodge | travel | TRAVELODGE
+ihg | IHG Hotels | travel | HOLIDAY INN; IHG; INTERCONTINENTAL HOTELS; CROWNE PLAZA
+hilton | Hilton | travel | HILTON; HILTON HOTELS; HAMPTON BY HILTON; DOUBLETREE
+marriott | Marriott | travel | MARRIOTT; COURTYARD BY MARRIOTT; MOXY HOTEL; SHERATON
+accor | Accor Hotels | travel | ACCOR; IBIS; NOVOTEL; MERCURE; SOFITEL
+radisson | Radisson | travel | RADISSON; PARK INN
+best_western | Best Western | travel | BEST WESTERN
+hyatt | Hyatt | travel | HYATT
+motel_one | Motel One | travel | MOTEL ONE
+citizenm | citizenM | travel | CITIZENM; CITIZEN M
+hub_by_premier_inn | hub by Premier Inn | travel | HUB BY PREMIER INN
+yha | YHA | travel | YHA; YOUTH HOSTEL ASSOCIATION
+generator | Generator Hostels | travel | GENERATOR HOSTEL; GENERATOR HOSTELS
+hostelworld | Hostelworld | travel | HOSTELWORLD
+expedia | Expedia | travel | EXPEDIA; EXPEDIA.CO.UK
+hotels_com | Hotels.com | travel | HOTELS.COM; HOTELS COM
+agoda | Agoda | travel | AGODA
+trip_com | Trip.com | travel | TRIP.COM; TRIPCOM
+lastminute | lastminute.com | travel | LASTMINUTE.COM; LASTMINUTE
+on_the_beach | On the Beach | travel | ON THE BEACH; ONTHEBEACH
+love_holidays | loveholidays | travel | LOVEHOLIDAYS; LOVE HOLIDAYS
+skyscanner | Skyscanner | travel | SKYSCANNER
+kayak | Kayak | travel | KAYAK
+opodo | Opodo | travel | OPODO
+edreams | eDreams | travel | EDREAMS
+kiwi_com | Kiwi.com | travel | KIWI.COM; KIWICOM
+vrbo | Vrbo | travel | VRBO; HOMEAWAY
+sykes | Sykes Cottages | travel | SYKES COTTAGES; SYKES HOLIDAY COTTAGES
+hoseasons | Hoseasons | travel | HOSEASONS
+center_parcs | Center Parcs | travel | CENTER PARCS; CENTERPARCS
+haven | Haven | travel | HAVEN HOLIDAYS
+butlins | Butlin's | travel | BUTLINS; BUTLIN'S
+pitchup | Pitchup | travel | PITCHUP; PITCHUP.COM
+canopy_and_stars | Canopy & Stars | travel | CANOPY & STARS; CANOPY AND STARS
+get_your_guide | GetYourGuide | travel | GETYOURGUIDE; GET YOUR GUIDE
+viator | Viator | travel | VIATOR
+klook | Klook | travel | KLOOK
+travelex | Travelex | travel | TRAVELEX
+post_office_travel | Post Office | other | POST OFFICE; POST OFFICE COUNTERS; POST OFFICE LTD
+  + travel | POST OFFICE TRAVEL MONEY; POST OFFICE TRAVEL INSURANCE | Post Office travel
+royal_mail | Royal Mail | other | ROYAL MAIL; ROYALMAIL; ROYAL MAIL GROUP
+evri | Evri | other | EVRI; HERMES PARCELNET; MYHERMES
+dpd | DPD | other | DPD; DPD LOCAL
+parcelforce | Parcelforce | other | PARCELFORCE
+inpost | InPost | other | INPOST
+parcel2go | Parcel2Go | other | PARCEL2GO; PARCEL 2 GO

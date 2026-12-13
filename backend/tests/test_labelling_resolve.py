@@ -101,3 +101,40 @@ def test_longer_list_alias_for_another_business_beats_your_alias() -> None:
     # Assert
     assert arena.list_id == "big_arena"
     assert other is mine
+
+
+def test_pipeline_merchant_picks_up_a_newer_list_entry() -> None:
+    # Arrange: made from a payment line before the list knew the brand
+    resolver = MerchantResolver([], LIST)
+    old = resolver.new_merchant("m:SHOPALL CAMDEN", "Shopall Camden", is_payee=False,
+                                source="pipeline")
+    resolver.add_alias(old, "SHOPALL CAMDEN", MERCHANT, "pipeline")
+
+    # Act
+    got = resolver.resolve(Cleaned("card", "SHOPALL CAMDEN 0042"))
+
+    # Assert: same merchant, now on the list, name kept
+    assert got is old
+    assert got.list_id == "shopall"
+    assert got.always_review
+    assert got.display_name == "Shopall Camden"
+
+
+def test_merchants_you_made_or_set_up_are_not_changed_by_the_list() -> None:
+    # Arrange: one you made, and a pipeline one you've already given a category
+    resolver = MerchantResolver([], LIST)
+    yours = resolver.new_merchant("m:BIGMART", "My BigMart", is_payee=False, source="user")
+    resolver.add_alias(yours, "BIGMART", MERCHANT, "user")
+    sorted_one = resolver.new_merchant("m:SHOPALL BOW", "Shopall Bow", is_payee=False,
+                                       source="pipeline")
+    sorted_one.default_category_id = 7
+    resolver.add_alias(sorted_one, "SHOPALL BOW", MERCHANT, "pipeline")
+
+    # Act
+    resolver.resolve(Cleaned("card", "BIGMART STORES 12"))
+    resolver.resolve(Cleaned("card", "SHOPALL BOW 1"))
+
+    # Assert: yours untouched; the sorted one is linked but not made "always ask"
+    assert yours.list_id is None
+    assert sorted_one.list_id == "shopall"
+    assert not sorted_one.always_review

@@ -342,6 +342,7 @@ a.lp-callout:hover { border-color: var(--primary); }
 .lb-learned input[type="checkbox"] { width: 16px; height: 16px; }
 .lb-tag-in { margin-left: 8px; color: var(--success); font-size: 12px; }
 .lb-pending { color: var(--warning); margin-top: 2px; }
+.lb-check-banner { margin-bottom: 12px; color: inherit; text-decoration: none; }
 .lb-rule-text { white-space: normal; }
 .lb-add select, .lb-pot-select {
   padding: 8px 10px; border-radius: var(--radius); border: 1px solid var(--border);

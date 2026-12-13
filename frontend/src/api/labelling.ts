@@ -168,7 +168,9 @@ export interface LearnedItem {
   direction: "out" | "in";
   category_id: number;
   category: string;
-  source: "rule" | "history";
+  /** rule: an old rule · history: past payments · list: recognised from the UK
+   *  merchant list · list_review: on the list as asked about every time */
+  source: "rule" | "history" | "list" | "list_review";
   payments: number;
   total: Money;
   latest: string | null;

@@ -107,9 +107,10 @@ function Learned({ categories }: { categories: Category[] }) {
     load();
   }, [load]);
 
+  const eachTime = useMemo(() => (items ?? []).filter((i) => i.source === "list_review"), [items]);
   const byCategory = useMemo(() => {
     const groups = new Map<number, LearnedItem[]>();
-    for (const i of items ?? []) {
+    for (const i of (items ?? []).filter((i) => i.source !== "list_review")) {
       const list = groups.get(i.category_id) ?? [];
       list.push(i);
       groups.set(i.category_id, list);
@@ -135,21 +136,22 @@ function Learned({ categories }: { categories: Category[] }) {
   const done = Math.max(0, startCount - items.length);
   const shown = showAll ? byCategory : byCategory.slice(0, QUEUE);
   const hiddenCount = byCategory.length - shown.length;
+  const sections = byCategory.length + (eachTime.length ? 1 : 0);
 
   return (
     <>
       <div className="lp-card lp-pad lb-intro">
         <p>
-          When we switched to the new labelling, we learned a usual category for{" "}
-          <strong>{startCount}</strong> merchants and payers from your old rules and past payments.
-          Check them a category at a time. Ticked ones are confirmed; unticked ones lose their usual
-          category, so their payments wait in To review.
+          We've a usual category to check for <strong>{startCount}</strong> merchants and payers:
+          learned from your old rules and past payments, or recognised from the UK merchant list.
+          Check them a category at a time. Ticked ones are confirmed, so their payments no longer
+          wait in To review; unticked ones have no usual category, so their payments do.
         </p>
         <div className="lb-progress" aria-label={`${done} of ${startCount} checked`}>
           <div className="lb-progress-fill" style={{ width: `${startCount ? (done / startCount) * 100 : 0}%` }} />
         </div>
         <p className="lp-muted lp-small">
-          {done} of {startCount} checked · {byCategory.length} categor{byCategory.length === 1 ? "y" : "ies"} to go
+          {done} of {startCount} checked · {sections} categor{sections === 1 ? "y" : "ies"} to go
         </p>
       </div>
       {error && <p className="lp-error">{error}</p>}
@@ -170,7 +172,129 @@ function Learned({ categories }: { categories: Category[] }) {
           Show {hiddenCount} more categor{hiddenCount === 1 ? "y" : "ies"}
         </button>
       )}
+      {eachTime.length > 0 && (hiddenCount === 0 || showAll) && (
+        <EachTimeSection
+          rows={eachTime}
+          categories={categories}
+          onDone={() => {
+            announceLabelsChanged();
+            load();
+          }}
+        />
+      )}
     </>
+  );
+}
+
+const SOURCE_NOTE: Record<LearnedItem["source"], string> = {
+  rule: "from an old rule",
+  history: "from your past payments",
+  list: "recognised from the UK merchant list",
+  list_review: "on the UK merchant list",
+};
+
+/** Marketplaces and payment services: every payment is asked about (design §7). */
+function EachTimeSection({
+  rows,
+  categories,
+  onDone,
+}: {
+  rows: LearnedItem[];
+  categories: Category[];
+  onDone: () => void;
+}) {
+  const [pending, setPending] = useState<Map<number, number>>(new Map());
+  const [changing, setChanging] = useState<LearnedItem | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const catName = (id: number) => categories.find((c) => c.id === id)?.name ?? "?";
+
+  const save = async () => {
+    const actions: LearnedAction[] = rows.map((r) => {
+      const cid = pending.get(r.merchant_id);
+      const base = { merchant_id: r.merchant_id, direction: r.direction };
+      return cid != null ? { ...base, action: "change", category_id: cid } : { ...base, action: "ok" };
+    });
+    setSaving(true);
+    setError(null);
+    try {
+      await checkLearned(actions);
+      onDone();
+    } catch (e) {
+      setError((e as Error).message);
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="lp-section">
+      <h3>Asked about every time · {rows.length}</h3>
+      <p className="lp-muted lp-small">
+        These sell all sorts of things, so one category wouldn't fit. Each payment waits in To review
+        for you to choose its category, or split it across pots. If you only ever buy one kind of
+        thing there, give it a usual category instead.
+      </p>
+      <div className="lp-card lp-list">
+        {rows.map((r) => {
+          const cid = pending.get(r.merchant_id);
+          return (
+            <div key={r.merchant_id} className="lp-item lb-learned">
+              <div className="lp-item-main">
+                <div className="lp-item-title">{r.name}</div>
+                <div className="lp-item-meta">
+                  <span>
+                    {r.payments} payment{r.payments === 1 ? "" : "s"} · {money(r.total)}
+                  </span>
+                  {r.latest && <span>latest {shortDate(r.latest)}</span>}
+                </div>
+                {r.examples.length > 0 && <div className="lp-item-desc">{r.examples.join(" · ")}</div>}
+                {cid != null && (
+                  <div className="lp-small lb-pending">
+                    Will always be {catName(cid)}{" "}
+                    <button
+                      className="lb-link"
+                      onClick={() =>
+                        setPending((m) => {
+                          const next = new Map(m);
+                          next.delete(r.merchant_id);
+                          return next;
+                        })
+                      }
+                    >
+                      Undo
+                    </button>
+                  </div>
+                )}
+              </div>
+              {cid == null && (
+                <div className="lp-item-actions">
+                  <button className="lb-link" onClick={() => setChanging(r)}>
+                    Give it a usual category
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {error && <p className="lp-error">{error}</p>}
+      <div className="lb-row-end">
+        <button className="lp-btn lp-btn-primary" onClick={save} disabled={saving}>
+          {saving ? "Saving…" : "Got it"}
+        </button>
+      </div>
+      {changing && (
+        <ChangeLearned
+          row={changing}
+          categories={categories}
+          onClose={() => setChanging(null)}
+          onPick={(picked) => {
+            setPending((m) => new Map(m).set(changing.merchant_id, picked));
+            setChanging(null);
+          }}
+        />
+      )}
+    </section>
   );
 }
 
@@ -266,7 +390,7 @@ function LearnedCategory({
                     {r.payments} payment{r.payments === 1 ? "" : "s"} · {money(r.total)}
                   </span>
                   {r.latest && <span>latest {shortDate(r.latest)}</span>}
-                  <span>{r.source === "rule" ? "from an old rule" : "from your past payments"}</span>
+                  <span>{SOURCE_NOTE[r.source]}</span>
                 </div>
                 {r.examples.length > 0 && <div className="lp-item-desc">{r.examples.join(" · ")}</div>}
                 {p && (

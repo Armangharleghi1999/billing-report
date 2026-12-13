@@ -92,6 +92,19 @@ class MerchantResolver:
             return list_id.split("/")[0] if list_id else None
         return brand(own_brand) != brand(listed[1].list_id)
 
+    @staticmethod
+    def _adopt(m: Merchant, entry) -> None:
+        """A merchant the pipeline made before the list knew it picks up a
+        newer list entry, so its list category becomes the suggestion. Its
+        name stays (several branches can share an entry; the merge
+        suggestions offer to join them). Merchants you made are left alone."""
+        if (m.created_from != "pipeline" or m.is_payee or m.list_id is not None
+                or m.merged_into_id is not None):
+            return
+        m.list_id = entry.list_id
+        if m.default_category_id is None and m.checked_at is None:
+            m.always_review = entry.always_review
+
     def _list_merchant(self, entry) -> Merchant:
         key = f"m:list:{entry.list_id}"
         existing = self.by_key.get(key)
@@ -141,6 +154,8 @@ class MerchantResolver:
         mine = self._aliases[ns].find(name)
         listed = self.list.find_hit(name, cleaned.hint_name) if ns == MERCHANT else None
         if mine is not None and (listed is None or not self._list_is_other_business(mine, listed)):
+            if listed is not None:
+                self._adopt(mine[1], listed[1])
             return mine[1]
         if listed is not None:
             return self._list_merchant(listed[1])
