@@ -51,6 +51,12 @@ class Merchant(Base):
     default_source: Mapped[str | None] = mapped_column(String, nullable=True)
     # When you checked a learned default on "Check what we learned".
     checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Merged into another merchant (Labelling › Merchants). Kept as a redirect
+    # rather than deleted, so a list match or old key still finds the merchant
+    # it was merged into.
+    merged_into_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("merchants.id", ondelete="SET NULL"), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     aliases: Mapped[list["MerchantAlias"]] = relationship(

@@ -20,6 +20,8 @@ from app.routers import (
     categories,
     ingest,
     labelling,
+    labelling_merchants,
+    labelling_rules,
     merchant_notes,
     phone,
     transactions,
@@ -111,6 +113,8 @@ app.include_router(categories.router)
 app.include_router(ingest.router)
 app.include_router(transactions.router)
 app.include_router(labelling.router)
+app.include_router(labelling_rules.router)
+app.include_router(labelling_merchants.router)
 app.include_router(analytics.router)
 app.include_router(merchant_notes.router)
 app.include_router(auth.router)

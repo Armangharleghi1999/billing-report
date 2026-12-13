@@ -63,10 +63,30 @@ Every change relabels all payments (about a second for a few thousand).
 
 Rules are for when the merchant alone isn't enough: "money in from A Flatmate
 with RENT in the description: 80% Rent & mortgage, 20% Bills", or "a payment
-platform, within an amount range: Rent & mortgage". They live in the `rules` table and are listed in words
-on the **Labelling** page.
+platform, within an amount range: Rent & mortgage". They live in the `rules`
+table. Add and edit them on **Labelling › Rules**, or from a payment's
+correction sheet (*More options*).
 
-## 5. Categories
+- **When:** a merchant or person (or, under Advanced, the description
+  contains some text or matches a pattern), and optionally an amount
+  (exactly, over, under, between), accounts, and money in or out.
+- **Then:** a category, a pot, both, or a split by percentage (parts are
+  categories, each going to its own pot, or pots).
+- **Which rule wins:** the most specific (merchant 10 points, exact amount 8,
+  amount range 4, account 3, description 2, direction 1); on a tie, the
+  newest. *Pin above other rules* (Advanced) beats any unpinned rule.
+- The editor previews, before you save, which past payments the rule would
+  decide and which existing rules it overlaps.
+
+## 5. Merchants
+
+**Labelling › Merchants** lists every business and person: their usual
+category (for money out and, separately, money in), how many payments, and
+their rules. You can rename one, set or clear its usual category, ask about
+every payment instead, and **merge** two names for the same business. Merging
+is undoable, and the app suggests likely merges (which you can dismiss).
+
+## 6. Categories
 
 Shipped categories each have a **kind**: *spend*, *income*, *salary* or
 *internal* (between your own accounts, never counted as spending or income).

@@ -7,30 +7,34 @@ import {
   deleteCategory,
   fetchFullCategories,
   fetchLearned,
-  fetchRules,
   KIND_LABEL,
   type Category,
   type CategoryKind,
   type LearnedAction,
   type LearnedItem,
-  type RuleText,
 } from "../api/labelling";
 import { fetchPots, money, shortDate, type Pot } from "../api/pots";
 import { CategoryPicker } from "../components/labelling/CorrectionSheet";
+import MerchantsTab from "../components/labelling/MerchantsTab";
+import RulesTab from "../components/labelling/RulesTab";
 import { announceLabelsChanged } from "./pots/ToReview";
 
-type Tab = "learned" | "rules" | "categories";
+type Tab = "learned" | "merchants" | "rules" | "categories";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "learned", label: "Check what we learned" },
+  { id: "merchants", label: "Merchants" },
   { id: "rules", label: "Rules" },
   { id: "categories", label: "Categories" },
 ];
 
-/** Rules v2: check what the switch-over learned, read your rules, manage categories. */
+/** Rules v2: check what was learned, merchants and payees, rules, categories. */
 export default function Labelling() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get("tab") as Tab) || "learned";
+  const merchantParam = params.get("merchant");
+  const openMerchant = (id: number | null) =>
+    setParams(id == null ? { tab: "merchants" } : { tab: "merchants", merchant: String(id) });
   const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,7 +70,11 @@ export default function Labelling() {
       </div>
       {error && <p className="lp-error">{error}</p>}
       {tab === "learned" && <Learned categories={categories} />}
-      {tab === "rules" && <Rules />}
+      {tab === "merchants" && (
+        <MerchantsTab categories={categories} openId={merchantParam ? Number(merchantParam) : null}
+          onOpen={openMerchant} />
+      )}
+      {tab === "rules" && <RulesTab categories={categories} />}
       {tab === "categories" && <Categories categories={categories} reload={loadCategories} />}
     </div>
   );
@@ -344,61 +352,6 @@ function ChangeLearned({
         </div>
       </div>
     </div>
-  );
-}
-
-// --- Rules (read-only until phase 4) -----------------------------------------
-
-const FROM_LABEL: Record<string, string> = {
-  migration: "from your old rules",
-  decision: "from your review",
-  correction: "from a correction",
-  pot: "from a pot choice",
-  seed: "from setup",
-  editor: "added by hand",
-};
-
-function Rules() {
-  const [rules, setRules] = useState<RuleText[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchRules()
-      .then(setRules)
-      .catch((e) => setError((e as Error).message));
-  }, []);
-
-  if (error) return <p className="lp-error">{error}</p>;
-  if (!rules) return <p className="lp-muted">Loading…</p>;
-
-  return (
-    <>
-      <p className="lp-muted lp-small">
-        Rules are for when a merchant alone isn't enough: an amount, a reference, money in from a
-        particular payer. Most labelling now comes from each merchant's usual category, which you set
-        in To review. Editing rules here comes in a later update; for now they're read-only.
-      </p>
-      {rules.length === 0 ? (
-        <div className="lp-card lp-empty">
-          <p className="lp-muted">No rules.</p>
-        </div>
-      ) : (
-        <div className="lp-card lp-list">
-          {rules.map((r) => (
-            <div key={r.id} className={`lp-item ${r.enabled ? "" : "lb-off"}`}>
-              <div className="lp-item-main">
-                <div className="lb-rule-text">{r.text}</div>
-                <div className="lp-item-meta">
-                  <span>{FROM_LABEL[r.created_from] ?? r.created_from}</span>
-                  {r.created_at && <span>{shortDate(r.created_at)}</span>}
-                  {!r.enabled && <span className="lp-tag">off</span>}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </>
   );
 }
 

@@ -82,7 +82,8 @@ def build_similar_index(merchants: list[Merchant]) -> dict[str, set[int]]:
     """First word of each confirmed business -> its default categories."""
     out: dict[str, set[int]] = {}
     for m in merchants:
-        if m.is_payee or m.always_review or m.default_category_id is None:
+        if (m.is_payee or m.always_review or m.default_category_id is None
+                or m.merged_into_id is not None):
             continue
         words = m.display_name.upper().split()
         if words and len(words[0]) >= 4 and words[0] not in _GENERIC_FIRST_WORDS:

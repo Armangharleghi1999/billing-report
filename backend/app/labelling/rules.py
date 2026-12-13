@@ -6,6 +6,7 @@ conditions = {
     "amount": {"op": "eq" | "gt" | "lt" | "between", "value": "8.99", "value2": "20"},
     "accounts": ["account:3", "pdf:amex"],
     "direction": "out" | "in" | "either",
+    "pin": True,        # Advanced: pinned above the others (when specificity gets it wrong)
 }
 actions = {
     "category_id": 7,
@@ -36,6 +37,7 @@ POINTS = {
     "accounts": 3,
     "text": 2,
     "direction": 1,
+    "pin": 100,  # a pinned rule beats any unpinned one
 }
 
 
@@ -72,6 +74,12 @@ def validate(conditions: dict, actions: dict) -> None:
             raise RuleError("The second amount must be bigger than the first")
     if conditions.get("direction", "either") not in {"out", "in", "either"}:
         raise RuleError("Direction must be out, in or either")
+    accounts = conditions.get("accounts")
+    if accounts is not None and (not isinstance(accounts, list)
+                                 or not all(isinstance(a, str) for a in accounts)):
+        raise RuleError("Accounts must be a list")
+    if "pin" in conditions and not isinstance(conditions["pin"], bool):
+        raise RuleError("Pin must be true or false")
     if not any(actions.get(k) for k in ("category_id", "pot_id", "split")):
         raise RuleError("A rule must set a category, a pot or a split")
     split = actions.get("split")
@@ -99,6 +107,8 @@ def specificity(conditions: dict) -> int:
         score += POINTS["text"]
     if conditions.get("direction") in {"out", "in"}:
         score += POINTS["direction"]
+    if conditions.get("pin"):
+        score += POINTS["pin"]
     return score
 
 

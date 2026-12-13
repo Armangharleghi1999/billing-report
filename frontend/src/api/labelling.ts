@@ -186,7 +186,30 @@ export const fetchLearned = () => request<LearnedItem[]>("/labelling/learned");
 export const checkLearned = (actions: LearnedAction[]) =>
   post<LabelResult>("/labelling/learned", { actions });
 
-// --- rules ---
+// --- rules (the editor) ---
+
+export type AmountOp = "eq" | "gt" | "lt" | "between";
+
+export interface RuleConditions {
+  merchant_id?: number;
+  text?: { op: "contains" | "regex"; value: string };
+  amount?: { op: AmountOp; value: string; value2?: string };
+  accounts?: string[];
+  direction?: "out" | "in" | "either";
+  pin?: boolean;
+}
+
+export interface SplitPart {
+  category_id?: number;
+  pot_id?: number;
+  percent: number;
+}
+
+export interface RuleActions {
+  category_id?: number;
+  pot_id?: number;
+  split?: SplitPart[];
+}
 
 export interface RuleText {
   id: number;
@@ -194,6 +217,124 @@ export interface RuleText {
   enabled: boolean;
   created_from: string;
   created_at: string | null;
+  note: string | null;
+  conditions: RuleConditions;
+  actions: RuleActions;
+  specificity: number;
+  payments: number;
+  latest: string | null;
+}
+
+export interface RuleDraft {
+  conditions: RuleConditions;
+  actions: RuleActions;
+  note?: string | null;
+}
+
+export interface RuleMatch {
+  id: number;
+  date: string;
+  description: string;
+  amount: Money;
+  is_credit: boolean;
+  merchant: string | null;
+  category: string | null;
+  confirmed: boolean;
+  decided_by: "rule" | "manual" | "transfer" | "other_rule";
+  other_rule_id: number | null;
+}
+
+export interface RulePreview {
+  text: string;
+  specificity: number;
+  matches: number;
+  follows: number;
+  total: Money;
+  stops: number;
+  category: string | null;
+  overlaps: { rule_id: number; text: string; payments: number; this_wins: boolean }[];
+  items: RuleMatch[];
+}
+
+export interface Options {
+  accounts: { key: string; name: string }[];
+  pots: { id: number; name: string }[];
 }
 
 export const fetchRules = () => request<RuleText[]>("/labelling/rules");
+export const fetchOptions = () => request<Options>("/labelling/options");
+
+export const previewRule = (draft: RuleDraft, ruleId?: number | null) =>
+  post<RulePreview>("/labelling/rules/preview", { ...draft, rule_id: ruleId ?? null });
+
+export const saveRule = (draft: RuleDraft, ruleId?: number | null) =>
+  ruleId
+    ? request<RuleText>(`/labelling/rules/${ruleId}`, { method: "PUT", body: JSON.stringify(draft) })
+    : post<RuleText>("/labelling/rules", draft);
+
+export const setRuleEnabled = (ruleId: number, enabled: boolean) =>
+  request<RuleText>(`/labelling/rules/${ruleId}`, { method: "PATCH", body: JSON.stringify({ enabled }) });
+
+export const deleteRule = (ruleId: number) =>
+  request<{ deleted: boolean }>(`/labelling/rules/${ruleId}`, { method: "DELETE" });
+
+// --- merchants ---
+
+export interface MerchantSummary {
+  id: number;
+  name: string;
+  is_payee: boolean;
+  on_merchant_list: boolean;
+  out_category_id: number | null;
+  out_category: string | null;
+  in_category_id: number | null;
+  in_category: string | null;
+  source: string | null;
+  checked_every_time: boolean;
+  payments: number;
+  total: Money;
+  latest: string | null;
+  rules: number;
+}
+
+export interface MerchantDetail extends MerchantSummary {
+  aliases: { alias: string; source: string }[];
+  recent: {
+    id: number;
+    date: string;
+    description: string;
+    amount: Money;
+    is_credit: boolean;
+    category: string | null;
+    confirmed: boolean;
+    label_source: string | null;
+  }[];
+  rule_list: { id: number; text: string; enabled: boolean }[];
+  merged: { id: number; name: string }[];
+}
+
+export interface MergeSuggestion {
+  key: string;
+  reason: string;
+  merchants: MerchantSummary[];
+}
+
+export type MerchantChange = {
+  name?: string;
+  out_category_id?: number | null;
+  in_category_id?: number | null;
+  always_review?: boolean;
+};
+
+export const fetchMerchants = () => request<MerchantSummary[]>("/labelling/merchants");
+export const fetchMerchant = (id: number) => request<MerchantDetail>(`/labelling/merchants/${id}`);
+export const changeMerchant = (id: number, change: MerchantChange) =>
+  request<MerchantDetail>(`/labelling/merchants/${id}`, { method: "PATCH", body: JSON.stringify(change) });
+export const mergeMerchants = (keepId: number, mergeIds: number[]) =>
+  post<{ moved: number }>(`/labelling/merchants/${keepId}/merge`, { merge_ids: mergeIds });
+export const unmergeMerchant = (id: number) =>
+  post<MerchantDetail>(`/labelling/merchants/${id}/unmerge`, {});
+export const fetchMergeSuggestions = () =>
+  request<MergeSuggestion[]>("/labelling/merchants/suggested-merges");
+export const dismissMergeSuggestion = (ids: number[]) =>
+  post<{ dismissed: boolean }>("/labelling/merchants/suggested-merges/dismiss", { ids });

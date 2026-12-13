@@ -6,6 +6,9 @@
    than yours wins if it's a different business: your "O2" doesn't swallow
    the list's "O2 ARENA", but your "TESCO" keeps "TESCO STORES".
 3. Otherwise a new merchant or payee, keyed by the cleaned name.
+
+A merchant merged into another is a redirect: whatever finds it gets the
+merchant it was merged into.
 """
 
 from __future__ import annotations
@@ -118,7 +121,21 @@ class MerchantResolver:
         self.created.append(m)
         return m
 
+    def follow(self, m: Merchant) -> Merchant:
+        """The merchant `m` was merged into, if it was (following chains)."""
+        seen = set()
+        while m.merged_into_id is not None and m.id not in seen:
+            seen.add(m.id)
+            target = self.by_id.get(m.merged_into_id)
+            if target is None:
+                break
+            m = target
+        return m
+
     def resolve(self, cleaned: Cleaned) -> Merchant:
+        return self.follow(self._resolve(cleaned))
+
+    def _resolve(self, cleaned: Cleaned) -> Merchant:
         ns = namespace_of(cleaned)
         name = cleaned.counterparty
         mine = self._aliases[ns].find(name)

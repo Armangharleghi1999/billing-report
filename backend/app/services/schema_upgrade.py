@@ -43,6 +43,7 @@ _TAP_COLUMNS: dict[str, str] = {
 _MERCHANT_COLUMNS: dict[str, str] = {
     "default_source": "VARCHAR",
     "checked_at": "DATETIME",
+    "merged_into_id": "INTEGER",
 }
 
 

@@ -9,7 +9,6 @@ POST /api/labelling/payments/{id}/label     apply a correction (scope)
 POST /api/labelling/merchants/{id}/always-review   "ask me every time"
 GET  /api/labelling/learned             usual categories learned from your old rules
 POST /api/labelling/learned             check them: ok, change, ask every time, forget
-GET  /api/labelling/rules               your rules, in words (editing comes in phase 4)
 """
 
 from __future__ import annotations
@@ -37,10 +36,8 @@ from app.labelling.corrections import (
 )
 from app.labelling.live import _relabel_lock, live_since, relabel
 from app.labelling.pipeline import rescan
-from app.labelling.present import describe_rule, name_of, why
+from app.labelling.present import name_of, why
 from app.models.merchant import Merchant
-from app.models.pot import Pot
-from app.models.rule import Rule
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
 from app.services.pots import PotMap, load_pot_map, load_splits
@@ -160,14 +157,6 @@ class LearnedAction(BaseModel):
 
 class LearnedIn(BaseModel):
     actions: list[LearnedAction]
-
-
-class RuleOut(BaseModel):
-    id: int
-    text: str
-    enabled: bool
-    created_from: str
-    created_at: datetime | None
 
 
 # --- helpers -----------------------------------------------------------------
@@ -407,7 +396,7 @@ async def _learned(session: AsyncSession) -> list[LearnedItem]:
     cats = pot_map.cats
     merchants = [m for m in (await _merchants(session)).values()
                  if m.checked_at is None and not m.always_review
-                 and m.default_source in LEARNED_SOURCES]
+                 and m.merged_into_id is None and m.default_source in LEARNED_SOURCES]
     if not merchants:
         return []
     payments: dict[tuple[int, bool], list[Transaction]] = {}
@@ -473,19 +462,3 @@ async def check_learned(body: LearnedIn, session: AsyncSession = Depends(get_ses
         await rescan(session, legacy_manual=False)
         await session.commit()
     return LabelOut(changed=len(body.actions))
-
-
-# --- rules (read-only until phase 4) -----------------------------------------
-
-
-@router.get("/rules", response_model=list[RuleOut])
-async def rules(session: AsyncSession = Depends(get_session)) -> list[RuleOut]:
-    cats = (await load_pot_map(session)).cats
-    names = {m.id: m.display_name for m in (await _merchants(session)).values()}
-    pots = {p.id: p.name for p in (await session.execute(select(Pot))).scalars()}
-    rows = (await session.execute(select(Rule).order_by(Rule.enabled.desc(), Rule.id))).scalars()
-    return [
-        RuleOut(id=r.id, text=describe_rule(r, cats, names, pots), enabled=bool(r.enabled),
-                created_from=r.created_from, created_at=r.created_at)
-        for r in rows
-    ]

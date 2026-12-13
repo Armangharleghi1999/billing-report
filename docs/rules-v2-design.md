@@ -361,6 +361,21 @@ merchant, and any rule beats it.
   of payments, whether it's confirmed, and any rules. You can also **merge**
   merchants here ("TESCO EXPRESS" + "TESCO STORES" → Tesco). Suggested
   merges can be dismissed, and a dismissed pair isn't suggested again.
+- **Built (phase 4):** Labelling has *Check what we learned*, *Merchants*
+  (people are a filter there rather than a separate tab), *Rules* and
+  *Categories*. The rule editor's preview runs on stored payments without
+  relabelling, so it updates as you type: how many past payments match,
+  how many it would decide (not ones set by hand, transfers, or payments a
+  more specific rule keeps), each overlapping rule and which wins, and, when
+  editing, how many payments stop following it. *Pin above other rules*
+  adds 100 to the specificity. A merge keeps the merged merchant as a
+  redirect (`merged_into_id`), so a UK-list match or its old name still
+  lands on the merchant you kept, and each moved alias records where it came
+  from, so *Undo* restores it. Suggested merges group names that are equal
+  once spaces, punctuation and a trailing S are ignored, and merchants on the
+  same list entry (not the same brand: Uber and Uber Eats are separate on
+  purpose). The correction sheet's *More options* opens the editor with the
+  merchant, the exact amount and the direction filled in.
 - **Why Labelling exists:** it's the one place to see everything the app
   has learned about how you label payments, so when a pot keeps looking
   wrong you can fix the cause once instead of correcting payments one by
@@ -607,7 +622,7 @@ than engine errors.
 | 1 ✅ | `categories` table and `kind`; cleaners for Lunch Flow, Chase, Amex and Barclays with fixtures; `merchants` entities | none (shadow) |
 | 2 ✅ | Decision engine (§3.5–3.6), label states, transfer pairing, migration steps 1–4, difference report, evaluation script | report only |
 | 3 ✅ | Switch-over (apply `decisions.json` to the live database); a one-off "check what we learned" screen for the merchants and payees learned from your old rules; To review with merchant grouping, always-review payments with Split, and the correction sheet with scopes | yes |
-| 4 | Rule editor with conditions, splits, overlap warnings, preview; Merchants page with merges | yes |
+| 4 ✅ | Rule editor with conditions, splits, overlap warnings, preview; Merchants page with merges | yes |
 | 5 | UK merchant list build and onboarding batch check | yes (new users) |
 | 6 | Barclays statement parser; iOS To review | yes |
 

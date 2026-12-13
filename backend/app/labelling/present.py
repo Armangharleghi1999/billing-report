@@ -64,7 +64,7 @@ _AMOUNT_OPS = {"eq": "is exactly", "gt": "is over", "lt": "is under"}
 
 
 def describe_rule(rule: Rule, cats: CategoryIndex, merchant_names: dict[int, str],
-                  pot_names: dict[int, str]) -> str:
+                  pot_names: dict[int, str], account_names: dict[str, str] | None = None) -> str:
     """"When A Flatmate pays you and the description has RENT: 80% Rent & mortgage, 20% Bills"."""
     c, a = rule.conditions or {}, rule.actions or {}
     when: list[str] = []
@@ -85,7 +85,8 @@ def describe_rule(rule: Rule, cats: CategoryIndex, merchant_names: dict[int, str
     elif amount.get("op"):
         when.append(f"the amount {_AMOUNT_OPS[amount['op']]} £{amount['value']}")
     if c.get("accounts"):
-        when.append("it's on " + ", ".join(c["accounts"]))
+        names = account_names or {}
+        when.append("it's on " + " or ".join(names.get(a, a) for a in c["accounts"]))
 
     def target(part: dict) -> str:
         if part.get("category_id"):
@@ -100,4 +101,5 @@ def describe_rule(rule: Rule, cats: CategoryIndex, merchant_names: dict[int, str
             then.append(name_of(cats, a["category_id"]) or "a category")
         if a.get("pot_id"):
             then.append(target({"pot_id": a["pot_id"]}))
-    return "When " + " and ".join(when or ["it matches"]) + ": " + ", ".join(then)
+    pinned = " (pinned above other rules)" if c.get("pin") else ""
+    return "When " + " and ".join(when or ["it matches"]) + ": " + ", ".join(then) + pinned

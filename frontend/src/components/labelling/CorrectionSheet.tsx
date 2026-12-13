@@ -10,7 +10,10 @@ import {
   type Preview,
   type Scope,
 } from "../../api/labelling";
+import { Link } from "react-router-dom";
+import type { RuleDraft } from "../../api/labelling";
 import { money, shortDate } from "../../api/pots";
+import RuleEditor from "./RuleEditor";
 
 /** The payment being corrected: what To review and Transactions both have. */
 export interface Payment {
@@ -183,12 +186,14 @@ export default function CorrectionSheet({
   const [error, setError] = useState<string | null>(null);
   // After a one-off: "you keep choosing different categories, ask every time?"
   const [askHint, setAskHint] = useState(false);
+  // "More options…": a rule for this merchant and amount, in the rule editor.
+  const [ruleDraft, setRuleDraft] = useState<RuleDraft | null>(null);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !ruleDraft && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, ruleDraft]);
 
   // Wider scopes show what would change before you save.
   const wide = scope === "future" || scope === "past_and_future";
@@ -340,6 +345,7 @@ export default function CorrectionSheet({
                     const canUntick = scope === "past_and_future" && c.id !== payment.id;
                     return (
                       <label key={c.id} className="lb-preview-row">
+                        {scope !== "past_and_future" && <span />}
                         {scope === "past_and_future" && (
                           <input
                             type="checkbox"
@@ -365,6 +371,30 @@ export default function CorrectionSheet({
           </div>
         )}
 
+        {payment.merchant_id != null && (
+          <div className="lb-more">
+            <button
+              type="button"
+              className="lb-link"
+              onClick={() =>
+                setRuleDraft({
+                  conditions: {
+                    merchant_id: payment.merchant_id as number,
+                    amount: { op: "eq", value: Number(payment.amount).toFixed(2) },
+                    direction: payment.is_credit ? "in" : "out",
+                  },
+                  actions: categoryId != null ? { category_id: categoryId } : {},
+                })
+              }
+            >
+              {checkedEveryTime ? "Repeat payment? Make a rule…" : "More options (a rule)…"}
+            </button>
+            <Link className="lb-link" to={`/labelling?tab=merchants&merchant=${payment.merchant_id}`}>
+              Everything about {who}
+            </Link>
+          </div>
+        )}
+
         {error && <p className="lp-error">{error}</p>}
         <div className="lp-modal-buttons">
           <button className="lp-btn" onClick={onClose}>
@@ -379,6 +409,19 @@ export default function CorrectionSheet({
           </button>
         </div>
       </div>
+      {ruleDraft && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <RuleEditor
+            start={ruleDraft}
+            categories={categories}
+            onClose={() => setRuleDraft(null)}
+            onSaved={() => {
+              onSaved();
+              onClose();
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }
