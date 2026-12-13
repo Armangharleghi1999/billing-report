@@ -38,11 +38,12 @@ export default function CategoryPieChart({ startDate, endDate }: Props) {
   const [selectedMonth, setSelectedMonth] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
+  // The dashboard's date range; the month buttons are its last 3 months.
   useEffect(() => {
-    fetchMonthlySpend()
+    fetchMonthlySpend(startDate, endDate)
       .then(setAllData)
       .catch((e) => console.error("CategoryPieChart fetch error:", e));
-  }, []);
+  }, [startDate, endDate]);
 
   const availableMonths = useMemo(() => {
     const monthsWithData = new Set(
@@ -52,7 +53,7 @@ export default function CategoryPieChart({ startDate, endDate }: Props) {
   }, [allData]);
 
   useEffect(() => {
-    if (availableMonths.length > 0 && !selectedMonth) {
+    if (availableMonths.length > 0 && !availableMonths.includes(selectedMonth)) {
       setSelectedMonth(availableMonths[availableMonths.length - 1]);
     }
   }, [availableMonths, selectedMonth]);

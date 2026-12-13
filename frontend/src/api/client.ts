@@ -190,8 +190,14 @@ export async function fetchMonthlySpend(
   return request(`/analytics/monthly-spend-by-category?${qs}`);
 }
 
-export async function fetchIncomeVsExpenses(): Promise<IncomeVsExpenses[]> {
-  return request("/analytics/income-vs-expenses");
+export async function fetchIncomeVsExpenses(
+  startDate?: string,
+  endDate?: string
+): Promise<IncomeVsExpenses[]> {
+  const qs = new URLSearchParams();
+  if (startDate) qs.set("start_date", startDate);
+  if (endDate) qs.set("end_date", endDate);
+  return request(`/analytics/income-vs-expenses?${qs}`);
 }
 
 export async function fetchMerchantBreakdown(

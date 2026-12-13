@@ -113,6 +113,18 @@ async def test_card_repayment_is_not_counted_as_spending(db_session: AsyncSessio
 
 
 @pytest.mark.asyncio
+async def test_income_vs_expenses_keeps_to_the_date_range(db_session: AsyncSession) -> None:
+    # Arrange: January and February both have salary; January also has spending
+    await _month_with_card_repayment(db_session)
+
+    # Act
+    months = await income_vs_expenses(db_session, "2026-02-01", "2026-02-28")
+
+    # Assert
+    assert [m.month for m in months] == ["2026-02"]
+
+
+@pytest.mark.asyncio
 async def test_salary_from_live_chase_sync_is_income(db_session: AsyncSession) -> None:
     # Arrange
     await _month_with_card_repayment(db_session)

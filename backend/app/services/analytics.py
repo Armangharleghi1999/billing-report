@@ -86,10 +86,20 @@ async def monthly_spend_by_category(
     ]
 
 
+def _in_range(query, start_date: str | None, end_date: str | None):
+    if start_date:
+        query = query.where(Transaction.date >= start_date)
+    if end_date:
+        query = query.where(Transaction.date <= end_date)
+    return query
+
+
 async def income_vs_expenses(
     session: AsyncSession,
+    start_date: str | None = None,
+    end_date: str | None = None,
 ) -> list[IncomeVsExpenses]:
-    """Calculate income vs expenses per month."""
+    """Calculate income vs expenses per month, optionally between two dates."""
     year_col = extract("year", Transaction.date)
     month_col = extract("month", Transaction.date)
     month_label = func.printf("%04d-%02d", year_col, month_col)
@@ -101,7 +111,7 @@ async def income_vs_expenses(
             func.sum(Transaction.amount).label("expenses"),
         )
     ).where(IS_SPENDING).group_by(month_label)
-    expenses_result = await session.execute(expenses_q)
+    expenses_result = await session.execute(_in_range(expenses_q, start_date, end_date))
     expenses_map = {
         row.month: Decimal(str(row.expenses)) for row in expenses_result.all()
     }
@@ -119,7 +129,7 @@ async def income_vs_expenses(
         .where(_CHASE_INCOME)
         .group_by(month_label)
     )
-    chase_income_result = await session.execute(chase_income_q)
+    chase_income_result = await session.execute(_in_range(chase_income_q, start_date, end_date))
     income_map = {
         row.month: Decimal(str(row.income)) for row in chase_income_result.all()
     }
@@ -131,7 +141,7 @@ async def income_vs_expenses(
             func.sum(Transaction.amount).label("amount"),
         )
     ).where(IS_FROM_PEOPLE).group_by(month_label)
-    friends_result = await session.execute(friends_q)
+    friends_result = await session.execute(_in_range(friends_q, start_date, end_date))
     friends_map = {row.month: Decimal(str(row.amount)) for row in friends_result.all()}
 
     all_months = sorted(
