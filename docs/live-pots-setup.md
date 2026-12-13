@@ -83,7 +83,9 @@ repeat.
 
 **Updating to the latest code** (after a milestone, or for a fresh restart):
 on Windows, double-click `scripts\restart-docker.cmd`, or run
-`powershell -ExecutionPolicy Bypass -File scripts\restart-docker.ps1`. It starts
+`powershell -ExecutionPolicy Bypass -File scripts\restart-docker.ps1`. From WSL
+or Git Bash, run `scripts/restart-docker.sh` (it hands over to the same
+PowerShell script). It starts
 Docker Desktop if needed, clears the build cache, rebuilds the image with no
 cache, backs up `data\spending.db` to `data\backups\` while the app is stopped
 (keeping the last 10), starts the new image and waits for it to answer. Add

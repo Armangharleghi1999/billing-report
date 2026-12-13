@@ -7,7 +7,8 @@
 
       powershell -ExecutionPolicy Bypass -File scripts\restart-docker.ps1
 
-  (or double-click scripts\restart-docker.cmd)
+  (or double-click scripts\restart-docker.cmd, or from WSL / Git Bash run
+  scripts/restart-docker.sh)
 
   1. Starts Docker Desktop if it isn't running.
   2. Clears Docker's build cache and rebuilds the image with no cache,
