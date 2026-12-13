@@ -98,7 +98,7 @@ async def build_pots(session: AsyncSession, month: str | None) -> PotsOut:
         )
         if line.remaining < 0:
             status = "over"
-        elif used > fraction + 0.1:
+        elif line.pace() > fraction + 0.1:
             status = "ahead"
         else:
             status = "ok"
@@ -113,6 +113,7 @@ async def build_pots(session: AsyncSession, month: str | None) -> PotsOut:
                 net_spent=line.net_spent,
                 remaining=line.remaining,
                 unconfirmed=line.unconfirmed,
+                upfront=line.upfront,
                 used_fraction=round(used, 4),
                 status=status,
                 is_default=line.is_default,

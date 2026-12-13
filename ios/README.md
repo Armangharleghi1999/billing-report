@@ -7,7 +7,10 @@ SwiftUI app and home-screen widget for the live pots backend
 
 - **Pots** (home): total left this month, a bar per pot with a tick for how
   far through the month you are (green on pace, orange ahead of pace, red
-  over budget), pending and Apple Pay amounts, pull to refresh.
+  over budget), pending and Apple Pay amounts, pull to refresh. A payment of
+  a quarter of a pot's budget or more (rent, a trip paid in full) counts as
+  paid upfront: pace is judged on the rest of the spending against the rest
+  of the budget.
   **Edit pots** unlocks every pot's budget; the total and what's left update
   as you type, and Save stores them all at once.
 - **Pot detail**: this month's payments in the pot. Tap or swipe to move one

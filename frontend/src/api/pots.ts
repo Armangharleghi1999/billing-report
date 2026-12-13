@@ -60,6 +60,7 @@ export interface Pot {
   net_spent: Money; // spent - income: what the pot has really used
   remaining: Money; // budget - net_spent
   unconfirmed?: Money; // part of spent waiting in To review
+  upfront?: Money; // part of spent paid upfront (rent, a trip): left out of the pace
   used_fraction: number;
   status: PotStatus;
   is_default?: boolean; // catches spending whose category has no pot
@@ -241,6 +242,15 @@ export const reorderPots = (potIds: number[]) =>
 const toPence = (v: Money) => Math.round(num(v) * 100);
 
 /**
+ * How much of the budget left after upfront payments is used: what "ahead of
+ * the month" is judged on. Same rule as the server's PotLine.pace.
+ */
+export function pace(budget: number, netSpent: number, upfront: number): number {
+  const rest = budget - upfront;
+  return rest > 0 ? (netSpent - upfront) / rest : 0;
+}
+
+/**
  * The pots as they would look with these budgets: each pot's amount left,
  * status and the totals follow the budgets as they are typed. Same rules as
  * the server's build_pots.
@@ -251,8 +261,8 @@ export function withBudgets(data: PotsResponse, budgets: Record<number, number>)
     const net = toPence(p.net_spent);
     const remaining = budget - net;
     const used = budget > 0 ? net / budget : net > 0 ? 1 : 0;
-    const status: PotStatus =
-      remaining < 0 ? "over" : used > data.month_fraction + 0.1 ? "ahead" : "ok";
+    const ahead = pace(budget, net, toPence(p.upfront ?? 0)) > data.month_fraction + 0.1;
+    const status: PotStatus = remaining < 0 ? "over" : ahead ? "ahead" : "ok";
     return { ...p, budget: budget / 100, remaining: remaining / 100, used_fraction: used, status };
   });
   const total = (key: "budget" | "remaining") =>

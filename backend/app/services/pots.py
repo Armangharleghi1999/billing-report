@@ -34,6 +34,10 @@ from app.services.sources import countable_taps, countable_transactions
 
 ZERO = Decimal(0)
 
+# A payment this big a share of its pot's budget is paid upfront (rent, a
+# trip): it isn't spending running ahead of the month.
+UPFRONT_SHARE = Decimal("0.25")
+
 
 @dataclass
 class PotMap:
@@ -184,6 +188,19 @@ class PotLine:
     income: Decimal = ZERO
     sort_order: int = 0
     is_default: bool = False
+    upfront: Decimal = ZERO  # part of `spent` in payments paid upfront
+
+    def add_spending(self, amount: Decimal) -> None:
+        self.spent += amount
+        if self.budget > 0 and amount >= self.budget * UPFRONT_SHARE:
+            self.upfront += amount
+
+    def pace(self) -> float:
+        """How much of the budget left after upfront payments is used."""
+        rest = self.budget - self.upfront
+        if rest <= 0:
+            return 0.0
+        return float((self.net_spent - self.upfront) / rest)
 
     @property
     def net_spent(self) -> Decimal:
@@ -259,7 +276,7 @@ async def compute_month(
                 if pot_id is None or pot_id not in lines:
                     summary.unpotted_spend += amount
                     continue
-                lines[pot_id].spent += amount
+                lines[pot_id].add_spending(amount)
                 if txn.status == "pending":
                     lines[pot_id].pending += amount
                 if choice.unconfirmed:
@@ -276,7 +293,7 @@ async def compute_month(
             if pot_id is None or pot_id not in lines:
                 summary.unpotted_spend += amount
                 continue
-            lines[pot_id].spent += amount
+            lines[pot_id].add_spending(amount)
             lines[pot_id].pending += amount
             if choice.unconfirmed:
                 lines[pot_id].unconfirmed += amount

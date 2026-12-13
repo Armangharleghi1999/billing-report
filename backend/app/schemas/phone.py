@@ -16,6 +16,7 @@ class PotOut(BaseModel):
     net_spent: Decimal  # spent - income: what the pot has really used
     remaining: Decimal  # budget - net_spent
     unconfirmed: Decimal = Decimal(0)  # part of spent waiting in To review
+    upfront: Decimal = Decimal(0)  # part of spent paid upfront: left out of the pace
     used_fraction: float  # net_spent / budget
     status: str  # ok | ahead | over
     is_default: bool = False  # catches spending whose category has no pot

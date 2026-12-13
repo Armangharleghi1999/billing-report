@@ -9,6 +9,7 @@ struct Pot: Codable, Identifiable, Hashable {
     let income: Money
     let netSpent: Money?  // spent - income; optional so older servers still decode
     let remaining: Money
+    let upfront: Money?  // part of spent paid upfront (rent, a trip): left out of the pace
     let usedFraction: Double
     let status: String  // ok | ahead | over
 
@@ -26,10 +27,14 @@ struct Pot: Codable, Identifiable, Hashable {
         } else {
             usedFraction = net > 0 ? 1 : 0
         }
-        let status = left < 0 ? "over" : (usedFraction > monthFraction + 0.1 ? "ahead" : "ok")
+        // Pace leaves out payments made upfront (rent, a trip).
+        let paidUpfront = upfront?.value ?? 0
+        let rest = newBudget - paidUpfront
+        let pace = rest > 0 ? NSDecimalNumber(decimal: (net - paidUpfront) / rest).doubleValue : 0
+        let status = left < 0 ? "over" : (pace > monthFraction + 0.1 ? "ahead" : "ok")
         return Pot(
             id: id, name: name, budget: Money(newBudget), spent: spent, pending: pending,
-            income: income, netSpent: netSpent, remaining: Money(left),
+            income: income, netSpent: netSpent, remaining: Money(left), upfront: upfront,
             usedFraction: usedFraction, status: status)
     }
 }

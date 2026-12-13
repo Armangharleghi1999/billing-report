@@ -6,6 +6,7 @@ import {
   money,
   monthTitle,
   num,
+  pace,
   refreshPots,
   reorderPots,
   setPotBudgets,
@@ -294,10 +295,10 @@ function Summary({
   budgetChange: number;
 }) {
   const remaining = num(data.total_remaining);
-  const used = num(data.total_budget) > 0
-    ? (num(data.total_spent) - num(data.total_income)) / num(data.total_budget)
-    : 0;
-  const behind = used > data.month_fraction + 0.05;
+  const upfront = data.pots.reduce((sum, p) => sum + num(p.upfront ?? 0), 0);
+  const behind =
+    pace(num(data.total_budget), num(data.total_spent) - num(data.total_income), upfront) >
+    data.month_fraction + 0.05;
   return (
     <div className="lp-card lp-summary">
       <div>
