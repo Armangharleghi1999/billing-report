@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import and_, func, not_, or_, select
+from sqlalchemy import and_, func, not_, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.bank_account import BankAccount
@@ -55,6 +55,24 @@ async def first_live_day(session: AsyncSession, bank: str) -> date | None:
     ).scalar()
 
 
+async def not_replaced_by_live_sync(session: AsyncSession):
+    """SQL condition for any query on transactions: leaves out statement lines
+    from days a linked bank account already covers (they repeat its rows)."""
+    replaced = []
+    for bank in PDF_SOURCES:
+        cutoff = await first_live_day(session, bank)
+        if cutoff is not None:
+            replaced.append(
+                and_(
+                    Transaction.statement_id.in_(
+                        select(Statement.id).where(Statement.source == bank)
+                    ),
+                    Transaction.date >= cutoff,
+                )
+            )
+    return not_(or_(*replaced)) if replaced else true()
+
+
 def _in_dates(start: date, end: date):
     return and_(Transaction.date >= start, Transaction.date <= end)
 
@@ -68,13 +86,7 @@ async def countable_transactions(
     month count wherever they were paid, and payments moved to another month
     don't count here.
     """
-    pdf_rows = Statement.source.in_(PDF_SOURCES)
-    for bank in PDF_SOURCES:
-        cutoff = await first_live_day(session, bank)
-        if cutoff is not None:
-            pdf_rows = and_(
-                pdf_rows, not_(and_(Statement.source == bank, Transaction.date >= cutoff))
-            )
+    pdf_rows = and_(Statement.source.in_(PDF_SOURCES), await not_replaced_by_live_sync(session))
     query = (
         select(Transaction)
         .join(Statement, Transaction.statement_id == Statement.id)

@@ -17,6 +17,7 @@ from app.models import (
     Transaction,
 )
 from app.models.category import Category
+from app.services.sources import not_replaced_by_live_sync
 from app.schemas.budget import (
     BudgetComparisonOut,
     BudgetCreate,
@@ -262,11 +263,12 @@ async def compare_budget(
     if budget is None:
         raise HTTPException(status_code=404, detail="Budget not found")
 
+    counted = await not_replaced_by_live_sync(session)
     exp_result = await session.execute(
         with_category(select(CATEGORY_NAME, sa_func.sum(Transaction.amount)))
         .where(Transaction.date >= first_day)
         .where(Transaction.date < next_month_first)
-        .where(Transaction.is_credit == False)
+        .where(Transaction.is_credit == False, counted)
         .where(sa_func.coalesce(Category.key, "").not_in(_CARD_REPAYMENT_KEYS))
         .where(or_(Category.id.is_(None), Category.kind.in_(("spend", "internal"))))
         .group_by(CATEGORY_NAME)
@@ -281,7 +283,7 @@ async def compare_budget(
         with_category(select(income_type, sa_func.sum(Transaction.amount)))
         .where(Transaction.date >= first_day)
         .where(Transaction.date < next_month_first)
-        .where(Transaction.is_credit == True)
+        .where(Transaction.is_credit == True, counted)
         # Own money moving back (a card's "payment received", savings) isn't income.
         .where(~IS_INTERNAL)
         .group_by(income_type)

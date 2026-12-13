@@ -13,6 +13,7 @@ from app.models.rule import Rule
 from app.models.statement import Statement
 from app.models.transaction import Transaction
 from app.schemas.transaction import BulkUpdateItem, TransactionOut, TransactionUpdate
+from app.services.sources import not_replaced_by_live_sync
 
 router = APIRouter(prefix="/api/transactions", tags=["transactions"])
 
@@ -81,7 +82,7 @@ async def list_transactions(
     query = with_category(select(Transaction))
     count_query = with_category(select(func.count(Transaction.id)))
 
-    filters = []
+    filters = [await not_replaced_by_live_sync(session)]
     if category:
         filters.append(CATEGORY_NAME == category)
     if start_date:
