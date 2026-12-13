@@ -11,6 +11,7 @@ import {
 } from "../api/client";
 import { useFetch } from "../hooks/useFetch";
 import { useCategories } from "../hooks/useCategories";
+import { useLiveRefresh } from "../hooks/useLiveRefresh";
 
 type SortBy = "date" | "description" | "merchant" | "amount" | "category";
 type SortOrder = "asc" | "desc";
@@ -55,7 +56,7 @@ export default function Transactions() {
       .catch(() => setFullCategories([]));
   }, []);
 
-  const { data, loading, refetch } = useFetch(
+  const { data, loading, refetch, reload } = useFetch(
     () =>
       fetchTransactions({
         page,
@@ -68,6 +69,15 @@ export default function Transactions() {
         sort_order: sortOrder,
       }),
     [page, category, search, startDate, endDate, sortBy, sortOrder]
+  );
+  // Changes from the phone or a sync show up here, but not over unsaved edits.
+  useLiveRefresh(
+    reload,
+    pendingCategories.size > 0 ||
+      pendingMerchantNotes.size > 0 ||
+      correcting !== null ||
+      saving ||
+      showConflictPanel
   );
 
   useEffect(() => {

@@ -14,6 +14,7 @@ import {
   type PotsResponse,
 } from "../../api/pots";
 import { ErrorPanel, MonthNav, PotRow } from "../../components/pots/PotsUI";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 
 export default function PotsHome() {
   const [params, setParams] = useSearchParams();
@@ -50,6 +51,9 @@ export default function PotsHome() {
     setDrafts(null); // edits belong to the month they were typed in
     load();
   }, [load]);
+
+  // Changes from the phone or a sync show up here; not while editing budgets.
+  useLiveRefresh(load, drafts !== null || saving);
 
   const refresh = async () => {
     setRefreshing(true);

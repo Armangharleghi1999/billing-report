@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { Link } from "react-router-dom";
 import {
   confirmGroup,
@@ -96,6 +97,8 @@ export default function ToReview() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useLiveRefresh(load, sheet !== null || busy !== null);
 
   const changed = useCallback(() => {
     announceLabelsChanged();

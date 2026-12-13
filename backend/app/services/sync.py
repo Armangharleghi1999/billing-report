@@ -27,6 +27,7 @@ from app.models.sync_run import SyncRun
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
 from app.models.transaction_split import TransactionSplit
+from app.services import changes
 from app.services.clock import local_now, local_today
 from app.services.lunchflow import (
     AccountDataProvider,
@@ -319,6 +320,8 @@ async def sync_all(
         await session.commit()
         await relabel(session)
         _last_sync_finished = local_now()
+        if any(r.inserted or r.updated or r.removed_pending for r in results):
+            changes.bump()
         return results
 
 

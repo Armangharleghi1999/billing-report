@@ -18,6 +18,7 @@ import {
   RemoveTapModal,
   skipTapRemoveConfirm,
 } from "../../components/pots/PotsUI";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 
 export default function PotDetail() {
   const potId = Number(useParams().potId);
@@ -45,6 +46,8 @@ export default function PotDetail() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useLiveRefresh(load, moving !== null || removing !== null);
 
   const pot = pots?.pots.find((p) => p.id === potId);
   const back = `/pots${isCurrent ? "" : `?month=${month}`}`;

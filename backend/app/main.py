@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from sqlalchemy import func as sa_func, select, text
@@ -28,6 +28,7 @@ from app.routers import (
 )
 from app.labelling.categories import ensure_categories
 from app.labelling.live import live_since, switch_if_needed
+from app.services import changes
 from app.services.scheduler import run_scheduler
 from app.services.schema_upgrade import upgrade_schema
 
@@ -108,6 +109,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+_WRITES = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+@app.middleware("http")
+async def note_changes(request: Request, call_next):
+    """Any successful write moves the version open web pages watch."""
+    response = await call_next(request)
+    if (
+        request.method in _WRITES
+        and request.url.path.startswith("/api/")
+        and response.status_code < 400
+    ):
+        changes.bump()
+    return response
+
+
 app.include_router(budgets.router)
 app.include_router(categories.router)
 app.include_router(ingest.router)
@@ -119,6 +136,12 @@ app.include_router(analytics.router)
 app.include_router(merchant_notes.router)
 app.include_router(auth.router)
 app.include_router(phone.router)
+
+
+@app.get("/api/changes")
+async def get_changes() -> dict:
+    """The data version: web pages poll it and reload when it moves."""
+    return {"version": changes.current()}
 
 
 @app.get("/api/health")
