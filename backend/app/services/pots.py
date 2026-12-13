@@ -213,6 +213,18 @@ class PotLine:
 
 
 @dataclass
+class NoPotCategory:
+    """A confirmed category with money in it this month but no pot."""
+
+    category_id: int
+    name: str
+    money_in: Decimal = ZERO
+    payments_in: int = 0
+    money_out: Decimal = ZERO
+    payments_out: int = 0
+
+
+@dataclass
 class MonthSummary:
     month: str
     start: date
@@ -221,12 +233,23 @@ class MonthSummary:
     days_in_month: int
     pots: list[PotLine]
     salary: Decimal = ZERO
-    unallocated_income: Decimal = ZERO
+    unallocated_income: Decimal = ZERO  # money in waiting in To review
     unallocated_count: int = 0
     unpotted_spend: Decimal = ZERO  # only when no default pot exists
     unconfirmed_spend: Decimal = ZERO
     transaction_ids_by_pot: dict[int, list[int]] = field(default_factory=dict)
     tap_ids_by_pot: dict[int, list[int]] = field(default_factory=dict)
+    # Money in counts in no pot; spending counts in the default pot.
+    no_pot: dict[int, NoPotCategory] = field(default_factory=dict)
+
+    def note_no_pot(self, category_id: int, name: str, amount: Decimal, is_credit: bool) -> None:
+        line = self.no_pot.setdefault(category_id, NoPotCategory(category_id, name))
+        if is_credit:
+            line.money_in += amount
+            line.payments_in += 1
+        else:
+            line.money_out += amount
+            line.payments_out += 1
 
 
 async def compute_month(
@@ -265,8 +288,14 @@ async def compute_month(
         if choice.kind == "salary":
             summary.salary += Decimal(txn.amount)
             continue
-        for pot_id, amount in choice.parts:
+        no_pot = choice.no_pot_categories or [None] * len(choice.parts)
+        for (pot_id, amount), no_pot_category in zip(choice.parts, no_pot):
+            if no_pot_category is not None:
+                summary.note_no_pot(no_pot_category, pot_map.category_name(no_pot_category) or "",
+                                    amount, choice.kind == "income")
             if choice.kind == "income":
+                if no_pot_category is not None:
+                    continue
                 if pot_id is None or pot_id not in lines:
                     summary.unallocated_income += amount
                     summary.unallocated_count += 1

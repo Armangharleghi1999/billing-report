@@ -156,7 +156,7 @@ All routes need `Authorization: Bearer <device token>`.
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/app/pots?month=YYYY-MM` | Pots with budget, spent, pending, money in, remaining, pace status (payments of a quarter of the budget or more count as upfront and are left out of the pace) |
+| `GET /api/app/pots?month=YYYY-MM` | Pots with budget, spent, pending, money in, remaining, pace status (payments of a quarter of the budget or more count as upfront and are left out of the pace), and the categories with money that month but no pot (`categories_without_pot`; give one a pot with `PATCH /api/categories/{id}` `{pot_id}`) |
 | `POST /api/app/refresh` | Pull from Lunch Flow now (at most every 2 minutes), then pots |
 | `GET /api/app/pots/{id}/items` | This month's transactions and taps in a pot |
 | `GET /api/app/to-sort` | This month's payments waiting in To review (not confirmed); older app versions |

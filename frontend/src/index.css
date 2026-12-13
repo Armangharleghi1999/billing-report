@@ -155,6 +155,21 @@ a.lp-pot:hover { border-color: var(--primary); background: var(--bg-hover); colo
 
 .lp-callout { display: block; padding: 12px 16px; font-size: 14px; }
 a.lp-callout:hover { border-color: var(--primary); }
+.lp-callout-button {
+  width: 100%; text-align: left; font: inherit; font-size: 14px; color: var(--primary);
+  cursor: pointer;
+}
+.lp-callout-button:hover { border-color: var(--primary); }
+.lp-no-pot-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; max-height: 50vh; overflow-y: auto; }
+.lp-no-pot-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+}
+.lp-no-pot-pick { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.lp-no-pot-pick select, .lp-no-pot-pick input {
+  padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font: inherit; font-size: 14px; min-width: 180px;
+}
 
 /* Items */
 .lp-section { margin-bottom: 8px; }

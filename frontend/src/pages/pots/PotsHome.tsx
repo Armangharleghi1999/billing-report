@@ -17,7 +17,13 @@ import {
   type PotsResponse,
 } from "../../api/pots";
 import { fetchFullCategories, type Category } from "../../api/labelling";
-import { ErrorPanel, MonthNav, PotRow, PotSettingsModal } from "../../components/pots/PotsUI";
+import {
+  ErrorPanel,
+  MonthNav,
+  NoPotModal,
+  PotRow,
+  PotSettingsModal,
+} from "../../components/pots/PotsUI";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 
 export default function PotsHome() {
@@ -41,6 +47,8 @@ export default function PotsHome() {
   const [settingsFor, setSettingsFor] = useState<Pot | "new" | null>(null);
   // Loaded when settings open; the dialog waits for them (its ticks start from them).
   const [categories, setCategories] = useState<Category[] | null>(null);
+  // The popup for categories with money this month but no pot.
+  const [noPotFor, setNoPotFor] = useState<"in" | "out" | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,7 +69,7 @@ export default function PotsHome() {
   }, [load]);
 
   // Changes from the phone or a sync show up here; not while editing budgets.
-  useLiveRefresh(load, drafts !== null || saving);
+  useLiveRefresh(load, drafts !== null || saving || noPotFor !== null);
 
   // Pots added or removed while editing: give new ones a budget field, drop gone ones.
   useEffect(() => {
@@ -263,7 +271,18 @@ export default function PotsHome() {
               ))}
             </div>
           )}
-          {!editing && <Extras data={data} month={isCurrent ? undefined : month} />}
+          {!editing && <Extras data={data} onChoosePots={setNoPotFor} />}
+          {noPotFor && (
+            <NoPotModal
+              direction={noPotFor}
+              lines={(data.categories_without_pot ?? []).filter(
+                (c) => num(noPotFor === "in" ? c.money_in : c.money_out) > 0
+              )}
+              pots={data.pots}
+              onClose={() => setNoPotFor(null)}
+              onSaved={() => load()}
+            />
+          )}
           {settingsFor && categories && (
             <PotSettingsModal
               pot={settingsFor === "new" ? null : settingsFor}
@@ -361,8 +380,25 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Extras({ data }: { data: PotsResponse; month?: string }) {
+/** A list of names: "A", "A and B", "A, B and 2 more". */
+function nameList(names: string[]): string {
+  if (names.length <= 2) return names.join(" and ");
+  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+}
+
+function Extras({
+  data,
+  onChoosePots,
+}: {
+  data: PotsResponse;
+  onChoosePots: (direction: "in" | "out") => void;
+}) {
   const items = [];
+  const noPot = data.categories_without_pot ?? [];
+  const noPotIn = noPot.filter((c) => num(c.money_in) > 0);
+  const noPotOut = noPot.filter((c) => num(c.money_out) > 0);
+  const total = (key: "money_in" | "money_out", lines: typeof noPot) =>
+    lines.reduce((sum, c) => sum + num(c[key]), 0);
   const unconfirmed = num(data.unconfirmed_spend);
   if (unconfirmed > 0) {
     // Name the pot when it all sits in one (usually the default pot).
@@ -377,12 +413,31 @@ function Extras({ data }: { data: PotsResponse; month?: string }) {
   if (data.unallocated_count > 0) {
     items.push(
       <Link key="in" to="/to-review" className="lp-card lp-callout">
-        {money(data.unallocated_income)} received with no category ({data.unallocated_count}{" "}
-        payment{data.unallocated_count === 1 ? "" : "s"}) · Review ›
+        {money(data.unallocated_income)} received and waiting for a category (
+        {data.unallocated_count} payment{data.unallocated_count === 1 ? "" : "s"}) · Review ›
       </Link>
     );
   }
-  if (num(data.unpotted_spend) > 0) {
+  if (noPotIn.length > 0) {
+    items.push(
+      <button key="no-pot-in" className="lp-card lp-callout lp-callout-button"
+        onClick={() => onChoosePots("in")}>
+        {money(total("money_in", noPotIn))} received in categories with no pot (
+        {nameList(noPotIn.map((c) => c.name))}) · Choose pots ›
+      </button>
+    );
+  }
+  if (noPotOut.length > 0) {
+    const fallback = data.pots.find((p) => p.is_default);
+    items.push(
+      <button key="no-pot-out" className="lp-card lp-callout lp-callout-button"
+        onClick={() => onChoosePots("out")}>
+        {money(total("money_out", noPotOut))} of spending in categories with no pot (
+        {nameList(noPotOut.map((c) => c.name))})
+        {fallback ? `, counted in ${fallback.name}` : ""} · Choose pots ›
+      </button>
+    );
+  } else if (num(data.unpotted_spend) > 0) {
     items.push(
       <Link key="out" to="/labelling?tab=categories" className="lp-card lp-callout lp-muted">
         {money(data.unpotted_spend)} of spending is in no pot. Choose a pot for its category in

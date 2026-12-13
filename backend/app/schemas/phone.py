@@ -32,6 +32,17 @@ class AccountOut(BaseModel):
     wallet_card_names: str | None
 
 
+class NoPotCategoryOut(BaseModel):
+    """A category with money in it this month but no pot: give it one."""
+
+    category_id: int
+    name: str
+    money_in: Decimal
+    payments_in: int
+    money_out: Decimal
+    payments_out: int
+
+
 class PotsOut(BaseModel):
     month: str
     day_of_month: int
@@ -46,6 +57,7 @@ class PotsOut(BaseModel):
     unallocated_count: int
     unpotted_spend: Decimal
     unconfirmed_spend: Decimal = Decimal(0)  # spending waiting in To review
+    categories_without_pot: list[NoPotCategoryOut] = []  # A-Z
     pots: list[PotOut]
     accounts: list[AccountOut]
     last_synced_at: datetime | None

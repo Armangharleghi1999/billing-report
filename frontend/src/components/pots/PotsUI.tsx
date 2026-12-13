@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Category } from "../../api/labelling";
+import { changeCategory, type Category } from "../../api/labelling";
 import {
   AuthError,
   clearSplits,
@@ -17,6 +17,7 @@ import {
   shiftMonth,
   shortDate,
   type Item,
+  type NoPotCategory,
   type Pot,
 } from "../../api/pots";
 
@@ -845,6 +846,150 @@ export function PotSettingsModal({
               {saving ? "Saving…" : pot ? "Save" : "Add pot"}
             </button>
           )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// -- Categories with money this month but no pot ------------------------------
+
+const NEW_POT = "new";
+
+/**
+ * Give each category with no pot a pot: one you have, or a new pot named
+ * after it. `direction` picks the money in or the spending list.
+ */
+export function NoPotModal({
+  direction,
+  lines,
+  pots,
+  onClose,
+  onSaved,
+}: {
+  direction: "in" | "out";
+  lines: NoPotCategory[];
+  pots: Pot[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [choice, setChoice] = useState<Record<number, string>>({});
+  const [newName, setNewName] = useState<Record<number, string>>(() =>
+    Object.fromEntries(lines.map((l) => [l.category_id, l.name]))
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const defaultPot = pots.find((p) => p.is_default);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const chosen = lines.filter((l) => choice[l.category_id]);
+  const names = chosen
+    .filter((l) => choice[l.category_id] === NEW_POT)
+    .map((l) => (newName[l.category_id] ?? "").trim().toLowerCase());
+  const nameProblem = names.some((n) => !n)
+    ? "Give each new pot a name."
+    : names.some((n, i) => names.indexOf(n) !== i || pots.some((p) => p.name.toLowerCase() === n))
+      ? "Each new pot needs a name no other pot has."
+      : null;
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      for (const line of chosen) {
+        const pick = choice[line.category_id];
+        if (pick === NEW_POT) await createPot(newName[line.category_id], 0, [line.name]);
+        else await changeCategory(line.category_id, { pot_id: Number(pick) });
+      }
+      onSaved();
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+      onSaved(); // show what did save
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const title = direction === "in" ? "Money in with no pot" : "Spending in categories with no pot";
+  return (
+    <div className="lp-modal-backdrop" onClick={onClose}>
+      <div
+        className="lp-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3>{title}</h3>
+        <p className="lp-muted lp-small">
+          {direction === "in"
+            ? "Money in to these categories doesn't count in any pot."
+            : `Spending in these categories counts in ${defaultPot?.name ?? "no pot"} because the category has no pot of its own.`}{" "}
+          Choose a pot for each; later payments in the category go there too.
+        </p>
+        <div className="lp-no-pot-list">
+          {lines.map((l) => {
+            const amount = direction === "in" ? l.money_in : l.money_out;
+            const count = direction === "in" ? l.payments_in : l.payments_out;
+            const pick = choice[l.category_id] ?? "";
+            return (
+              <div key={l.category_id} className="lp-no-pot-row">
+                <div>
+                  <div>{l.name}</div>
+                  <div className="lp-muted lp-small">
+                    {money(amount)} · {count} payment{count === 1 ? "" : "s"}
+                  </div>
+                </div>
+                <div className="lp-no-pot-pick">
+                  <select
+                    aria-label={`Pot for ${l.name}`}
+                    value={pick}
+                    onChange={(e) => setChoice((c) => ({ ...c, [l.category_id]: e.target.value }))}
+                  >
+                    <option value="">Leave for now</option>
+                    {pots.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                    <option value={NEW_POT}>New pot…</option>
+                  </select>
+                  {pick === NEW_POT && (
+                    <input
+                      aria-label={`Name of the new pot for ${l.name}`}
+                      value={newName[l.category_id] ?? ""}
+                      maxLength={40}
+                      onChange={(e) =>
+                        setNewName((n) => ({ ...n, [l.category_id]: e.target.value }))
+                      }
+                    />
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {chosen.some((l) => choice[l.category_id] === NEW_POT) && (
+          <p className="lp-muted lp-small">New pots start with a £0 budget: set it in Edit pots.</p>
+        )}
+        {(error || nameProblem) && <div className="lp-error lp-small">{error ?? nameProblem}</div>}
+        <div className="lp-modal-buttons">
+          <button className="lp-btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className="lp-btn lp-btn-primary"
+            disabled={saving || chosen.length === 0 || nameProblem !== null}
+            onClick={save}
+          >
+            {saving ? "Saving…" : "Save"}
+          </button>
         </div>
       </div>
     </div>

@@ -66,6 +66,19 @@ export interface Pot {
   is_default?: boolean; // catches spending whose category has no pot
 }
 
+/**
+ * A confirmed category with money in it this month but no pot. Its money in
+ * counts in no pot; its spending counts in the default pot.
+ */
+export interface NoPotCategory {
+  category_id: number;
+  name: string;
+  money_in: Money;
+  payments_in: number;
+  money_out: Money;
+  payments_out: number;
+}
+
 export interface Account {
   id: number;
   name: string;
@@ -90,6 +103,7 @@ export interface PotsResponse {
   unallocated_count: number;
   unpotted_spend: Money;
   unconfirmed_spend?: Money; // spending waiting in To review
+  categories_without_pot?: NoPotCategory[]; // A-Z
   pots: Pot[];
   accounts: Account[];
   last_synced_at: string | null;

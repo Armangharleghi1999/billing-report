@@ -219,6 +219,9 @@ class PotChoice:
     parts: list[tuple[int | None, Decimal]]
     unconfirmed: bool = False
     reason: str = ""
+    # For each part: the confirmed category whose missing pot decided where it
+    # went (no pot for money in, the default pot for spending), else None.
+    no_pot_categories: list[int | None] = field(default_factory=list)
 
 
 def choose_pot(
@@ -252,23 +255,29 @@ def choose_pot(
     actions = label.rule.actions if label.rule is not None else {}
     if actions.get("split"):
         none = default_pot_id if kind == "spend" else None
-        parts = [
-            (pot if pot is not None or not cat else pot_by_category.get(cat, none), share)
-            for (pot, share), cat in zip(
-                _split_by_percent(amount, actions["split"]),
-                (p.get("category_id") for p in actions["split"]),
-            )
-        ]
-        return PotChoice(kind, parts, reason=f"rule {label.rule.id} split")
+        parts, no_pot = [], []
+        for (pot, share), cat in zip(
+            _split_by_percent(amount, actions["split"]),
+            (p.get("category_id") for p in actions["split"]),
+        ):
+            missing = pot is None and bool(cat) and cat not in pot_by_category
+            parts.append((pot if pot is not None or not cat else pot_by_category.get(cat, none),
+                          share))
+            no_pot.append(cat if missing else None)
+        return PotChoice(kind, parts, reason=f"rule {label.rule.id} split",
+                         no_pot_categories=no_pot)
     if actions.get("pot_id"):
         return PotChoice(kind, [(actions["pot_id"], amount)], reason=f"rule {label.rule.id}")
     if confirmed:
         pot = pot_by_category.get(label.category_id)
+        no_pot = [label.category_id if pot is None else None]
         if kind == "spend":
             return PotChoice(kind, [(pot if pot is not None else default_pot_id, amount)],
-                             reason="category's pot" if pot is not None else "default pot")
+                             reason="category's pot" if pot is not None else "default pot",
+                             no_pot_categories=no_pot)
         return PotChoice(kind, [(pot, amount)],
-                         reason="category's pot" if pot is not None else "to review")
+                         reason="category's pot" if pot is not None else "category has no pot",
+                         no_pot_categories=no_pot)
     if kind == "spend":
         return PotChoice(kind, [(default_pot_id, amount)], unconfirmed=True,
                          reason="unconfirmed, default pot")

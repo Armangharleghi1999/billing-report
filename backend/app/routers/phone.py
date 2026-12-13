@@ -28,6 +28,7 @@ from app.schemas.phone import (
     PotBudgetIn,
     PotBudgetsIn,
     PotMonthIn,
+    NoPotCategoryOut,
     PotOut,
     PotsOut,
     RefreshOut,
@@ -138,6 +139,10 @@ async def build_pots(session: AsyncSession, month: str | None) -> PotsOut:
         unallocated_income=summary.unallocated_income,
         unallocated_count=summary.unallocated_count,
         unpotted_spend=summary.unpotted_spend,
+        categories_without_pot=[
+            NoPotCategoryOut(**vars(line))
+            for line in sorted(summary.no_pot.values(), key=lambda c: c.name.lower())
+        ],
         unconfirmed_spend=summary.unconfirmed_spend,
         pots=pots,
         accounts=[
