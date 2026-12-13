@@ -55,10 +55,19 @@ async def first_live_day(session: AsyncSession, bank: str) -> date | None:
     ).scalar()
 
 
+def _in_dates(start: date, end: date):
+    return and_(Transaction.date >= start, Transaction.date <= end)
+
+
 async def countable_transactions(
-    session: AsyncSession, start: date, end: date
+    session: AsyncSession, start: date, end: date, pot_month: str | None = None
 ) -> list[Transaction]:
-    """Live-synced rows, plus statement rows on days live sync doesn't cover."""
+    """Live-synced rows, plus statement rows on days live sync doesn't cover.
+
+    With `pot_month` ("2026-04", for a month's pots), payments moved to that
+    month count wherever they were paid, and payments moved to another month
+    don't count here.
+    """
     pdf_rows = Statement.source.in_(PDF_SOURCES)
     for bank in PDF_SOURCES:
         cutoff = await first_live_day(session, bank)
@@ -70,8 +79,10 @@ async def countable_transactions(
         select(Transaction)
         .join(Statement, Transaction.statement_id == Statement.id)
         .where(
-            Transaction.date >= start,
-            Transaction.date <= end,
+            _in_dates(start, end) if pot_month is None else or_(
+                Transaction.pot_month == pot_month,
+                and_(_in_dates(start, end), Transaction.pot_month.is_(None)),
+            ),
             or_(Transaction.account_id.is_not(None), pdf_rows),
         )
         .order_by(Transaction.date.desc(), Transaction.id.desc())

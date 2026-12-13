@@ -237,7 +237,7 @@ async def compute_month(
 
     # Statements and live bank sync together, live sync winning where both
     # cover a day (see services/sources.py).
-    txns = await countable_transactions(session, start, end)
+    txns = await countable_transactions(session, start, end, month_key(year, month))
     splits = await load_splits(session, [t.id for t in txns])
     for txn in txns:
         choice = pot_map.choose(txn, splits.get(txn.id))

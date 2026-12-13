@@ -7,6 +7,7 @@ import {
   money,
   monthTitle,
   num,
+  setPotMonth,
   setSplits,
   shiftMonth,
   shortDate,
@@ -167,6 +168,11 @@ export function ItemRow({
               {item.origin === "amex statement" ? "Amex" : "Chase"} statement
             </span>
           )}
+          {item.pot_month && (
+            <span className="lp-tag" title="Counts in another month's pots">
+              Counts in {monthTitle(item.pot_month)}
+            </span>
+          )}
           {splitCount > 0 && (
             <span className="lp-tag lp-tag-split" title="Customised allocation">
               Split across {splitCount} pots
@@ -235,6 +241,10 @@ export function MovePotModal({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const isIncome = item.is_credit && item.kind === "transaction";
+  // Which month's pots it counts in (bank payments only).
+  const paidMonth = item.date.slice(0, 7);
+  const countsIn = item.pot_month ?? paidMonth;
+  const [month, setMonth] = useState(countsIn);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -418,6 +428,31 @@ export function MovePotModal({
                 {leftPence === 0 ? "All allocated" : splitProblem}
               </span>
             </div>
+          </div>
+        )}
+
+        {canSplit && (
+          <div className="lp-rule-opts lp-month-move">
+            <label>
+              Counts in{" "}
+              <input
+                type="month"
+                value={month}
+                onChange={(e) => setMonth(e.target.value || paidMonth)}
+                aria-label="Month whose pots this payment counts in"
+              />
+            </label>{" "}
+            <button
+              className="lp-btn lp-btn-small"
+              disabled={saving || month === countsIn}
+              onClick={() => run(() => setPotMonth(item, month === paidMonth ? null : month))}
+            >
+              {month === paidMonth ? "Put back in" : "Move to"} {monthTitle(month)}
+            </button>
+            <p className="lp-muted">
+              Paid in {monthTitle(paidMonth)}. Moving it changes which month's pots it counts in,
+              e.g. to reconcile a payback with the month you paid. Charts keep the real date.
+            </p>
           </div>
         )}
 

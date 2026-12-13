@@ -499,6 +499,7 @@ async def test_schema_upgrade_adds_columns_to_old_table() -> None:
             "status",
             "pot_id",
             "pot_source",
+            "pot_month",
             # rules v2 labelling
             "counterparty",
             "reference",

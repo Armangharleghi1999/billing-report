@@ -72,6 +72,7 @@ class ItemOut(BaseModel):
     why: str | None = None
     pot_id: int | None = None
     pot_source: str | None
+    pot_month: str | None = None  # counts in this month's pots, not the paid month
     card_name: str | None = None
     # Where the row comes from: bank (live sync), amex statement,
     # chase statement, or apple pay
@@ -112,6 +113,12 @@ class SetPotIn(BaseModel):
     save_rule: bool = False
     # When saving a rule, require this exact amount too (standing orders).
     match_amount: bool = False
+
+
+class PotMonthIn(BaseModel):
+    """The month whose pots a payment counts in; null for the month it was paid."""
+
+    month: str | None = Field(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
 
 
 class SplitIn(BaseModel):

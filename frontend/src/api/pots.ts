@@ -111,6 +111,8 @@ export interface Item {
   why?: string | null;
   pot_id: number | null;
   pot_source: string | null;
+  // Counts in this month's pots ("2026-04") rather than the month it was paid
+  pot_month?: string | null;
   card_name: string | null;
   // bank (live sync), amex statement, chase statement, apple pay
   origin?: string | null;
@@ -184,6 +186,13 @@ export const setSplits = (item: Item, splits: { pot_id: number; amount: string }
   request<Item>(`/transactions/${item.id}/splits`, {
     method: "PUT",
     body: JSON.stringify({ splits }),
+  });
+
+/** Count a payment in another month's pots; null puts it back in the month it was paid. */
+export const setPotMonth = (item: Item, month: string | null) =>
+  request<Item>(`/transactions/${item.id}/month`, {
+    method: "PUT",
+    body: JSON.stringify({ month }),
   });
 
 export const clearSplits = (item: Item) =>

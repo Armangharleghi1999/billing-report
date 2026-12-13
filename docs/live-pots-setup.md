@@ -167,6 +167,7 @@ All routes need `Authorization: Bearer <device token>`.
 | `POST /api/app/payments/{id}/label` | Choose a category: `{category_id, scope}` (one, future, payer_amount, past_and_future) |
 | `POST /api/app/merchants/{id}/always-review` | Ask about every payment from this merchant |
 | `PUT /api/app/transactions/{id}/pot` | Move a transaction to a pot; `save_rule` adds a rule for that payer |
+| `PUT /api/app/transactions/{id}/month` | Count a transaction in another month's pots (`{"month": "2026-04"}`; `null` puts it back). Charts keep the real date |
 | `POST /api/app/taps` | Called by the Shortcut |
 | `PUT /api/app/taps/{id}/pot`, `DELETE /api/app/taps/{id}` | Fix or remove a tap |
 | `PUT /api/app/pots` | Edit pots: save several budgets at once (`{"budgets": [{"pot_id", "monthly_budget"}]}`). `?month=` is this month (default) or next; the budgets apply from that month on, except in months set separately. Past months keep theirs (422) |

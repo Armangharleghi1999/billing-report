@@ -27,6 +27,7 @@ from app.schemas.phone import (
     ItemOut,
     PotBudgetIn,
     PotBudgetsIn,
+    PotMonthIn,
     PotOut,
     PotsOut,
     RefreshOut,
@@ -190,7 +191,7 @@ async def _items_for_month(
     """The same rows the pot totals count (services/sources.py)."""
     start, end = month_bounds(year, mon)
     return (
-        await countable_transactions(session, start, end),
+        await countable_transactions(session, start, end, month_key(year, mon)),
         await countable_taps(session, start, end),
     )
 
@@ -244,6 +245,7 @@ def _txn_item(
         **_label_fields(t, pot_map, merchants),
         pot_id=t.pot_id,
         pot_source=t.pot_source,
+        pot_month=t.pot_month,
         origin="bank" if t.account_id is not None else _ORIGIN.get(source or "", source),
         splits=[SplitOut(pot_id=s.pot_id, amount=s.amount) for s in splits or []],
         pot_amount=pot_amount,
@@ -362,6 +364,23 @@ async def set_transaction_pot(
         txn.pot_source = None
         await session.flush()
         await relabel(session)
+    await session.commit()
+    pot_map = await load_pot_map(session)
+    return _txn_item(txn, pot_map, await statement_source_by_id(session),
+                     merchants=await merchants_by_id(session))
+
+
+@router.put("/transactions/{txn_id}/month", response_model=ItemOut)
+async def set_transaction_month(
+    txn_id: int, body: PotMonthIn, session: AsyncSession = Depends(get_session)
+) -> ItemOut:
+    """Count a payment in another month's pots (or back in the month it was
+    paid, with null). Its pot and category stay as they are."""
+    txn = await session.get(Transaction, txn_id)
+    if txn is None:
+        raise HTTPException(404, "Transaction not found")
+    paid = month_key(txn.date.year, txn.date.month)
+    txn.pot_month = body.month if body.month != paid else None
     await session.commit()
     pot_map = await load_pot_map(session)
     return _txn_item(txn, pot_map, await statement_source_by_id(session),

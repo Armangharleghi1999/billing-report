@@ -20,6 +20,7 @@ _TRANSACTION_COLUMNS: dict[str, str] = {
     "status": "VARCHAR DEFAULT 'booked'",
     "pot_id": "INTEGER REFERENCES pots(id) ON DELETE SET NULL",
     "pot_source": "VARCHAR",
+    "pot_month": "VARCHAR(7)",
     # rules v2 labelling (shadow until switch-over)
     "counterparty": "VARCHAR",
     "reference": "VARCHAR",

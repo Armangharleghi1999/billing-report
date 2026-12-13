@@ -53,6 +53,10 @@ class Transaction(Base):
         Integer, ForeignKey("pots.id", ondelete="SET NULL"), nullable=True
     )
     pot_source: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Counts in this month's pots ("2026-04") instead of the month it was paid,
+    # e.g. a friend's June payback reconciling April. Pots only; charts keep
+    # the real date.
+    pot_month: Mapped[str | None] = mapped_column(String(7), nullable=True)
     # --- Rules v2 labelling (filled by app/labelling; see docs/rules-v2-design.md).
     # Until switch-over these are a shadow of the old `category`, which the app
     # still reads.
