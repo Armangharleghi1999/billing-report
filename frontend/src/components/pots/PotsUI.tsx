@@ -503,3 +503,73 @@ export function ErrorPanel({ error, onRetry }: { error: Error; onRetry?: () => v
     </div>
   );
 }
+
+// -- Removing an Apple Pay tap ---------------------------------------------
+
+const SKIP_TAP_CONFIRM_KEY = "pots.skipTapRemoveConfirm";
+
+/** "Don't ask again" for removing taps, kept in this browser (Settings turns it back on). */
+export const skipTapRemoveConfirm = (): boolean =>
+  localStorage.getItem(SKIP_TAP_CONFIRM_KEY) === "1";
+
+export function setSkipTapRemoveConfirm(skip: boolean): void {
+  if (skip) localStorage.setItem(SKIP_TAP_CONFIRM_KEY, "1");
+  else localStorage.removeItem(SKIP_TAP_CONFIRM_KEY);
+}
+
+/** Asks before removing a tap, with a "Don't ask again" box. */
+export function RemoveTapModal({
+  item,
+  onCancel,
+  onConfirm,
+}: {
+  item: Item;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const [dontAsk, setDontAsk] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  return (
+    <div className="lp-modal-backdrop" onClick={onCancel}>
+      <div
+        className="lp-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Remove Apple Pay tap"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3>Remove this Apple Pay tap?</h3>
+        <ItemRow item={item} />
+        <div className="lp-rule-opts">
+          <label>
+            <input
+              type="checkbox"
+              checked={dontAsk}
+              onChange={(e) => setDontAsk(e.target.checked)}
+            />{" "}
+            Don't ask again
+          </label>
+          <p className="lp-muted">You can turn this question back on in Settings.</p>
+        </div>
+        <div className="lp-modal-buttons">
+          <button className="lp-btn" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            className="lp-btn lp-btn-danger"
+            onClick={() => {
+              if (dontAsk) setSkipTapRemoveConfirm(true);
+              onConfirm();
+            }}
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
