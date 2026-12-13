@@ -27,6 +27,8 @@ def bank_key(source: str, institution: str | None) -> str:
     """
     if source in {"amex", "chase"}:
         return source
+    if source == "barclaycard":
+        return "barclays"  # the same lines as Barclaycard via Lunch Flow
     inst = (institution or "").lower()
     if "american express" in inst or "amex" in inst:
         return "amex"

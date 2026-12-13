@@ -1,6 +1,6 @@
 """Which transactions count, when both statements and live bank sync exist.
 
-Uploaded PDF statements (Amex, Chase) and live bank sync (Lunch Flow) can
+Uploaded PDF statements (Amex, Chase, Barclaycard) and live bank sync (Lunch Flow) can
 describe the same payments. For each bank, live sync is the record from the
 first day it has data; before that, and for banks with no live link, the
 statements are. Apple Pay taps count until the bank's own record
@@ -20,11 +20,15 @@ from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
 
 # Statement sources that are uploaded PDFs (not live sync).
-PDF_SOURCES = ("amex", "chase")
+PDF_SOURCES = ("amex", "chase", "barclaycard")
 
 # Names each statement bank goes by, in Apple Pay card names and in the
 # institution Lunch Flow reports ("American Express", "Chase Bank").
-BANK_NAMES = {"amex": ("amex", "american express"), "chase": ("chase",)}
+BANK_NAMES = {
+    "amex": ("amex", "american express"),
+    "chase": ("chase",),
+    "barclaycard": ("barclaycard",),
+}
 
 
 def bank_of_card(card_name: str | None) -> str | None:

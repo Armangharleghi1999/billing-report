@@ -187,7 +187,8 @@ async def _items_for_month(
     )
 
 
-_ORIGIN = {"lunchflow": "bank", "amex": "amex statement", "chase": "chase statement"}
+_ORIGIN = {"lunchflow": "bank", "amex": "amex statement", "chase": "chase statement",
+           "barclaycard": "barclaycard statement"}
 
 
 def _label_fields(t: Transaction | TapEvent, pot_map: PotMap,

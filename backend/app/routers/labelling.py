@@ -48,7 +48,8 @@ from app.services.sources import countable_taps, countable_transactions, stateme
 router = APIRouter(prefix="/api/labelling", tags=["labelling"])
 
 _ALL = (date(1900, 1, 1), date(2999, 12, 31))
-_ORIGIN = {"lunchflow": "bank", "amex": "Amex statement", "chase": "Chase statement"}
+_ORIGIN = {"lunchflow": "bank", "amex": "Amex statement", "chase": "Chase statement",
+           "barclaycard": "Barclaycard statement"}
 LEARNED_SOURCES = (None, "rule", "history")
 
 

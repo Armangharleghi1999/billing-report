@@ -86,7 +86,7 @@ export default function Upload() {
         Upload Statement
       </h2>
       <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 24 }}>
-        Drop one or more AMEX or Chase PDF statements. The source is detected automatically.
+        Drop one or more Amex, Chase or Barclaycard PDF statements. The source is detected automatically.
       </p>
 
       {/* Drop zone */}
@@ -114,7 +114,7 @@ export default function Upload() {
               Drag & drop one or more PDFs here, or click to browse
             </p>
             <p style={{ fontSize: 13, color: "var(--text-muted)" }}>
-              Accepted: .pdf — AMEX or Chase statements (auto-detected)
+              Accepted: .pdf — Amex, Chase or Barclaycard statements (auto-detected)
             </p>
           </div>
         )}

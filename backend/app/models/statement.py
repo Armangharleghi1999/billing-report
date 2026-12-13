@@ -10,7 +10,7 @@ class Statement(Base):
     __tablename__ = "statements"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    source: Mapped[str] = mapped_column(String, nullable=False)  # 'amex' | 'chase'
+    source: Mapped[str] = mapped_column(String, nullable=False)  # 'amex' | 'chase' | 'barclaycard' | 'lunchflow'
     filename: Mapped[str] = mapped_column(String, nullable=False)
     period_start: Mapped[date | None] = mapped_column(Date, nullable=True)
     period_end: Mapped[date | None] = mapped_column(Date, nullable=True)

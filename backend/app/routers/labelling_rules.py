@@ -41,7 +41,8 @@ from app.services.sources import PDF_SOURCES
 
 router = APIRouter(prefix="/api/labelling", tags=["labelling"])
 
-_PDF_NAMES = {"amex": "Amex statements", "chase": "Chase statements"}
+_PDF_NAMES = {"amex": "Amex statements", "chase": "Chase statements",
+              "barclaycard": "Barclaycard statements"}
 MAX_ITEMS = 100
 
 

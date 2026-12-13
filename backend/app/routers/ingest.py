@@ -21,9 +21,12 @@ from app.schemas.transaction import (
 from app.labelling.live import relabel
 from app.services.deduplication import check_duplicates
 from app.services.pdf_parser.amex import AmexParser
+from app.services.pdf_parser.barclaycard import BarclaycardParser
 from app.services.pdf_parser.base import ParsedTransaction
 from app.services.pdf_parser.chase import ChaseParser
 from app.services.sources import first_live_day
+
+PARSERS = {"amex": AmexParser, "chase": ChaseParser, "barclaycard": BarclaycardParser}
 
 # Statement sources that come from live bank sync rather than a PDF upload.
 LIVE_SOURCES = ("lunchflow",)
@@ -38,21 +41,24 @@ def _first_pages_text(pdf_bytes: bytes) -> str:
 
 
 def _detect_source(pdf_bytes: bytes) -> str:
-    """Auto-detect statement source (amex/chase) from PDF text content."""
+    """Auto-detect statement source (amex/chase/barclaycard) from PDF text content."""
     text = _first_pages_text(pdf_bytes)
 
     if "AMERICAN EXPRESS" in text or "AMEXBANK" in text:
         return "amex"
     # Check before Chase: "PURCHASE" contains "CHASE".
-    if "BARCLAYCARD" in text or "BARCLAYS" in text:
+    if "BARCLAYCARD" in text:
+        return "barclaycard"
+    if "BARCLAYS" in text:
         raise HTTPException(
-            422, "Barclays and Barclaycard statements can't be imported yet."
+            422, "Barclays current account statements can't be imported yet."
         )
     if "CHASE" in text or "JPMORGAN" in text:
         return "chase"
     raise HTTPException(
         422,
-        "Could not detect statement source. Ensure the PDF is an AMEX or Chase statement.",
+        "Could not detect statement source. Ensure the PDF is an Amex, Chase or "
+        "Barclaycard statement.",
     )
 
 
@@ -88,16 +94,16 @@ async def ingest_statement(
     source: str | None = Form(default=None),
     session: AsyncSession = Depends(get_session),
 ) -> IngestResult:
-    """Upload a PDF bank statement (AMEX or Chase), parse it, check for duplicates.
+    """Upload a PDF statement (Amex, Chase or Barclaycard), parse it, check for duplicates.
 
     The `source` field is optional — if omitted, the source is auto-detected from the PDF.
     """
     pdf_bytes = await file.read()
 
     if source:
-        if source not in ("amex", "chase"):
+        if source not in PARSERS:
             raise HTTPException(
-                400, f"Unsupported source: {source}. Use 'amex' or 'chase'."
+                400, f"Unsupported source: {source}. Use 'amex', 'chase' or 'barclaycard'."
             )
     else:
         source = _detect_source(pdf_bytes)
@@ -112,7 +118,7 @@ async def ingest_statement(
         raise HTTPException(409, "This PDF has already been imported.")
 
     # Parse
-    parser = AmexParser() if source == "amex" else ChaseParser()
+    parser = PARSERS[source]()
     parsed_txns = parser.parse(pdf_bytes)
     period_start, period_end = parser.detect_period(pdf_bytes)
 

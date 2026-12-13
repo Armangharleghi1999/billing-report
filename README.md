@@ -1,6 +1,6 @@
 # Spending Visualiser
 
-A full-stack app that ingests PDF bank statements (AMEX and Chase), persists data to SQLite, and presents month-to-month financial analytics via an interactive dashboard.
+A full-stack app that ingests PDF bank statements (Amex, Chase and Barclaycard), persists data to SQLite, and presents month-to-month financial analytics via an interactive dashboard.
 
 ## Live pots (iPhone)
 
@@ -48,7 +48,7 @@ The dashboard opens at `http://localhost:5173`. API calls are proxied to the bac
 ## Usage
 
 1. Open the dashboard and go to **Upload**.
-2. Drag & drop one or more AMEX or Chase PDF statements — the source is detected automatically.
+2. Drag & drop one or more Amex, Chase or Barclaycard PDF statements — the source is detected automatically.
 3. The app parses transactions, categorises them, and checks for duplicates.
 4. View spending breakdowns on the **Dashboard** page (charts for monthly spend by category, income vs expenses, top merchants, spending flow).
 5. Confirm or correct categories in **To review** (payments grouped by merchant), or per payment on the **Transactions** page.
@@ -62,7 +62,7 @@ backend/
   app/
     routers/        # FastAPI endpoints (ingest, transactions, analytics, labelling, categories, budgets, phone, ...)
     labelling/      # Cleaners, merchants, the decision engine, corrections, the switch-over
-    services/       # PDF parsers (AMEX, Chase), dedup, analytics, pots, live sync
+    services/       # PDF parsers (Amex, Chase, Barclaycard), dedup, analytics, pots, live sync
     models/         # SQLAlchemy ORM models
     schemas/        # Pydantic request/response schemas
   tests/            # pytest test suite

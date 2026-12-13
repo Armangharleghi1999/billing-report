@@ -108,6 +108,18 @@ Fixtures are in `tests/fixtures/cleaning/`.
 The cleaners are pure functions and tested with fixtures, so adding Barclays or
 a new aggregator means adding one module and one fixture file.
 
+Phase 6 added Barclaycard PDF statements (`services/pdf_parser/barclaycard.py`,
+source `barclaycard`). Their lines read like Barclaycard via Lunch Flow
+("Name, Town"), so they use the `barclays` cleaner and resolve to the same
+merchants. The statement has two columns and a long list runs on into the
+right one, so each page is read left column then right, keeping only lines
+shaped like transactions; lines under "Payments towards your account" are
+money in. Checked against 11 real statements (kept out of the repo): the
+spending and payment totals match each statement's own summary. Tests use a
+made-up PDF written by `tests/pdf_builder.py`. As with Amex and Chase, lines
+on days the Lunch Flow link ("Barclaycard UK") already covers are skipped.
+Barclays current account statements are still refused at upload.
+
 ### 3.3 Stage 2: find the merchant or payee
 
 The cleaned `counterparty` is resolved to an entity, in this order:
