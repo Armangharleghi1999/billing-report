@@ -141,7 +141,7 @@ async def cmd_pots(month: str | None) -> None:
     print(f"  {'Total':<20} £{pots.total_remaining:>9.2f}")
     if pots.unallocated_count:
         print(
-            f"  {pots.unallocated_count} payment(s) in, £{pots.unallocated_income} to sort"
+            f"  {pots.unallocated_count} payment(s) in, £{pots.unallocated_income} to review"
         )
 
 

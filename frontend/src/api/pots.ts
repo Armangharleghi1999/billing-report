@@ -160,9 +160,6 @@ export const refreshPots = () =>
 export const fetchPotItems = (potId: number, month?: string) =>
   request<Item[]>(`/pots/${potId}/items${monthQuery(month)}`);
 
-export const fetchToSort = (month?: string) =>
-  request<Item[]>(`/to-sort${monthQuery(month)}`);
-
 export const fetchAccounts = () => request<Account[]>("/accounts");
 
 export function moveItem(

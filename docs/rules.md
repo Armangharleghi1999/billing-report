@@ -1,90 +1,85 @@
-# Rules and categorisation
+# How payments are labelled
 
-Every payment goes through two stages. First it gets a **category** (Groceries,
-Transfers, Income…). Then the category, plus a few overrides, decides which
-**pot** the money counts against. Categorising and choosing a pot use separate
-rules.
+Every payment gets a **category** (Groceries, Rent & mortgage, Money from
+people…), and the category decides which **pot** it counts against. This page
+explains how that works today. The full design, with the reasons behind it,
+is in [rules-v2-design.md](rules-v2-design.md).
 
-## 1. Categorisation rules
+Code: [`app/labelling/`](../backend/app/labelling/)
 
-Code: [`categoriser.py`](../backend/app/services/categoriser.py)
+## 1. Label states
 
-- A rule is a regular expression plus the category it gives, stored in the
-  `categorization_rules` table. Rules are edited on the Rules page, or seeded
-  from `seed.json`.
-- Rules are loaded into memory, **highest priority first**. Matching is
-  case-insensitive, and **the first rule that matches wins**. If none match,
-  the category is `Other`.
-- **What the rules are matched against:**
-  - For a bank-synced payment: the description, with Lunch Flow's merchant
-    field added in front when the description doesn't already contain it. This
-    catches payroll references and card merchants the description leaves out.
-  - For a PDF statement line: the line text only.
-  - For an Apple Pay tap: the merchant name.
-- **Money in vs money out:** `Income` and `Money From Friends` rules only apply
-  to money coming in. Those rules are deliberately loose, e.g. "KFC" for a
-  friend paying you back for KFC, so they mustn't catch your own KFC purchase.
-- **Manual changes are kept.** Every transaction records how it got its
-  category (`category_source`): `rule` or `manual`. When rules change, a rescan
-  re-runs them over every transaction but only updates rule-set ones. It also
-  keeps each rule's match count and the last time it matched.
+Each payment (and Apple Pay tap) is in one of three states:
 
-## 2. What kind of money it is
-
-Code: `classify` in [`pots.py`](../backend/app/services/pots.py)
-
-The category sorts each payment into one of four kinds:
-
-| Kind | Categories | Effect |
+| State | Meaning | Where it shows |
 | --- | --- | --- |
-| Internal | `Transfers`, `Savings`, `Investments`, `Payment` | Money moving between your own accounts, such as a card repayment, which shows up on both the card and the current account. Never counts as spending or income; otherwise every card purchase would be counted twice. |
-| Salary | Money in with the `Income` category | Shown on its own and not put in a pot. |
-| Income | Any other money in | Refunds, friends paying you back. Reduces a pot's net spend. |
-| Spend | Everything else | Counts against a pot. |
+| **Confirmed** | You chose it, or a rule or the merchant's usual category gave it | Its category everywhere |
+| **Suggested** | A good guess (the UK merchant list, a similar payment) | **To review**, as "Groceries?" |
+| **Unknown** | Nothing recognised it | **To review**, with *Choose a category* |
 
-## 3. Choosing the pot
+Unconfirmed spending counts in the default pot (Everything else) and shows as
+its own **To review** slice in charts and budgets until you confirm it.
+Unconfirmed money in counts in no pot.
 
-Code: `PotMap` and `allocate` in [`pots.py`](../backend/app/services/pots.py)
+## 2. The pipeline
 
-Each pot owns a set of categories, and one pot can be the **default**. The
-first of these that applies decides where the money goes:
+1. **Clean** the description, one cleaner per source (Lunch Flow, Chase,
+   Amex, Barclays): strip card numbers, locations, processor prefixes.
+2. **Find the merchant or payee.** A merchant is an entity with aliases, so
+   "SAINSBURYS S/MKTS" and "Sainsbury's Local" are one merchant.
+3. **Spot transfers** between your own accounts (pairs of equal and
+   opposite payments, card repayments, your own name).
+4. **Categorise**, first match wins:
+   1. a category you set by hand on this payment;
+   2. a **rule** (conditions on merchant, amount, direction, text; the most
+      specific wins);
+   3. the merchant's **usual category** (separate ones for money out and
+      money in);
+   4. a suggestion from the UK merchant list or similar past payments;
+   5. nothing: unknown.
+5. **Choose the pot**: a split or a pot you chose by hand; else the pot that
+   owns the category; else the default pot.
 
-1. **A split:** the payment has been divided across pots (the
-   `transaction_splits` table). Each part goes to its pot, and the parts must
-   add up to the payment.
-2. **A pot set on the transaction itself** (`pot_id`), either chosen by hand
-   or set by an income rule. `pot_source` records which: `manual`, `rule` or
-   `split`.
-3. **The pot that owns the category.**
-4. **Otherwise:** spending goes to the default pot (Everything else). Money in
-   goes to no pot and waits in **To sort**, because we'd rather ask than guess.
-   The exception is a refund: it's categorised like the original purchase, so
-   it goes back to that pot.
+Some merchants sell all sorts (Amazon, PayPal, a bare "Stripe"), so they are
+**checked every time**: they never get a usual category, and each payment
+waits in To review, where you can split it across pots.
 
-## 4. Income rules
+## 3. Correcting a label
 
-Code: the `income_rules` table, `apply_income_rules` in
-[`pots.py`](../backend/app/services/pots.py)
+Change a category in **To review** or on **Transactions** (*More…*) and
+choose how far it reaches:
 
-Income rules are separate from categorisation rules. They send incoming money
-straight to a pot. A rule matches a regex on the description and can also
-require an exact amount, e.g. "J SMITH" + £750 → Rent & bills. They only touch
-"income" payments that have no pot set yet. They're usually created from the
-To sort screen ("Always use this pot for this payer").
+- **Just this one**: only this payment. Rescans keep it.
+- **This and future**: the merchant's usual category from now on. Earlier
+  payments you confirmed keep theirs.
+- **Past and future**: every payment from the merchant, after a preview where
+  you can untick any to leave alone.
+- For money in: **Only when it's £X** (a rule for that payer and amount) or
+  **Always for this payer**.
+
+Every change relabels all payments (about a second for a few thousand).
+
+## 4. Rules
+
+Rules are for when the merchant alone isn't enough: "money in from A Flatmate
+with RENT in the description: 80% Rent & mortgage, 20% Bills", or "a payment
+platform, within an amount range: Rent & mortgage". They live in the `rules` table and are listed in words
+on the **Labelling** page.
+
+## 5. Categories
+
+Shipped categories each have a **kind**: *spend*, *income*, *salary* or
+*internal* (between your own accounts, never counted as spending or income).
+On **Labelling › Categories** you can add your own, rename, hide (choosing
+where its merchants' usual category moves), and choose each category's pot.
 
 ## Things that catch people out
 
-- **Order matters.** Because the first match wins, a loose high-priority
-  pattern can take payments meant for another rule. `ROUND` once matched
-  "Grounded Coffee"; anchor patterns or use `\b`.
 - **A pending payment being booked by the bank** creates a new row. The sync
-  carries a manual category, manual pot or split over to it, so your choices
-  aren't lost.
+  carries a hand-set category, pot or split over to it.
 - **Statements and live sync overlap.**
   [`sources.py`](../backend/app/services/sources.py) decides which source
-  counts on which day, so a payment isn't counted twice before it's even
-  categorised.
-- **The Dashboard and Budgeting pages** use the same internal categories, so
-  their totals agree with the pots.
-- **Seven tests in `test_categoriser.py` fail** and are older than the pots
-  work. Treat that file as stale rather than as the specification.
+  counts on which day, so a payment isn't counted twice.
+- **Your decisions file.** Until every decision has a screen, some live in
+  `data/labelling/decisions.json` (git-ignored, it names real people). The
+  switch-over applies it once; see the design doc §10.

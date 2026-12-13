@@ -51,29 +51,28 @@ The dashboard opens at `http://localhost:5173`. API calls are proxied to the bac
 2. Drag & drop one or more AMEX or Chase PDF statements — the source is detected automatically.
 3. The app parses transactions, categorises them, and checks for duplicates.
 4. View spending breakdowns on the **Dashboard** page (charts for monthly spend by category, income vs expenses, top merchants, spending flow).
-5. Browse and re-categorise individual transactions on the **Transactions** page.
-6. Manage categorisation rules and categories on the **Rules** page (add, edit, enable/disable, delete rules; manage the category list via the Categories tab).
+5. Confirm or correct categories in **To review** (payments grouped by merchant), or per payment on the **Transactions** page.
+6. Check what was learned, read your rules and manage categories on the **Labelling** page.
 7. Set and track spending budgets on the **Budgeting** page.
-8. Use the **Recategorise** button on the Dashboard to re-apply all rules to existing auto-categorised transactions.
 
 ## Project Structure
 
 ```
 backend/
   app/
-    routers/        # FastAPI endpoints (ingest, transactions, analytics, rules, categories, budgets, merchant_notes, auth)
-    services/       # PDF parsers (AMEX, Chase), categoriser, dedup, analytics
+    routers/        # FastAPI endpoints (ingest, transactions, analytics, labelling, categories, budgets, phone, ...)
+    labelling/      # Cleaners, merchants, the decision engine, corrections, the switch-over
+    services/       # PDF parsers (AMEX, Chase), dedup, analytics, pots, live sync
     models/         # SQLAlchemy ORM models
     schemas/        # Pydantic request/response schemas
   tests/            # pytest test suite
-  categorisation_rules.json  # Legacy seed file (personal, git-ignored) — rules live in the database
 frontend/
   src/
-    pages/          # Dashboard, Upload, Transactions, Rules, Settings, Budgeting
+    pages/          # Dashboard, Upload, Transactions, Labelling, Settings, Budgeting, pots/ (Pots, To review)
     components/     # Charts (MonthlySpendByCategory, IncomeVsExpenses, SpendingFlow, MerchantBreakdown,
                     #   CategoryMonthTable, CategoryPieChart, CategoryDrilldown, UnspentMoney),
                     #   UploadZone, DuplicateReviewModal,
-                    #   RuleAddForm, RuleEditRow, RuleStats, CategoriesTab,
+                    #   labelling/CorrectionSheet, pots/PotsUI,
                     #   BudgetForm, BudgetCreateChoice, BudgetComparison
     hooks/          # useCategories, useFetch, useGraphSettings
     api/            # Typed API client
@@ -83,71 +82,22 @@ main.py             # Root entry point for uvicorn
 
 ---
 
-## Category Management
+## Categories and labelling
 
-Categories are the core of the analytics — every chart, KPI, and table is grouped by category. Both the category list and the categorisation rules are **managed entirely through the UI** on the **Rules page** and stored in the database.
+Every payment gets a category, and the category decides its pot. Payments are
+labelled by merchant: each merchant has a usual category, rules cover the
+cases a merchant alone can't, and anything unsure waits in **To review** as a
+suggestion until you confirm it. Categories have a *kind* (spend, income,
+salary, or internal for money moving between your own accounts), so the
+analytics no longer depend on special category names.
 
-### How rules work
+- **Correct a label** in To review or on Transactions, and choose how far it
+  reaches: just this one, this and future, or past and future.
+- **Add, rename, hide or choose the pot** for a category on **Labelling ›
+  Categories**. Hiding keeps past payments as they are.
 
-Each rule is a case-insensitive regex matched against the transaction description. Rules are evaluated **in order of priority — the first match wins**. Transactions with no matching rule are assigned the default category (`"Other"`).
-
-Rules can be added, edited, reordered, toggled, and deleted on the **Rules** page. They are stored in the `CategorizationRule` database table — not in a flat file.
-
-### Special categories (analytics behaviour)
-
-These category names have hardcoded meaning in the analytics engine:
-
-| Category | Behaviour |
-|---|---|
-| `Income` | Excluded from expense totals. Chase credit transactions in this category are counted as income in the Income vs Expenses chart. |
-| `Money From Friends` | Counted as income separately. Shown as its own line in the chart and KPI card. Included in savings rate. |
-| `Savings` | Excluded from expense totals and spend charts. |
-| `Investments` | Excluded from expense totals and spend charts. |
-| anything else (inc. `Transfers`) | Counted as an expense and shown in all spend charts. |
-
----
-
-### Adding a new category
-
-**Step 1 — create the category**
-
-Go to the **Rules** page → **Categories** tab. Click **Add Category**, enter the name, and save. The category immediately becomes available in all UI dropdowns (it is served live from `/api/categories`).
-
-**Step 2 — add a rule to match transactions**
-
-On the **Rules** page → **Rules** tab, click **Add Rule**. Enter a regex pattern and assign it to the new category. Place higher-priority rules above broader ones using the priority ordering.
-
-Patterns are case-insensitive regexes. Use `|` for alternatives, `\b` for word boundaries. Test your regex at [regex101.com](https://regex101.com) with the Python flavour.
-
-**Step 3 — re-apply rules to existing transactions**
-
-Click the **Recategorise** button on the Dashboard. This re-runs all rules against every transaction that was auto-categorised (i.e. `category_source = "rule"`). Manually set categories are preserved.
-
-Alternatively, call the API directly:
-
-```bash
-curl -X POST http://localhost:8000/api/transactions/recategorise
-```
-
----
-
-### Deleting a category
-
-**Step 1 — update or remove rules that use this category**
-
-On the **Rules** page → **Rules** tab, find any rules assigned to the category being deleted. Either delete them or reassign them to an existing category.
-
-**Step 2 — delete the category**
-
-On the **Rules** page → **Categories** tab, click the delete icon next to the category. This cascades: any rules still assigned to it are also removed.
-
-> **Note:** Deleting a category removes it from the dropdowns but does not retroactively recategorise transactions already stored with that category. Those will continue to appear in charts until recategorised.
-
-**Step 3 — re-apply rules and clean up existing transactions**
-
-Click **Recategorise** on the Dashboard (or `curl -X POST http://localhost:8000/api/transactions/recategorise`) to re-run rules against all auto-categorised transactions.
-
-If any transactions were **manually** set to the deleted category, they will not be touched by the recategorise step. Find and fix them on the **Transactions** page by filtering by the old category name.
+See [docs/rules.md](docs/rules.md) for how it works and
+[docs/rules-v2-design.md](docs/rules-v2-design.md) for the design.
 
 ---
 

@@ -29,9 +29,9 @@ iPhone app (later)  ────────────────────
   `Investments` and `Payment`.
 - **Salary** (category `Income`) is shown as income for the month, not added
   to a pot.
-- **Other money in** is added to a pot by an income rule (payer, optional
-  exact amount, or a keyword in the reference). Anything no rule covers waits
-  in the "to sort" list.
+- **Other money in** goes to the pot of its category (Money from people
+  paying you back for a meal goes back into Eating out). Money in with no
+  confirmed category waits in **To review**.
 
 ## 1. Pick the home machine
 
@@ -157,8 +157,8 @@ All routes need `Authorization: Bearer <device token>`.
 | `GET /api/app/pots?month=YYYY-MM` | Pots with budget, spent, pending, money in, remaining, pace status |
 | `POST /api/app/refresh` | Pull from Lunch Flow now (at most every 2 minutes), then pots |
 | `GET /api/app/pots/{id}/items` | This month's transactions and taps in a pot |
-| `GET /api/app/to-sort` | Money in with no pot, and spending no rule recognised |
-| `PUT /api/app/transactions/{id}/pot` | Move a transaction to a pot; `save_rule` adds an income rule for that payer |
+| `GET /api/app/to-sort` | This month's payments waiting in To review (not confirmed) |
+| `PUT /api/app/transactions/{id}/pot` | Move a transaction to a pot; `save_rule` adds a rule for that payer |
 | `POST /api/app/taps` | Called by the Shortcut |
 | `PUT /api/app/taps/{id}/pot`, `DELETE /api/app/taps/{id}` | Fix or remove a tap |
 | `PUT /api/app/pots` | Edit pots: save several monthly budgets at once (`{"budgets": [{"pot_id", "monthly_budget"}]}`, optional `?month=` for the month returned) |
@@ -168,7 +168,7 @@ All routes need `Authorization: Bearer <device token>`.
 ## Keeping personal data out of git
 
 The repo is public. Statements, databases, `backend/seed.json` and
-`backend/categorisation_rules.json` are git-ignored. A pre-commit check
+`data/labelling/decisions.json` are git-ignored. A pre-commit check
 (`scripts/check_personal_data.py`) blocks a commit that adds data files, or
 lines that look like card numbers, sort codes, IBANs, NI numbers or email
 addresses. Turn it on once per clone:
