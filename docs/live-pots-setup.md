@@ -157,7 +157,13 @@ All routes need `Authorization: Bearer <device token>`.
 | `GET /api/app/pots?month=YYYY-MM` | Pots with budget, spent, pending, money in, remaining, pace status |
 | `POST /api/app/refresh` | Pull from Lunch Flow now (at most every 2 minutes), then pots |
 | `GET /api/app/pots/{id}/items` | This month's transactions and taps in a pot |
-| `GET /api/app/to-sort` | This month's payments waiting in To review (not confirmed) |
+| `GET /api/app/to-sort` | This month's payments waiting in To review (not confirmed); older app versions |
+| `GET /api/app/review` | To review as on the web: every month, grouped by merchant, always-reviewed, money in |
+| `GET /api/app/categories` | Categories you can choose (hidden ones left out) |
+| `POST /api/app/review/confirm` | Confirm a merchant's group: `{merchant_id, category_id}` |
+| `POST /api/app/payments/{id}/confirm` | Confirm one payment's suggestion |
+| `POST /api/app/payments/{id}/label` | Choose a category: `{category_id, scope}` (one, future, payer_amount, past_and_future) |
+| `POST /api/app/merchants/{id}/always-review` | Ask about every payment from this merchant |
 | `PUT /api/app/transactions/{id}/pot` | Move a transaction to a pot; `save_rule` adds a rule for that payer |
 | `POST /api/app/taps` | Called by the Shortcut |
 | `PUT /api/app/taps/{id}/pot`, `DELETE /api/app/taps/{id}` | Fix or remove a tap |

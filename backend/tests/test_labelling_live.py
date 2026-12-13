@@ -509,3 +509,43 @@ async def test_bare_processor_is_reviewed_one_payment_at_a_time(client, live: As
     # Assert: no group, and no usual category for "Stripe"
     assert body["groups"] == [] and len(body["each"]) == 2
     assert resp.status_code == 422
+
+
+# --- the phone's To review -------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_phone_to_review_shows_and_confirms_the_same_groups(
+    client, live: AsyncSession
+) -> None:
+    # Arrange: two payments from a list brand, waiting as a suggestion
+    from app.services.device_auth import create_device
+
+    first, second = await _add(live, [
+        (date(2026, 11, 2), "GREGGS 1234 LONDON", "2.50"),
+        (date(2026, 11, 9), "GREGGS 1234 LONDON", "3.10"),
+    ])
+    await relabel(live)
+    _, token = await create_device(live, "iPhone")
+    await live.commit()
+    headers = {"Authorization": f"Bearer {token}"}
+    coffee = await _cat(live, "coffee_snacks")
+
+    # Act
+    refused = await client.get("/api/app/review")
+    before = (await client.get("/api/app/review", headers=headers)).json()
+    web = (await client.get("/api/labelling/review")).json()
+    cats = (await client.get("/api/app/categories", headers=headers)).json()
+    confirmed = await client.post("/api/app/review/confirm", headers=headers,
+                                  json={"merchant_id": first.merchant_id, "category_id": coffee})
+    after = (await client.get("/api/app/review", headers=headers)).json()
+
+    # Assert: same answer as the web's To review, behind the device token
+    assert refused.status_code == 401
+    assert before == web
+    assert [(g["name"], g["count"], g["suggested_category_id"]) for g in before["groups"]] == [
+        ("Greggs", 2, coffee)]
+    assert any(c["id"] == coffee for c in cats) and not any(c["hidden"] for c in cats)
+    assert confirmed.status_code == 200, confirmed.text
+    assert after["count"] == 0
+    assert (first.label_state, second.label_state) == ("confirmed", "confirmed")

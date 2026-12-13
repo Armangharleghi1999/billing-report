@@ -659,7 +659,16 @@ than engine errors.
 | 3 ✅ | Switch-over (apply `decisions.json` to the live database); a one-off "check what we learned" screen for the merchants and payees learned from your old rules; To review with merchant grouping, always-review payments with Split, and the correction sheet with scopes | yes |
 | 4 ✅ | Rule editor with conditions, splits, overlap warnings, preview; Merchants page with merges | yes |
 | 5 ✅ | UK merchant list build and onboarding batch check | yes (new users) |
-| 6 | Barclays statement parser; iOS To review | yes |
+| 6 ✅ | Barclays statement parser; iOS To review | yes |
+
+Phase 6 notes (13 Dec 2026): the parser is for **Barclaycard** statements;
+Barclays current account statements are still refused at upload (that
+account is on Lunch Flow). The iPhone's To review uses new `/api/app/review`,
+`/categories`, confirm and label routes that call the web's To review code,
+so both stay the same; it falls back to To sort against an older server.
+The Swift screen was written without a Mac and is **untested** (checklist in
+`ios/README.md`). It leaves out the "past and future" scope, which on the
+web needs a preview to untick from.
 
 ## 14. Decisions (10 Dec 2026, revised 12 Dec 2026)
 

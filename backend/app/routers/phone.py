@@ -1,6 +1,9 @@
 """API for the iPhone app and the Apple Pay Shortcut.
 
 Every route needs a device token (see app/services/device_auth.py).
+
+GET  /api/app/review, /api/app/categories and the confirm / label routes are
+the web app's To review (app/routers/labelling.py) for the phone.
 """
 
 from __future__ import annotations
@@ -37,6 +40,9 @@ from app.labelling.live import relabel
 from app.labelling.present import name_of, why
 from app.labelling.rules import make_rule
 from app.models.merchant import Merchant
+from app.routers import labelling as web_labelling
+from app.routers.categories import CategoryOut
+from app.routers.categories import _full as all_categories
 from app.services.clock import local_today
 from app.services.device_auth import require_device
 from app.services.pots import (
@@ -509,3 +515,49 @@ async def list_accounts(
     session: AsyncSession = Depends(get_session),
 ) -> list[AccountOut]:
     return (await build_pots(session, None)).accounts
+
+
+# --- To review (rules v2) ------------------------------------------------------
+# The web app's To review, behind the device token, so the phone shows the
+# same groups and its answers go through the same corrections.
+
+
+@router.get("/review", response_model=web_labelling.ReviewOut)
+async def to_review(session: AsyncSession = Depends(get_session)) -> web_labelling.ReviewOut:
+    """Every payment waiting, from every month: grouped by merchant, the
+    always-reviewed ones one at a time, and money in."""
+    return await web_labelling.review(session)
+
+
+@router.get("/categories", response_model=list[CategoryOut])
+async def categories(session: AsyncSession = Depends(get_session)) -> list[CategoryOut]:
+    """Categories you can choose (hidden ones left out)."""
+    return [c for c in await all_categories(session) if not c.hidden]
+
+
+@router.post("/review/confirm", response_model=web_labelling.LabelOut)
+async def confirm_group(body: web_labelling.ConfirmGroupIn,
+                        session: AsyncSession = Depends(get_session)) -> web_labelling.LabelOut:
+    """Confirm a merchant's group: its usual category from now on."""
+    return await web_labelling.confirm_group(body, session)
+
+
+@router.post("/payments/{txn_id}/confirm", response_model=web_labelling.LabelOut)
+async def confirm_payment(txn_id: int,
+                          session: AsyncSession = Depends(get_session)) -> web_labelling.LabelOut:
+    """Confirm one payment's suggestion."""
+    return await web_labelling.confirm_payment(txn_id, session)
+
+
+@router.post("/payments/{txn_id}/label", response_model=web_labelling.LabelOut)
+async def label_payment(txn_id: int, body: web_labelling.LabelIn,
+                        session: AsyncSession = Depends(get_session)) -> web_labelling.LabelOut:
+    """Choose a category: scope one | future | past_and_future | payer_amount."""
+    return await web_labelling.label(txn_id, body, session)
+
+
+@router.post("/merchants/{merchant_id}/always-review", response_model=web_labelling.LabelOut)
+async def always_review(merchant_id: int,
+                        session: AsyncSession = Depends(get_session)) -> web_labelling.LabelOut:
+    """Ask about every payment from this merchant."""
+    return await web_labelling.always_review(merchant_id, session)
