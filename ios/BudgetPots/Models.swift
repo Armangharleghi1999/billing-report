@@ -177,3 +177,96 @@ enum ServerDate {
         return date.formatted(.dateTime.month(.wide).year())
     }
 }
+
+// MARK: - To review (rules v2)
+
+/// A payment waiting in To review: a bank transaction or an Apple Pay tap.
+struct ReviewItem: Codable, Hashable, Identifiable {
+    let kind: String  // transaction | tap
+    let id: Int
+    let date: String
+    let description: String
+    let amount: Money
+    let isCredit: Bool
+    let status: String
+    let origin: String?
+    let merchantId: Int?
+    let merchant: String?
+    let suggestedCategoryId: Int?
+    let suggestedCategory: String?
+    let why: String
+    let potId: Int?
+
+    var uid: String { "\(kind)-\(id)" }
+    var isTap: Bool { kind == "tap" }
+
+    /// The same payment as a pot list item, for the Move to pot sheet.
+    var asItem: Item {
+        Item(
+            kind: kind, id: id, date: date, description: description, merchant: merchant,
+            amount: amount, isCredit: isCredit, status: status, category: nil, potId: potId,
+            potSource: nil, cardName: nil, splits: nil, potAmount: nil)
+    }
+}
+
+/// Spending from one merchant, confirmed with one tap.
+struct ReviewGroup: Codable, Hashable, Identifiable {
+    let merchantId: Int
+    let name: String
+    let isPayee: Bool
+    let count: Int
+    let total: Money
+    let latest: String
+    let suggestedCategoryId: Int?
+    let suggestedCategory: String?
+    let why: String
+    let items: [ReviewItem]
+
+    var id: Int { merchantId }
+}
+
+struct ReviewResponse: Codable {
+    let live: Bool
+    let count: Int
+    let unconfirmedSpend: Money
+    let groups: [ReviewGroup]
+    /// Merchants asked about every time: one payment at a time.
+    let each: [ReviewItem]
+    let moneyIn: [ReviewItem]
+}
+
+struct LabelCategory: Codable, Hashable, Identifiable {
+    let id: Int
+    let key: String
+    let name: String
+    let kind: String  // spend | income | salary | internal
+    let hidden: Bool
+
+    /// Income categories are only for money in (the web's categoriesFor).
+    func fits(isCredit: Bool) -> Bool {
+        !hidden && (isCredit || (kind != "income" && kind != "salary"))
+    }
+}
+
+struct LabelResult: Codable {
+    let changed: Int
+    /// Three or more different one-off answers for this merchant.
+    let suggestAlwaysReview: Bool?
+}
+
+struct ConfirmGroupBody: Encodable {
+    let merchantId: Int
+    let categoryId: Int
+}
+
+/// How far a category change reaches.
+enum LabelScope: String, Encodable, CaseIterable {
+    case one
+    case future
+    case payerAmount = "payer_amount"
+}
+
+struct LabelBody: Encodable {
+    let categoryId: Int
+    let scope: LabelScope
+}
