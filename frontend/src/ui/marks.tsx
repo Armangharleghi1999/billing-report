@@ -434,14 +434,16 @@ export function Lines({
         const P = s.vals.map((v, i) => [X(i), Y(v)] as [number, number]);
         return (
           <g key={si}>
-            <path
-              d={s.straight ? "M" + P.map((p) => p.map(f1).join(" ")).join(" L") : smoothD(P)}
-              fill="none"
-              stroke={s.color}
-              strokeWidth={s.width || 2}
-              strokeLinecap="round"
-              strokeDasharray={s.dash || undefined}
-            />
+            {P.length > 0 && (
+              <path
+                d={s.straight ? "M" + P.map((p) => p.map(f1).join(" ")).join(" L") : smoothD(P)}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={s.width || 2}
+                strokeLinecap="round"
+                strokeDasharray={s.dash || undefined}
+              />
+            )}
             {s.dots &&
               P.map(([x, y], i) => (
                 <circle key={i} cx={x} cy={y} r={3.6} fill="var(--bg)" stroke={s.color} strokeWidth={2}>
@@ -457,7 +459,7 @@ export function Lines({
         );
       })}
       {labels.map((l, i) =>
-        i % every === 0 || i === n - 1 ? (
+        (i % every === 0 && n - 1 - i >= every) || i === n - 1 ? (
           <text key={i} x={X(i)} y={h - 6} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>
             {l}
           </text>

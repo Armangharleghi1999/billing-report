@@ -9,6 +9,7 @@ import "./styles/kit.css";
 import "./styles/shell.css";
 import "./styles/pots.css";
 import "./styles/review.css";
+import "./styles/dash.css";
 import "./index.css";
 import { startTheme } from "./ui/theme";
 
