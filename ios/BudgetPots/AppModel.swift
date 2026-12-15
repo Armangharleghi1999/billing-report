@@ -28,17 +28,30 @@ final class AppModel {
     }
 
     var client: APIClient? {
-        let trimmed = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: trimmed), url.scheme != nil, url.host != nil,
-              !token.isEmpty
-        else { return nil }
+        guard let url = Self.serverAddress(serverURL), !token.isEmpty else { return nil }
         return APIClient(baseURL: url, token: token)
+    }
+
+    /// The server address as a URL. Safari adds https:// for you, so an
+    /// address typed without it ("my-pc.tailnet.ts.net") gets it here too.
+    /// Nil if there is no address or it has no host.
+    static func serverAddress(_ text: String) -> URL? {
+        var address = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !address.isEmpty else { return nil }
+        if !address.contains("://") { address = "https://" + address }
+        while address.hasSuffix("/") { address.removeLast() }
+        guard let url = URL(string: address),
+              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              let host = url.host, !host.isEmpty
+        else { return nil }
+        return url
     }
 
     var isConfigured: Bool { client != nil }
 
     func saveSettings(serverURL: String, token: String) {
-        self.serverURL = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let typed = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.serverURL = Self.serverAddress(typed)?.absoluteString ?? typed
         self.token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         UserDefaults.standard.set(self.serverURL, forKey: "serverURL")
         Keychain.save(self.token, for: "deviceToken")
@@ -196,7 +209,12 @@ final class AppModel {
     }
 
     func testConnection() async -> String {
-        guard let client else { return "Add the server address and token first." }
+        if serverURL.isEmpty && token.isEmpty { return "Add the server address and token first." }
+        if serverURL.isEmpty { return "Add the server address first." }
+        if Self.serverAddress(serverURL) == nil {
+            return "That server address doesn't look right. Try https://your-pc.tailnet.ts.net"
+        }
+        guard let client else { return "Paste the device token first." }
         do {
             try await client.health()
             _ = try await client.pots()
