@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banknote · Web, desktop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="viewer.css">
+<link rel="stylesheet" href="banknote-kit.css">
+<style>
+/* desktop shell: violet sidebar, engraved title band */
+.app { display: grid; grid-template-columns: 248px 1fr; height: 100%; }
+.side { background: var(--side); color: var(--side-ink); display: flex; flex-direction: column; padding: 22px 16px 18px; }
+.wm { display: flex; align-items: center; gap: 12px; padding: 0 8px 22px; }
+.wm span { font-family: var(--serif); font-variation-settings: var(--serif-vs); font-weight: 600; font-size: 32px; line-height: 1; }
+.side .grp { font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--side-2); padding: 16px 10px 6px; }
+.side a { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 4px; color: var(--side-ink); font-size: 14.5px; opacity: .86; }
+.side a .ic { width: 17px; height: 17px; opacity: .8; }
+.side a.on { background: var(--side-on); opacity: 1; font-weight: 600; }
+.side a b { margin-left: auto; font-size: 11.5px; font-weight: 700; background: var(--side-ink); color: var(--side); border-radius: 9px; padding: 0 7px; line-height: 18px; }
+.side .foot { margin-top: auto; padding: 12px 10px 0; border-top: 1px solid rgba(255,255,255,.14); font-size: 12.5px; color: var(--side-2); }
+.main { display: flex; flex-direction: column; overflow: hidden; }
+.top { flex: none; position: relative; display: flex; align-items: flex-end; gap: 12px; padding: 26px 40px 18px; border-bottom: 1px solid var(--hair); overflow: hidden; }
+.top .band { position: absolute; inset: 0; opacity: var(--band); pointer-events: none; }
+.top h1 { font-family: var(--serif); font-variation-settings: var(--serif-vs); font-weight: 500; font-size: 36px; line-height: 1.05; }
+.top .sub { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+.top > *:not(.band) { position: relative; }
+.content { padding: 24px 40px; }
+</style>
+</head>
+<body>
+<div id="viewer"></div>
+<script src="sample-data.js"></script>
+<script src="viewer.js"></script>
+<script src="banknote-kit.js"></script>
+<script>
+(() => {
+const I = window.ICON, { S, gbp, M, H, pc, pk, potOfCat, potByName, status, sum, signs, ebar, potBar, monthRosette, band, mark, lines, pie, budgetSlices, stack, EO, EOstyles, saved, year, potNotes } = window.BK;
+
+function shell(active, title, sub, content, actions = "") {
+  const nav = window.NAV.map((g) => `<div class="grp">${g.group}</div>` + g.items.map(([id, label, ic]) =>
+    `<a class="${id === active ? "on" : ""}">${I[ic]}${label}${id === "review" ? `<b>${S.totals.toReview}</b>` : ""}</a>`).join("")).join("");
+  return `<div class="app"><nav class="side" aria-label="Main"><div class="wm">${mark()}<span>Pots</span></div>${nav}<div class="foot">Chase synced ${S.totals.lastSync}</div></nav>
+    <main class="main"><div class="top">${band()}<div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ""}</div><span class="grow"></span>${actions}</div><div class="content">${signs(content)}</div></main></div>`;
+}
+
+/* ---------------- screens ---------------- */
+function potsHome() {
+  const t = S.totals;
+  return `<section style="display:grid;grid-template-columns:300px minmax(0,1fr);gap:44px;align-items:center;margin-bottom:28px">
+      <div style="display:grid;place-items:center">${monthRosette(268, { fs: 40 })}</div>
+      <div><div style="display:flex;align-items:center;gap:16px;margin-bottom:20px"><h2 class="bod" style="font-size:40px;line-height:1.05">Overview</h2>${status("ahead")}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 40px;max-width:680px"><dl class="kv" style="grid-template-columns:1fr auto"><dt>Spent</dt><dd>${gbp(t.spent)}</dd><dt>In</dt><dd class="in">+${gbp(t.income)}</dd><dt>Salary</dt><dd>${gbp(t.salary)}</dd></dl>
+          <dl class="kv" style="grid-template-columns:1fr auto"><dt>Not in a pot</dt><dd>${gbp(t.unbudgeted)}</dd><dt>To review</dt><dd><a class="neg" style="text-decoration:underline;text-underline-offset:3px">7 payments</a></dd></dl></div></div>
+    </section>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px">${S.pots.map((p) => `<article class="pod ${p.status === "over" ? "over" : ""}"><div class="pod-in">
+      <div class="pod-band">${band(220, 34, pc(p.id), 6, "")}<span class="code fig" style="color:${pc(p.id)}">${p.code}</span></div>
+      <div class="pod-b"><h3 class="bod" style="font-size:22px;line-height:1.15;white-space:nowrap">${p.name}</h3>
+        <div class="fig" style="font-size:36px;line-height:1.1;margin-top:12px;${p.left < 0 ? "color:var(--over)" : ""}">${gbp(p.left)}</div>
+        <div class="faint" style="font-size:13px;margin:2px 0 12px">left of ${gbp(p.budget, { whole: true })}</div>
+        ${potBar(p, 172)}
+        <div style="margin-top:14px">${status(p.status)}</div>
+        <div class="faint" style="font-size:12.5px;margin-top:auto;padding-top:12px;min-height:31px;white-space:nowrap">${potNotes[p.id] || ""}</div></div></div></article>`).join("")}</div>`;
+}
+
+function editPots() {
+  const nb = { 3: 350 };
+  return `<div style="display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:start">
+    <div class="panel"><table class="t"><thead><tr><th style="width:84px">Order</th><th>Pot</th><th style="width:150px">Monthly budget</th><th style="width:220px">Spent</th><th class="r">Left</th></tr></thead><tbody>
+    ${S.pots.map((p) => { const b = nb[p.id] || p.budget, left = +(b - p.net).toFixed(2);
+      return `<tr class="${nb[p.id] ? "sel" : ""}"><td><button class="btn sm ghost" style="padding:0 5px" aria-label="Move up">${I.up}</button><button class="btn sm ghost" style="padding:0 5px" aria-label="Move down">${I.down}</button></td>
+        <td><div style="display:flex;align-items:center;gap:10px">${pk(p.id)}<span class="bod" style="font-size:20px;white-space:nowrap">${p.name}</span></div>${nb[p.id] ? `<div class="faint" style="font-size:12.5px;margin-left:23px">Was ${gbp(p.budget, { whole: true })}</div>` : p.isDefault ? `<div class="faint" style="font-size:12.5px;margin-left:23px">Default</div>` : ""}</td>
+        <td><div class="input ${nb[p.id] ? "focus" : ""}"><span class="faint">£</span>${b.toLocaleString("en-GB")}${nb[p.id] ? '<span class="caret"></span>' : ""}</div></td>
+        <td>${potBar({ ...p, budget: b }, 196, 12)}</td>
+        <td class="r"><span class="fig" style="font-size:23px;${left < 0 ? "color:var(--over)" : ""}">${gbp(left)}</span></td></tr>`; }).join("")}
+    <tr><td></td><td colspan="2"><div class="input" style="color:var(--ink-3)">New pot name</div></td><td colspan="2" class="r"><button class="btn">${I.plus}Add a pot</button></td></tr></tbody></table>
+    <p class="faint" style="font-size:13px;padding:12px 14px">New pots start at £0. Spending with no pot goes to Everything else.</p></div>
+    <div class="panel"><div class="ph"><h2>What changes</h2></div><div class="pb"><dl class="kv" style="grid-template-columns:1fr auto auto">${[["Total budget", "£2,550", "£2,600"], ["Left this month", "£603.48", "£653.48"], ["Not in a pot", "£290.00", "£240.00"], ["Eating out left", "−£2.80", "£47.20"]].map(([a, b, c]) => `<dt>${a}</dt><dd class="faint" style="font-weight:400;text-decoration:line-through">${b}</dd><dd><span class="fig" style="font-size:18px;white-space:nowrap">${c}</span></dd>`).join("")}</dl>
+      <div style="display:flex;gap:10px;margin-top:18px"><button class="btn">Cancel</button><button class="btn pri">Save pots</button></div></div></div></div>`;
+}
+
+function potDetail() {
+  const p = S.pots[2];
+  const allocPanel = `<div class="panel" style="border-color:var(--ink-3);margin-top:26px"><div class="ph"><h2>Honest Burgers</h2><span class="grow"></span><span class="fig" style="font-size:20px">£42.00</span></div><div class="pb">
+        <div class="micro" style="margin-bottom:14px">4 Dec · Chase · HONEST BURGERS SOHO</div>
+        <div class="seg" style="margin-bottom:16px;width:100%"><span style="flex:1;padding:7px 6px">Move</span><span class="on" style="flex:1;padding:7px 6px">Split</span><span style="flex:1;padding:7px 6px">Other month</span></div>
+        ${[[3, "Eating out", "28.00"], [5, "Everything else", "14.00"]].map(([id, n, v], i) => `<div style="display:grid;grid-template-columns:1fr 98px 30px;gap:8px;margin-bottom:8px"><div class="select ${i ? "focus" : ""}"><span class="cat">${pk(id)}${n}</span>${I.chevronD}</div><div class="input"><span class="faint">£</span>${v}</div><button class="btn sm ghost" style="padding:0 5px" aria-label="Remove part">${I.x}</button></div>`).join("")}
+        <button class="btn sm ghost" style="padding-left:0">${I.plus}Add a part</button>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--hair)"><span class="stamp">${I.check}All allocated</span><span class="grow"></span><button class="btn sm">Cancel</button><button class="btn sm pri">Save</button></div></div></div>`;
+  return `<div style="display:grid;grid-template-columns:340px 1fr;gap:40px;align-items:start">
+    <div><div class="fig" style="font-size:64px;line-height:1;color:var(--over)">−£2.80</div><div class="muted" style="font-size:16px;margin:6px 0 16px">left of £300</div>
+      ${potBar(p, 330, 20)}
+      <dl class="kv" style="grid-template-columns:1fr auto;margin-top:22px">${[["Spent", gbp(p.spent)], ["In", "+" + gbp(p.income), "in"]].map(([a, b, cl]) => `<dt>${a}</dt><dd class="${cl || ""}"><span class="fig" style="font-size:21px">${b}</span></dd>`).join("")}</dl>
+      ${allocPanel}</div>
+    <div class="panel"><div class="ph"><h2>Payments this month</h2></div><table class="t"><thead><tr><th class="sort">Date</th><th>Payment</th><th></th><th class="r">Amount</th><th></th></tr></thead><tbody>
+      ${S.items[3].slice(0, 12).map(([d, n, a, k, cat, src, f]) => `<tr class="${n === "Honest Burgers" ? "sel" : ""}"><td class="faint" style="white-space:nowrap">${d}</td><td class="m"><b class="${k === "money-in" ? "in" : ""}" style="white-space:nowrap">${n}</b><span>${cat} · ${src.replace("Apple Pay · ", "")}</span></td>
+        <td>${k === "tap" ? '<span class="tag tap">Apple Pay</span>' : k === "money-in" ? '<span class="tag in">In</span>' : f === "split" ? '<span class="tag">Split</span>' : ""}</td>
+        <td class="r ${k === "money-in" ? "in" : ""}" style="font-weight:600">${k === "money-in" ? "+" + gbp(-a) : gbp(a)}</td><td class="r" style="white-space:nowrap">${k === "tap" ? `<button class="btn sm ghost" aria-label="Remove Apple Pay tap">${I.trash}</button>` : ""}<button class="btn sm ${n === "Honest Burgers" ? "" : "ghost"}">Move</button></td></tr>`).join("")}</tbody></table></div></div>`;
+}
+
+const reviewTabs = (on) => `<div class="seg">${[["Out", 3], ["Asked every time", 1], ["In", 2], ["Apple Pay", 1]].map(([n, k], i) => `<span class="${i === on ? "on" : ""}">${n} <b>${k}</b></span>`).join("")}</div>`;
+const why = { "Usual category for this merchant": "Usual for this merchant", "Matched rule: UBER* not EATS": "Rule: UBER* not EATS" };
+function reviewSpending() {
+  return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:20px">${reviewTabs(0)}<span class="grow"></span><button class="btn">${I.calendar}Clear all before a date</button><button class="btn pri">${I.check}Confirm all 3</button></div>
+    <div style="position:relative"><div class="panel"><table class="t"><thead><tr><th>Merchant</th><th class="r">Payments</th><th>Suggested</th><th>Why</th><th class="r">Total</th><th></th></tr></thead><tbody>
+    ${S.review.spending.map((g, i) => { const pot = potByName(g.pot); return `<tr class="${i === 0 ? "sel" : ""}"><td class="m"><b class="bod" style="font-size:22px;font-weight:500">${g.merchant}</b><span>Latest ${g.latest}</span></td><td class="r"><span class="fig" style="font-size:22px">${g.count}</span></td>
+      <td><span class="cat" style="font-weight:700">${pk(pot.id)}${g.suggest}</span><div class="faint" style="font-size:12.5px;margin-left:21px">in ${g.pot}</div></td><td class="muted" style="font-size:13.5px">${why[g.why] || g.why}</td><td class="r"><span class="fig" style="font-size:22px">${gbp(g.total)}</span></td>
+      <td class="r" style="white-space:nowrap"><button class="btn sm ${i === 2 ? "focus" : ""}">Change</button> <button class="btn sm pri">Confirm</button></td></tr>
+      ${i === 0 ? `<tr class="sel"><td colspan="6" style="padding:0 14px 12px 30px"><table class="t" style="font-size:13.5px"><tbody><tr><td class="faint" style="width:80px">13 Dec</td><td class="micro">PRET A MANGER LIVERPOOL ST</td><td><span class="tag tap">Apple Pay</span></td><td class="r">£4.85</td></tr><tr><td class="faint">11 Dec</td><td class="micro">PRET A MANGER MOORGATE</td><td class="faint">Chase</td><td class="r">£6.90</td></tr></tbody></table></td></tr>` : ""}`; }).join("")}</tbody></table></div>
+    <div class="pop" style="left:600px;top:372px;width:350px"><div style="padding:12px"><div class="input focus">${I.search}<span>Take</span><span class="caret"></span></div></div>
+      ${["Takeaway", "Eating out", "Groceries", "Pubs & bars"].map((c, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;${i === 0 ? "background:var(--sel);font-weight:600" : ""}"><span class="cat">${pk(potOfCat(c).id)}${c}</span><span class="faint" style="font-size:12.5px">${potOfCat(c).name}</span></div>`).join("")}
+      <div class="faint" style="font-size:12.5px;padding:10px 14px;border-top:1px solid var(--hair);margin-top:6px">Also applies to future Deliveroo payments.</div></div>
+    <div class="panel" style="display:flex;gap:12px;align-items:center;padding:12px 16px;margin-top:16px"><span class="stamp">${I.check}Confirmed</span><b>Octopus Energy</b><span class="muted">Bills &amp; utilities</span><span class="grow"></span><button class="btn sm ghost">Undo</button></div></div>`;
+}
+
+function reviewOther() {
+  const e = S.review.everyTime, tp = S.review.taps[0];
+  const parts = [[5, "Everything else", 70], [2, "Groceries", 30]];
+  return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:22px">${reviewTabs(1)}<span class="grow"></span><button class="btn">${I.calendar}Clear all before a date</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start">
+      <div class="panel" style="border-color:var(--ink-3)"><div class="ph"><h2>Asked every time</h2><span class="grow"></span><span class="faint" style="font-size:13px">1 of 1</span></div>
+        <div class="pb" style="padding:22px 24px"><div style="display:flex;justify-content:space-between;align-items:flex-end"><span class="bod" style="font-size:38px">Amazon</span><span class="fig" style="font-size:52px;line-height:1">£23.98</span></div>
+        <div class="micro" style="margin:10px 0 22px">${e.desc} · 6 DEC · AMEX</div>
+        <span class="lbl">Category</span><div style="display:flex;gap:8px;margin-bottom:22px">${e.past.map((c, i) => `<span class="btn sm ${i ? "" : "pri"}">${c}</span>`).join("")}<span class="btn sm ghost">Another category</span></div>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin-bottom:12px"><span class="check on"></span>Split across pots</label>
+        <div style="border:1px solid var(--hair);padding:14px 14px 10px;margin-bottom:14px">
+          ${parts.map(([id, n, pct], i) => `<div style="display:grid;grid-template-columns:1fr 84px 82px 30px;gap:8px;align-items:center;margin-bottom:8px"><div class="select"><span class="cat">${pk(id)}${n}</span>${I.chevronD}</div><div class="input ${i ? "focus" : ""}" style="justify-content:space-between">${pct}${i ? '<span class="caret" style="margin-right:auto"></span>' : ""}<span class="faint">%</span></div><span style="text-align:right;font-weight:600">${gbp(e.amount * pct / 100)}</span><button class="btn sm ghost" style="padding:0 5px" aria-label="Remove part">${I.x}</button></div>`).join("")}
+          <div style="display:flex;align-items:center;gap:10px"><button class="btn sm ghost" style="padding-left:0">${I.plus}Add a part</button><span class="grow"></span><span class="stamp">${I.check}100%</span></div></div>
+        <label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:4px"><span class="check on" style="margin-top:2px"></span><div><b>Always split Amazon this way</b><div class="faint" style="font-size:12.5px">Stops asking for Amazon</div></div></label>
+        <div style="display:flex;gap:8px;padding-top:16px;margin-top:14px;border-top:1px solid var(--hair)"><span class="grow"></span><button class="btn">Skip</button><button class="btn pri">Confirm</button></div></div></div>
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <div class="panel"><div class="ph"><h2>In</h2><span class="grow"></span><span class="faint" style="font-size:13px">2 waiting</span></div>
+          <div class="pb" style="border-bottom:1px solid var(--hair)"><div style="display:flex;justify-content:space-between;align-items:baseline"><div><b class="in" style="font-size:16px">A Flatmate</b> <span class="faint" style="font-size:13px">1 Dec · same every month</span></div><span class="fig in" style="font-size:28px">+£750.00</span></div>
+            <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:18px;margin-top:10px"><div><div class="radio"><i></i><div>Just this one</div></div><div class="radio on"><i></i><div>Only when it's £750.00</div></div><div class="radio"><i></i><div>Always for A Flatmate</div></div></div>
+              <div><span class="lbl">Goes to</span><div class="select"><span class="cat">${pk(1)}Rent &amp; bills</span>${I.chevronD}</div><button class="btn pri block" style="margin-top:10px">Save</button></div></div></div>
+          <div class="pb" style="display:flex;gap:10px;align-items:center"><div><b class="in">J Okafor</b> <span class="faint" style="font-size:13px">12 Dec · new payer</span><div class="muted" style="font-size:13.5px">Into Eating out</div></div><span class="grow"></span><span class="fig in" style="font-size:21px;white-space:nowrap">+£24.00</span><button class="btn sm">Change</button><button class="btn sm pri">Confirm</button></div></div>
+        <div class="panel"><div class="ph"><h2>Apple Pay tap</h2></div>
+          <div class="pb"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px"><div><b style="font-size:16px">${tp.merchant}</b> <span class="faint" style="font-size:13px">13 Dec, 09:41 · Barclaycard</span></div><span class="fig" style="font-size:24px">${gbp(tp.amount)}</span></div>
+          <span class="lbl">Pot</span><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">${S.pots.map((p) => `<div style="border:1px solid ${p.id === 5 ? "var(--act)" : "var(--hair)"};${p.id === 5 ? "outline:1px solid var(--act);" : ""}border-radius:4px;padding:10px 9px 9px"><div style="font-size:12.5px;line-height:1.2;min-height:30px;${p.id === 5 ? "font-weight:700" : ""}">${p.name}</div><div class="fig" style="font-size:17px;margin:2px 0 6px;${p.left < 0 ? "color:var(--over)" : ""}">${gbp(p.left, { whole: Math.abs(p.left) >= 100 })}</div>${ebar({ w: 76, h: 7, budget: p.budget, net: p.net, pending: p.pending, ink: pc(p.id) })}</div>`).join("")}</div></div></div>
+      </div></div>`;
+}
+
+function yearPanel() {
+  const y = year;
+  return `<div class="panel"><div class="ph"><h2>The year so far</h2></div><div class="pb">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--hair)"><div><div class="faint" style="font-size:13px">Saved</div><div class="fig in" style="font-size:34px;line-height:1.1">${y.saved}</div></div><div><div class="faint" style="font-size:13px">A month</div><div class="fig in" style="font-size:34px;line-height:1.1">${y.avgSaved}</div></div></div>
+    <dl class="kv" style="grid-template-columns:1fr auto;margin-top:4px">${[["Average month out", y.avgOut], ["Average month in", y.avgIn], ["Months over budget", y.over], ["Highest month", y.high], ["Lowest month", y.low]].map(([a, b]) => `<dt>${a}</dt><dd><span class="fig" style="font-size:17px;white-space:nowrap">${b}</span></dd>`).join("")}</dl></div></div>`;
+}
+function dashboard(view = "total") {
+  const p = S.pots[2], T = H.byCat[p.name];
+  const merch = Object.entries(EO), other = T.map((t, i) => t - sum(merch.map(([, v]) => v[i])));
+  const chartTotal = lines({ w: 700, h: 260, ymin: 0, ymax: 500, ystep: 100, labels: H.months, aria: "Eating out each month", padR: 46, series: [{ vals: Array(11).fill(300), color: "var(--ink-2)", width: 1.5, dash: "6 4", straight: true }, { vals: T, color: pc(3), width: 2.5, dots: true }] });
+  const chartItems = lines({ w: 500, h: 250, ymin: 0, ymax: 150, ystep: 50, labels: H.months, aria: "Eating out each month by merchant", padR: 46, series: merch.map(([n, v], i) => ({ vals: v, color: EOstyles[i][0], dash: EOstyles[i][1], width: 2.25 })) });
+  const itemList = `<div style="width:236px;flex:none;border-left:1px solid var(--hair);padding-left:16px">${merch.map(([n, v], i) => `<label style="display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--hair-2)"><span class="check on"></span><svg width="24" height="8" aria-hidden="true"><line x1="0" x2="24" y1="4" y2="4" stroke="${EOstyles[i][0]}" stroke-width="2.25" ${EOstyles[i][1] ? `stroke-dasharray="${EOstyles[i][1]}"` : ""}/></svg><span style="flex:1;white-space:nowrap">${n}</span><span class="faint" style="font-size:13px">£${sum(v).toLocaleString("en-GB")}</span></label>`).join("")}<label style="display:flex;gap:10px;align-items:center;padding:7px 0"><span class="check"></span><span style="width:24px"></span><span style="flex:1;white-space:nowrap" class="muted">Everything else</span><span class="faint" style="font-size:13px">£${sum(other).toLocaleString("en-GB")}</span></label></div>`;
+  return `<div class="panel" style="margin-bottom:24px"><div class="ph"><h2>Each month</h2><span class="grow"></span><span style="display:flex;gap:16px;font-size:13px" class="muted">${S.pots.map((q) => `<span class="cat">${pk(q.id)}${q.name}</span>`).join("")}</span></div><div class="pb" style="padding:14px 18px 8px">${stack({ sel: 3 })}</div></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start">
+      <div class="panel"><div class="ph">${pk(3)}<h2>Eating out</h2><span class="grow"></span><div class="seg sm"><span class="${view === "total" ? "on" : ""}">Total</span><span class="${view === "items" ? "on" : ""}">Itemised</span></div></div>
+        <div class="pb"><div style="display:flex;gap:8px;margin-bottom:14px;align-items:center">${["All", ...p.cats].map((c, i) => `<span class="chip ${i === 0 ? "on" : ""}">${c}</span>`).join("")}<span class="grow"></span>${view === "total" ? `<span class="muted" style="display:inline-flex;gap:8px;align-items:center;font-size:13px"><svg width="24" height="8" aria-hidden="true"><line x1="0" x2="24" y1="4" y2="4" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/></svg>Budget £300</span>` : ""}</div>
+        ${view === "total" ? chartTotal : `<div style="display:flex;gap:18px;align-items:flex-start"><div style="flex:1;min-width:0">${chartItems}</div>${itemList}</div>`}</div></div>
+      ${yearPanel()}</div>`;
+}
+
+function dashboard2() {
+  const mx = S.merchantsTop.slice(1, 8).sort((a, b) => b[1] - a[1]), max = mx[0][1], mxs = Math.max(...saved.map(Math.abs));
+  return `<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px;margin-bottom:24px">
+      <div class="panel"><div class="ph"><h2>In and out</h2></div><div class="pb">${lines({ w: 560, h: 250, ymin: 2250, ymax: 3250, ystep: 250, labels: H.months, aria: "In against out each month", series: [{ vals: H.income, color: "var(--in)", width: 2.25, label: "In" }, { vals: H.spend, color: "var(--ink)", width: 2.25, label: "Out", ly: 14 }] })}</div></div>
+      <div class="panel"><div class="ph"><h2>Where November's money went</h2></div><div class="pb">
+        <div style="display:flex;height:44px;margin-bottom:14px;border-radius:3px;overflow:hidden">${S.pots.map((p) => `<span style="flex:${H.byCat[p.name][10]};background:${pc(p.id)};border-right:2px solid var(--bg)"></span>`).join("")}<span style="flex:200;background:repeating-linear-gradient(135deg,var(--in) 0 1px,transparent 1px 5px)"></span></div>
+        <table class="t" style="font-size:14px"><tbody>${S.pots.map((p) => `<tr><td style="padding:6px 0"><span class="cat">${pk(p.id)}${p.name}</span></td><td class="r" style="padding:6px 0;font-weight:600">${gbp(H.byCat[p.name][10], { whole: true })}</td></tr>`).join("")}<tr><td style="padding:6px 0" class="in">Saved</td><td class="r in" style="padding:6px 0;font-weight:600">£200</td></tr></tbody></table></div></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:24px">
+      <div class="panel"><div class="ph"><h2>Top merchants</h2></div><div class="pb">${mx.map(([n, v, c]) => `<div style="padding:5px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${n}</span><b>${gbp(v, { whole: true })}</b></div><div style="height:4px;background:var(--hair-2);margin-top:4px"><i style="display:block;height:4px;width:${(v / max) * 100}%;background:${pc(potOfCat(c).id)}"></i></div></div>`).join("")}</div></div>
+      <div class="panel"><div class="ph"><h2>Saved each month</h2></div><div class="pb" style="display:grid;grid-template-columns:repeat(11,1fr);gap:6px;height:262px;position:relative">${H.months.map((m, i) => { const v = saved[i], hh = Math.abs(v) / mxs * 90; return `<div style="position:relative"><span style="position:absolute;left:4px;right:4px;top:${v >= 0 ? 128 - hh : 128}px;height:${hh}px;background:${v < 0 ? "var(--over)" : "var(--in)"};border-radius:2px"></span><span style="position:absolute;left:-6px;right:-6px;text-align:center;font-size:11px;font-weight:600;top:${v >= 0 ? 111 - hh : 131 + hh}px;color:${v < 0 ? "var(--over)" : "var(--in)"}">${v < 0 ? "−" : ""}£${Math.abs(v)}</span><span class="faint" style="position:absolute;bottom:0;left:-4px;right:-4px;text-align:center;font-size:11px">${m}</span></div>`; }).join("")}<span style="position:absolute;left:18px;right:18px;top:144px;border-top:1px solid var(--ink-3)"></span></div></div></div>`;
+}
+
+function transactions() {
+  return `<div style="display:flex;gap:10px;margin-bottom:16px;align-items:center"><div class="input" style="width:320px">${I.search}<span class="faint">Search merchant or description</span></div><div class="select" style="width:170px"><span>December 2026</span>${I.chevronD}</div><div class="select" style="width:170px"><span>All categories</span>${I.chevronD}</div><div class="select" style="width:150px"><span>All accounts</span>${I.chevronD}</div><label style="display:flex;gap:9px;align-items:center;margin-left:8px"><span class="check"></span>To review only</label><span class="grow"></span><span class="faint">16 of 61</span></div>
+    <div style="position:relative"><div class="panel"><table class="t"><thead><tr><th class="sort">Date</th><th>Merchant</th><th>Category</th><th>Account</th><th></th><th class="r">Amount</th><th></th></tr></thead><tbody>
+    ${S.transactions.slice(0, 13).map(([d, m, desc, a, c, src, st, conf], i) => `<tr class="${i === 5 ? "sel" : ""}"><td class="faint" style="white-space:nowrap">${d}</td><td class="m"><b class="${a < 0 ? "in" : ""}">${m}</b><span>${desc}</span></td><td><span class="cat ${conf ? "" : "unc"}">${pk(potOfCat(c).id)}${c}${conf ? "" : ", unconfirmed"}</span></td><td class="faint">${src}</td>
+      <td>${st === "pending" ? '<span class="tag pend">Pending</span>' : st === "tap" ? '<span class="tag tap">Apple Pay</span>' : ""}</td><td class="r ${a < 0 ? "in" : ""}" style="font-weight:600">${a < 0 ? "+" + gbp(-a) : gbp(a)}</td><td class="r"><button class="btn sm ghost" aria-label="Actions">${I.more}</button></td></tr>`).join("")}</tbody></table></div>
+    <div class="pop" style="left:430px;top:300px;width:400px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><span class="bod" style="font-size:24px">Kricket</span><span class="fig" style="font-size:22px">£52.40</span></div><div class="micro" style="margin-bottom:14px">11 DEC · AMEX · KRICKET BRIXTON</div>
+      <span class="lbl">Category</span><div class="select focus" style="margin-bottom:14px"><span class="cat">${pk(3)}Eating out</span>${I.chevronD}</div>
+      <span class="lbl">Apply to</span><div class="radio"><i></i><div>Just this one</div></div><div class="radio on"><i></i><div>This and future Kricket payments</div></div><div class="radio"><i></i><div>Past and future<span>Also relabels 2 earlier payments</span></div></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn sm">Merchant details</button><button class="btn sm pri">Save</button></div></div></div>`;
+}
+
+function upload() {
+  return `<div style="display:grid;grid-template-columns:1fr 1.1fr;gap:28px;align-items:start">
+      <div><div style="border:1.5px dashed var(--ink-3);border-radius:4px;height:250px;display:grid;place-items:center;text-align:center;background:var(--bg-2)"><div><div style="color:var(--p1);display:grid;place-items:center;margin-bottom:8px">${mark(54)}</div><div class="bod" style="font-size:26px;margin-bottom:4px">Drop statements here</div><p class="faint" style="margin-bottom:16px">PDFs from Amex, Chase or Barclaycard. The source is auto detected.</p><button class="btn pri">Choose files</button></div></div>
+        <div class="panel" style="margin-top:22px"><div class="ph"><h2>This upload</h2></div><table class="t"><thead><tr><th>File</th><th class="r">New</th><th class="r">Duplicates</th><th>Result</th></tr></thead><tbody>${S.uploads.map((u) => `<tr><td class="m"><b>${u.file}</b><span>${u.source}</span>${u.err ? `<div class="neg" style="font-size:13px">${u.err}</div>` : ""}</td><td class="r"><span class="fig" style="font-size:20px">${u.added}</span></td><td class="r"><span class="fig" style="font-size:20px">${u.dupes}</span></td><td>${u.err ? '<span class="st over">Error</span>' : `<span class="stamp">${I.check}Imported</span>`}</td></tr>`).join("")}</tbody></table></div></div>
+      <div class="panel" style="border-color:var(--ink-3)"><div class="ph"><h2>3 possible duplicates</h2><span class="grow"></span><span class="faint" style="font-size:12.5px">amex-statement-2026-11.pdf</span></div>
+        <p class="muted pb" style="padding-bottom:4px;font-size:14px">Keep one only if it's a real second payment.</p>
+        <table class="t"><thead><tr><th>Date</th><th>Description</th><th class="r">Amount</th><th>Already have</th><th class="r">Keep</th></tr></thead><tbody>${S.duplicates.map(([d, n, a, w], i) => `<tr><td class="faint" style="white-space:nowrap">${d}</td><td class="micro" style="white-space:nowrap;color:var(--ink)">${n}</td><td class="r" style="font-weight:600">${gbp(a)}</td><td class="faint" style="font-size:13px">${w.replace("Already from ", "").replace(/^./, (x) => x.toUpperCase())}</td><td class="r"><span class="check ${i === 2 ? "on" : ""}"></span></td></tr>`).join("")}</tbody></table>
+        <div class="pb" style="display:flex;gap:8px;justify-content:flex-end"><button class="btn">Skip all</button><button class="btn pri">Import, keeping 1</button></div></div></div>`;
+}
+
+function budgeting() {
+  const L = S.budgetLines, tb = sum(L.map((r) => r[1])), ts = +sum(L.map((r) => r[2])).toFixed(2);
+  return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:24px;align-items:start">
+    <div class="panel"><table class="t compact"><thead><tr><th>Category</th><th>Pot</th><th style="width:112px"></th><th class="r">Spent</th><th class="r">Budget</th><th class="r">Left</th></tr></thead><tbody>
+    ${L.map(([c, b, s]) => { const p = potOfCat(c), over = s > b; return `<tr class="${over ? "sel" : ""}"><td style="font-weight:600;white-space:nowrap">${c}</td><td><span class="cat faint" style="font-size:13px">${pk(p.id)}${p.name}</span></td><td>${ebar({ w: 96, h: 9, budget: b, net: s, ink: pc(p.id) })}</td><td class="r">${gbp(s)}</td><td class="r faint">${gbp(b, { whole: true })}</td><td class="r"><span class="fig" style="font-size:18px;${over ? "color:var(--over)" : ""}">${gbp(b - s)}</span></td></tr>`; }).join("")}</tbody></table></div>
+    <div><div class="select" style="margin-bottom:18px"><span>2026 monthly plan</span>${I.chevronD}</div>
+      <div class="panel"><div class="pb" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;justify-items:center;padding:22px 14px 16px">
+        <div style="display:grid;justify-items:center;gap:10px"><b style="font-size:14px">Planned</b>${pie({ size: 156, slices: budgetSlices(1), center: gbp(tb, { whole: true }), label: "budget" })}</div>
+        <div style="display:grid;justify-items:center;gap:10px"><b style="font-size:14px">Actual</b>${pie({ size: 156, slices: budgetSlices(2), center: gbp(ts, { whole: true }), label: "spent so far" })}</div></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px 14px;padding:12px 16px;border-top:1px solid var(--hair);font-size:12.5px" class="muted">${S.pots.map((q) => `<span class="cat">${pk(q.id)}${q.name}</span>`).join("")}</div></div>
+      <button class="btn" style="margin:16px 0 24px">${I.edit}Edit budgets</button>
+      <div class="panel"><div class="ph"><h2>New budget</h2></div><div class="pb"><div class="radio on"><i></i><div>From my history<span>Average of September to November</span></div></div><div class="radio"><i></i><div>Blank</div></div><button class="btn pri block" style="margin-top:12px">Create budget</button></div></div></div></div>`;
+}
+
+const labelTabs = (on) => `<div class="seg">${[["Learned", 3], ["Rules", 5], ["Merchants", ""], ["Categories", ""]].map(([n, k], i) => `<span class="${i === on ? "on" : ""}">${n}${k ? ` <b>${k}</b>` : ""}</span>`).join("")}</div>`;
+const dirLabel = (d) => (d === "Money in" ? "In" : "Out");
+function labellingRules() {
+  return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:22px">${labelTabs(1)}<span class="grow"></span><button class="btn">${I.plus}New rule</button></div>
+    <div style="display:grid;grid-template-columns:1fr 400px;gap:26px;align-items:start">
+      <div><div class="panel"><table class="t"><thead><tr><th>From</th><th>In or out</th><th>When</th><th>Then</th><th class="r">Matched</th></tr></thead><tbody>${S.rules.map((r, i) => `<tr class="${i === 0 ? "sel" : ""}"><td class="micro" style="color:var(--ink);font-weight:600;font-size:12px;white-space:nowrap">${r.who}</td><td class="${r.dir === "Money in" ? "in" : ""}" style="font-weight:600">${dirLabel(r.dir)}</td><td class="muted" style="font-size:13.5px">${r.when}</td><td>${r.then === "To review" ? `<span class="cat unc"><i class="pk"></i>Ask every time</span>` : `<span class="cat">${pk((potByName(r.then) || potOfCat(r.then)).id)}${r.then}</span>`}</td><td class="r"><span class="fig" style="font-size:20px">${r.hits}</span></td></tr>`).join("")}</tbody></table></div>
+        <div class="panel" style="margin-top:22px"><div class="ph"><h2>Learned lately</h2></div><div class="pb" style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">${S.learned.map(([m, c, w, t]) => `<div><div class="bod" style="font-size:20px">${m}</div><div class="cat" style="margin:4px 0">${pk(potOfCat(c).id)}${c}</div><div class="faint" style="font-size:12.5px">${w.replace("Money in, ", "In, ")} · ${t}</div></div>`).join("")}</div></div></div>
+      <div class="panel" style="border-color:var(--ink-3)"><div class="ph"><h2>Edit rule</h2></div><div class="pb">
+        <span class="lbl">Payer</span><div class="input" style="margin-bottom:14px">A FLATMATE</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px"><div><span class="lbl">In or out</span><div class="select"><span>In</span>${I.chevronD}</div></div><div><span class="lbl">Amount</span><div class="select focus"><span>is £750.00</span>${I.chevronD}</div></div></div>
+        <span class="lbl">Goes to</span><div class="select" style="margin-bottom:16px"><span class="cat">${pk(1)}Rent &amp; bills</span>${I.chevronD}</div>
+        <div style="display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);margin-bottom:16px"><span class="fig" style="font-size:40px;line-height:1">11</span><div style="font-size:13.5px"><b>payments match</b><div class="faint">Jan to Nov, £750.00 each</div></div></div>
+        <div style="display:flex;gap:8px"><button class="btn sm danger">${I.trash}Delete</button><span class="grow"></span><button class="btn sm">Cancel</button><button class="btn sm pri">Save rule</button></div></div></div></div>`;
+}
+
+function labellingCats() {
+  const kind = { spend: "Out", salary: "Salary", income: "In", internal: "Internal" };
+  return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:22px">${labelTabs(3)}<span class="grow"></span><button class="btn">${I.plus}Add category</button></div>
+    <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:26px;align-items:start">
+      <div class="panel"><table class="t"><thead><tr><th>Category</th><th>Kind</th><th>Pot</th><th></th></tr></thead><tbody>${S.categories.map(([n, k, p], i) => `<tr class="${i === 7 ? "sel" : ""}"><td style="font-weight:600;white-space:nowrap">${n === "Money from people" ? "From people" : n}</td><td><span class="tag ${k === "salary" || k === "income" ? "in" : ""}" style="${k === "internal" ? "border-style:dashed" : ""}">${kind[k]}</span></td>
+        <td>${i === 7 ? `<div class="select focus" style="height:32px;width:170px;font-size:13.5px"><span>Choose a pot</span>${I.chevronD}</div>` : k === "spend" ? `<span class="cat">${pk(potByName(p).id)}${p}</span>` : `<span class="faint" style="font-size:13.5px">${p}</span>`}</td><td class="r" style="white-space:nowrap;padding-right:8px"><button class="btn sm ghost" style="padding:0 8px">Rename</button><button class="btn sm ghost" style="padding:0 8px">Hide</button><button class="btn sm ghost danger" style="padding:0 8px">Delete</button></td></tr>`).join("")}</tbody></table></div>
+      <div><div class="panel" style="border-color:var(--over);display:flex;gap:12px;align-items:center;padding:13px 16px;margin-bottom:22px"><span class="neg">${I.alert}</span><div style="font-size:14px"><b>Gifts has no pot,</b> <span class="muted">so its spending isn't counted.</span></div></div>
+        <div class="panel"><div class="ph"><h2>Merchants</h2><span class="grow"></span><div class="input" style="height:32px;width:190px;font-size:13.5px">${I.search}<span class="faint">Search</span></div></div><table class="t"><thead><tr><th>Merchant</th><th>Usual category</th><th class="r">Payments</th></tr></thead><tbody>${S.merchants.map(([n, a, c, k]) => `<tr><td class="m"><b>${n}</b><span>${a}</span></td><td>${c === "Ask every time" ? '<span class="cat unc"><i class="pk"></i>Ask every time</span>' : c.startsWith("Money") ? `<span class="in">In · payee</span>` : `<span class="cat">${pk(potOfCat(c).id)}${c}</span>`}</td><td class="r">${k}</td></tr>`).join("")}</tbody></table></div></div></div>`;
+}
+
+function setup() {
+  return `<div style="display:grid;grid-template-columns:1.25fr 1fr;gap:26px;align-items:start">
+      <div><div class="panel"><div class="ph"><h2>Accounts</h2><span class="grow"></span><button class="btn sm">${I.refresh}Sync now</button></div><table class="t"><thead><tr><th>Account</th><th>Comes in through</th><th>Last update</th><th class="r">Balance</th></tr></thead><tbody>${S.accounts.map((a) => `<tr><td class="m"><b>${a.name}</b><span>Cards: ${a.cards}</span></td><td class="muted" style="font-size:13.5px">${a.via}</td><td>${a.status === "ok" ? `<span class="stamp">${I.check}Live</span><div class="faint" style="font-size:12.5px;margin-top:3px">${a.sync}</div>` : `<span style="font-size:13.5px">${a.sync}</span>`}</td><td class="r"><span class="fig" style="font-size:20px">${a.balance ? gbp(a.balance) : "—"}</span></td></tr>`).join("")}</tbody></table></div>
+        <div class="panel" style="margin-top:22px"><div class="ph"><h2>What counts where</h2></div><div class="pb muted" style="display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;font-size:14px"><p><b style="color:var(--ink)">Bank payments</b> from Chase, booked and pending, count against their category's pot.</p><p><b style="color:var(--ink)">Apple Pay taps</b> count the moment you pay; the bank's own payment replaces the tap when it arrives.</p><p><b style="color:var(--ink)">A Chase tap with no bank match</b> stops counting after 7 days.</p><p><b style="color:var(--ink)">Transfers</b> between your own accounts never count. <span class="in">Salary</span> is income, not a pot.</p></div></div></div>
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <div class="panel"><div class="ph"><h2>Device token</h2></div><div class="pb"><div style="display:flex;gap:8px"><div class="input" style="flex:1;font-size:13.5px;letter-spacing:.06em">dev_••••••••••••3f9a</div><button class="btn">Remove</button></div><p class="faint" style="font-size:12.5px;margin-top:8px">Saved in this browser. Make one with <code>python -m app.cli create-device "Firefox"</code></p></div></div>
+        <div class="panel"><div class="ph"><h2>Test an Apple Pay tap</h2></div><div class="pb"><div style="display:grid;grid-template-columns:1fr 100px;gap:8px;margin-bottom:8px"><div class="input">Pret A Manger</div><div class="input"><span class="faint">£</span>3.95</div></div><div class="select" style="margin-bottom:12px"><span>Chase debit</span>${I.chevronD}</div><button class="btn pri">${I.tap}Send tap</button>
+          <div style="display:flex;gap:12px;align-items:center;margin-top:16px;padding:12px;border-radius:12px;background:var(--bg-2)"><span style="width:38px;height:38px;border-radius:9px;background:var(--side);color:var(--side-ink);display:grid;place-items:center">${mark(28)}</span><div style="font-size:13.5px"><b>Eating out: −£6.75 left this month</b><div class="faint">Pret A Manger £3.95 counted straight away</div></div></div></div></div></div></div>`;
+}
+
+function settings() {
+  const graphs = ["Each month", "Pot drilldown", "In and out", "Where the money went", "Top merchants", "Saved each month"];
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;max-width:1060px;align-items:start">
+      <div class="panel"><div class="ph"><h2>Dashboard graphs</h2></div><div class="pb">${graphs.map((g, i) => `<label style="display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair-2)"><span class="check ${i !== 4 ? "on" : ""}"></span>${g}</label>`).join("")}</div></div>
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <div class="panel"><div class="ph"><h2>Pots</h2></div><div class="pb"><label style="display:flex;gap:12px;align-items:center"><span class="check on"></span>Ask before removing an Apple Pay tap</label></div></div>
+        <div class="panel"><div class="ph"><h2>Appearance</h2></div><div class="pb"><div class="seg"><span>Light</span><span>Night</span><span class="on">Match system</span></div></div></div>
+        <div style="margin-top:30px;border:1.5px dashed var(--over);border-radius:4px;padding:16px 18px"><h2 class="bod neg" style="font-size:20px">Clear data</h2><p class="muted" style="font-size:14px;margin:6px 0 14px">Delete all statements and transactions. This can't be undone.</p><button class="btn danger">${I.trash}Clear data</button></div></div></div>`;
+}
+
+const arrows = `<button class="btn sm" aria-label="Previous month">${I.chevronL}</button><button class="btn sm" aria-label="Next month">${I.chevronR}</button>`;
+const potsActions = `<button class="btn">${I.refresh}Refresh</button><button class="btn pri">${I.edit}Edit pots</button><span style="width:12px"></span>${arrows}`;
+const dashActions = `<div class="select" style="width:170px"><span>Jan – Nov 2026</span>${I.chevronD}</div><div class="select" style="width:140px"><span>All pots</span>${I.chevronD}</div><button class="btn">${I.refresh}Recategorise</button>`;
+const screens = [
+  ["01", "pots", "Pots", "December 2026", "Day 13 of 31", "The month's rosette and an overview, then each pot as its own note. Engraved is spent, hatched is pending, blank paper is left; the notch is today.", potsHome, "pots", 760, potsActions],
+  ["02", "edit", "Edit pots", "Edit pots", "", "Budgets edit beside each bar, which redraws as you type; the struck-through figures show what changes.", editPots, "pots", 680, ""],
+  ["03", "detail", "Pot detail: Eating out", "Eating out", "Eating out, Pubs & bars, Takeaway, Coffee & snacks", "What's left, its bar, then the month's payments. Split shares one payment between pots.", potDetail, "pots", 1010, `<button class="btn ghost">${I.chevronL}All pots</button>`],
+  ["04", "review", "To review: Out", "To review", "", "Merchant groups with the suggested category in bold. Change opens a type-ahead with each category's pot.", reviewSpending, "review", 800, ""],
+  ["05", "review2", "To review: asked every time, in, Apple Pay", "To review", "", "Asked every time can split by percentage and remember the split as a rule. The tap's pot choices show each pot's real bar.", reviewOther, "review", 800, ""],
+  ["06", "dash", "Dashboard", "Dashboard", "", "Each month stacked by pot against the budget. Click a pot to see it month by month below; the year's figures sit beside it.", () => dashboard("total"), "dashboard", 1010, dashActions],
+  ["06b", "dash-items", "Dashboard: Eating out, itemised", "Dashboard", "", "The same pot, itemised by merchant; tick merchants on and off.", () => dashboard("items"), "dashboard", 1010, dashActions],
+  ["07", "dash2", "Dashboard: in and out, merchants, saved", "Dashboard", "", "In against out, where November's money went, top merchants and what was saved each month.", dashboard2, "dashboard", 900, dashActions],
+  ["08", "tx", "Transactions", "Transactions", "", "Filters over a ruled table; each category carries its pot's ink.", transactions, "transactions", 900, ""],
+  ["09", "upload", "Upload", "Upload", "", "Drop statements, read results per file, decide on duplicates.", upload, "upload", 760, ""],
+  ["10", "budget", "Budgeting", "Budgeting", "December 2026", "Each category's bar in its pot's ink, with planned against actual by category.", budgeting, "budgeting", 900, arrows],
+  ["11", "rules", "Labelling: Rules", "Labelling", "", "Rules with their matches; the editor shows how many payments a rule catches before you save.", labellingRules, "labelling", 820, ""],
+  ["12", "cats", "Labelling: Categories and merchants", "Labelling", "", "Categories with their kind and pot; rename, hide or delete each one.", labellingCats, "labelling", 860, ""],
+  ["13", "setup", "Setup & accounts", "Setup & accounts", "", "Linked accounts, what counts where, the device token and a test tap.", setup, "setup", 820, ""],
+  ["14", "settings", "Settings", "Settings", "", "Dashboard graphs, the tap-removal question, appearance; Clear data stands apart.", settings, "settings", 640, ""],
+];
+
+window.PACK = {
+  name: "Banknote · Web, desktop",
+  screens: screens.map(([n, id, title, head, sub, note, fn, nav, h, act]) => ({ n, id, title, note, h, render: () => shell(nav, head, sub, fn(), act) })),
+  intro: () => `<div class="pi-grid"><div>
+      <h1 class="pi-name">Banknote</h1>
+      <p class="pi-thesis">Every pot is printed like a note in its own ink. Engraved lines fill its bar as you spend; what's left stays blank paper.</p>
+      <div class="pi-body"><p>Simple, like the budgeting it supports: short words, one figure per question, and no sentence that repeats what the page already shows.</p>
+      <p>The month is one engraved rosette; each pot keeps one ink everywhere, and its bar has three marks: engraved for spent, hatched for pending, blank for left. Spending past the budget runs on in crimson, and a small notch marks today.</p>
+      <p>On the web, figures and headings are Bodoni Moda at its small optical size, so numerals hold up on bright paper, and everything you read and press is Instrument Sans. Night mode puts the same notes under a UV lamp.</p></div>
+      <nav class="pi-links" aria-label="Banknote pack"><a href="banknote.html" aria-current="page">Web, desktop</a><a href="banknote-phone.html">Web, phone browser</a><a href="banknote-ios.html">iPhone app and widgets</a><a href="banknote-system.html">Design system</a></nav>
+    </div><div class="pi-spec">
+      <section><h3>Pot inks, daylight</h3><div class="swatches">${[["#5b3d8a", "Rent & bills"], ["#1f6680", "Groceries"], ["#a4501c", "Eating out"], ["#7a6a12", "Transport"], ["#4f5a6e", "Everything else"]].map(([c, n]) => `<span style="--c:${c}">${n}</span>`).join("")}</div></section>
+      <section><h3>Pot inks, under UV</h3><div class="swatches">${[["#b991ff", "Rent & bills"], ["#5ec9ff", "Groceries"], ["#ffa24d", "Eating out"], ["#dcf25c", "Transport"], ["#c9cfe4", "Everything else"]].map(([c, n]) => `<span style="--c:${c}">${n}</span>`).join("")}</div></section>
+      <section><h3>Paper and signals</h3><div class="swatches">${[["#f4eee0", "Security paper"], ["#2e2744", "Intaglio violet"], ["#b0123b", "Crimson: over"], ["#13735c", "In, saved"], ["#0d0b14", "UV night"]].map(([c, n]) => `<span style="--c:${c}">${n}</span>`).join("")}</div></section>
+    </div></div>`,
+};
+})();
+</script>
+</body>
+</html>

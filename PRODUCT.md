@@ -1,0 +1,70 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+adaptive
+
+A Vite + React web app and a native SwiftUI iPhone app (iOS 17+, with a home-screen widget) over one FastAPI backend. Redesign work starts on the web app; the chosen direction is then extended to the iPhone app.
+
+## Users
+
+One person: the owner, a UK-based individual managing their own money (GBP). They check the iPhone app daily, usually right after paying for something, to see what's left in each pot. They open the web app on a laptop for occasional longer sessions: confirming labels in To review, reading history and analytics, uploading statements, adjusting budgets and rules.
+
+## Product Purpose
+
+A personal budgeting tool built around monthly **pots**. Every payment gets a category, every category belongs to a pot, and each pot shows what's left this month against how far through the month it is. Success is knowing at a glance, at any moment, whether spending is on pace, and keeping every payment correctly labelled with little effort.
+
+## Positioning
+
+Live and personal: Chase transactions arrive through Lunch Flow, every Apple Pay tap counts the instant it happens (from an iPhone Shortcut), and a merchant-first labelling engine learns from corrections. It is a hobby app for one person, self-hosted on a home machine over Tailscale, not a commercial product.
+
+## Operating Context
+
+- Phone: quick glance after a tap; widget on the home screen; pull to refresh; Face ID lock.
+- Web: sidebar app with two groups. **Live pots**: Pots, Pot detail, To review (with a count badge), Setup & accounts. **History**: Dashboard, Upload, Transactions, Budgeting, Labelling, Settings.
+- Data sources: Chase via Lunch Flow (booked and pending), Apple Pay taps, uploaded PDF statements (Amex, Chase, Barclaycard).
+
+## Capabilities and Constraints
+
+Every current feature must remain in any redesign; no new features are added in mocks.
+
+- **Pots:** total left this month, spent, money in to pots, salary, unbudgeted; a bar per pot with a month-progress tick; status on pace / ahead of pace / over budget; pending and Apple Pay amounts; upfront payments (a quarter of the budget or more) left out of pace; Edit pots (all budgets editable, totals update live, saved together); reorder pots; refresh from bank; past and future months.
+- **Pot detail:** this month's payments in a pot; move a payment to another pot; split a payment across pots; remove an Apple Pay tap that didn't go through.
+- **To review:** unconfirmed payments; spending grouped by merchant with one-tap confirm of the suggestion or Change; "checked every time" merchants one payment at a time; money in set for just this one / only when it's this amount / always for this payer; Apple Pay taps get a pot; clear everything before a date.
+- **Dashboard:** monthly spend by category, income vs expenses, spending flow, top merchants, breakdown by category, unspent money per month, category drilldown, recategorise, clear data.
+- **Upload:** drag-and-drop PDF statements, source auto-detected, duplicate review.
+- **Transactions:** searchable, filterable list; per-payment category correction with reach (just this one, this and future, past and future); splits; merchant details.
+- **Budgeting:** create (from history template or blank), compare budget vs actual.
+- **Labelling:** tabs Learned, Rules, Merchants, Categories (add, rename, hide, choose pot; category kinds spend / income / salary / internal).
+- **Setup & accounts / Settings:** device token, linked accounts with last sync and errors, test an Apple Pay tap.
+- Transfers between own accounts never count. Salary shows as income, not in a pot.
+
+Terminology to keep: pot, To review, money in, Apple Pay tap, pending, on pace / ahead / over, upfront.
+
+## Brand Commitments
+
+The pots concept and its vocabulary are binding. The app name ("Spending Visualiser" on web, "Pots" on iPhone) and current copy style are open to change.
+
+Chosen direction (14 Dec 2026): **Banknote** (design-packs/banknote.html). Binding until the user says otherwise:
+- **Simple, like the budgeting it provides.** Simple words, simple visuals, as little text as possible. No sentence may repeat what a figure, bar or label on the same screen already says; no legend where the visual is obvious.
+- **One palette, everywhere.** The Banknote palette stays as is and is used consistently across the product: cream security paper, intaglio violet, one ink per pot, crimson for over, teal for money in and saved; UV night mode with the same roles. The same palette and night mode apply to every platform.
+- **Bars for progress, pies only for composition.** A pot's spending is an engraved horizontal bar with three marks (engraved = spent, hatched = pending, blank = left), crimson past the budget, a small notch for today. Pies appear only where shares of a whole are the point (Budgeting: planned against actual).
+- **Sturdy figures.** Bodoni Moda at its small optical size (opsz 11), 600 for figures; minus and plus signs set in Instrument Sans. No figure may read as hairlines on bright paper.
+- **Three platforms:** web on desktop, web on a phone browser, and the native iPhone app (with widget).
+- **Type per platform.** Web: Bodoni Moda (opsz 11) with Instrument Sans. iPhone and widgets: New York (`design: .serif`) for titles, pot names and figures, SF Pro for the interface, so Dynamic Type and system rendering come free. Decided 15 Dec 2026.
+- **Words.** The name stays Pots. "In" and "Out" replace "Money in" and "Spending" everywhere; "Left", "Saved", "Over budget", "Ahead of the month", "On pace" are the only status words.
+- **Lines are smooth** (monotone curves that never dip below zero); budget lines stay straight. The month rosette appears once, on Pots; the per-pot view uses bars.
+- **Final pack:** design-packs/banknote.html, banknote-phone.html, banknote-ios.html, banknote-system.html, built on banknote-kit.css and banknote-kit.js. DESIGN.md is written from the kit once the pack is signed off.
+
+## Evidence on Hand
+
+No real data may appear in design work. Mocks use synthetic GBP data modelled on `backend/seed.example.json` (Rent & bills £1,500, Groceries £400, Eating out £300, Transport £150, Everything else £200) and must be labelled as sample data.
+
+## Product Principles
+
+1. What's left, right now, beats history: the live answer comes first.
+2. Labelling should cost one tap when the app's guess is right.
+3. Pace, not just totals: a pot is judged against how far through the month it is.
+4. Built for one person's real habits; no features for imagined users.

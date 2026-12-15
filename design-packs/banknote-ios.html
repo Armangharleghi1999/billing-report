@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banknote · iPhone app and widgets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&display=swap" rel="stylesheet">
+<!-- SF Pro and New York, cut for these mocks only. Git-ignored: Apple's licence allows mock-ups, not redistribution. Without it the page falls back to the system's own faces. -->
+<link rel="stylesheet" href=".local-fonts/apple-fonts.css">
+<link rel="stylesheet" href="viewer.css">
+<link rel="stylesheet" href="banknote-kit.css">
+<style>
+/* iPhone: SF Pro for the interface, New York for titles and figures. Palette and marks are the web's. */
+.frame, .bk {
+  --sans: "SF Pro Text", -apple-system, system-ui, sans-serif;
+  --display: "SF Pro Display", "SF Pro Text", -apple-system, system-ui, sans-serif;
+  --serif-m: "New York Medium", "New York Large", ui-serif, Georgia, serif;
+  --serif: "New York Large", "New York Medium", ui-serif, Georgia, serif;
+  --serif-xl: "New York Extra Large", "New York Large", ui-serif, Georgia, serif;
+  --serif-vs: normal;
+  --tint: var(--link); --sep: #e2d8c3; --fill: rgba(118,118,128,.12); --mat: rgba(251,247,238,.86);
+}
+.frame[data-theme="night"] { --sep: #2b2640; --fill: rgba(118,118,128,.24); --mat: rgba(23,20,31,.86); }
+.frame { font-size: 17px; line-height: 1.3; letter-spacing: -.01em; }
+.dev { position: relative; height: 100%; border-radius: 55px; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; border: 1px solid #0000002a; }
+[data-theme="night"] .dev { border-color: #ffffff22; }
+.stat { flex: none; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 4px 34px 0 50px; font: 600 17px var(--display); position: relative; z-index: 3; }
+.stat::after { content: ""; position: absolute; left: 50%; top: 11px; width: 126px; height: 37px; margin-left: -63px; background: #000; border-radius: 20px; }
+.stat i { display: inline-flex; gap: 6px; align-items: center; }
+.stat.light { color: #fff; }
+.nb { flex: none; height: 44px; display: flex; align-items: center; padding: 0 16px; gap: 18px; color: var(--tint); position: relative; }
+.nb .ct { position: absolute; left: 90px; right: 90px; text-align: center; color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb .bk-l { display: inline-flex; align-items: center; margin-left: -8px; }
+.nb .bk-l .ic { width: 26px; height: 26px; stroke-width: 2.2; }
+.nb b { font-weight: 600; }
+.lt { font-family: var(--serif-xl); font-weight: 600; font-size: 34px; line-height: 41px; padding: 0 16px; letter-spacing: 0; }
+.lsub { padding: 2px 16px 0; color: var(--ink-3); font-size: 15px; }
+.bdy { flex: 1; overflow: hidden; position: relative; z-index: 1; padding-bottom: 12px; }
+.lt + .bdy, .lsub + .bdy { padding-top: 18px; }
+.dev > .wall { z-index: 0; }
+.stat { z-index: 3; }
+.sec { margin: 0 16px 28px; }
+.sh { font-size: 13px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .02em; padding: 0 16px 7px; }
+.sf { font-size: 13px; color: var(--ink-3); padding: 7px 16px 0; line-height: 1.35; }
+.grp { background: var(--card); border-radius: 10px; overflow: hidden; }
+.cl { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 11px 16px; }
+.cl + .cl::before { content: ""; position: absolute; top: 0; left: var(--inset, 16px); right: 0; border-top: 1px solid var(--sep); }
+.cl .val { color: var(--ink-3); margin-left: auto; text-align: right; }
+.cl .tint { color: var(--tint); }
+.chev { color: var(--ink-3); display: inline-flex; margin-right: -4px; opacity: .7; }
+.chev .ic { width: 16px; height: 16px; stroke-width: 2.4; }
+.ck { color: var(--tint); margin-left: auto; display: inline-flex; }
+.ck .ic { width: 20px; height: 20px; stroke-width: 2.4; }
+.pn { font-family: var(--serif); font-weight: 500; font-size: 20px; letter-spacing: 0; }
+.fg { font-family: var(--serif); font-weight: 600; letter-spacing: 0; }
+.fgx { font-family: var(--serif-xl); font-weight: 600; letter-spacing: 0; }
+.sub { font-size: 13px; color: var(--ink-3); }
+.ft { font-size: 15px; color: var(--ink-2); }
+.tabbar { flex: none; height: 83px; border-top: 1px solid var(--sep); background: var(--mat); display: grid; grid-template-columns: repeat(3, 1fr); padding-top: 7px; position: relative; z-index: 2; }
+.tabbar a { display: grid; justify-items: center; align-content: start; gap: 2px; font-size: 10px; font-weight: 500; color: var(--ink-3); position: relative; letter-spacing: .01em; }
+.tabbar a.on { color: var(--tint); }
+.tabbar .ic { width: 27px; height: 27px; stroke-width: 1.7; }
+.tabbar b { position: absolute; top: -3px; left: calc(50% + 6px); min-width: 18px; height: 18px; border-radius: 9px; background: var(--over); color: var(--over-ink); font: 600 13px/18px var(--sans); text-align: center; padding: 0 5px; }
+.hi { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); z-index: 9; }
+.hi.light { background: #fff; }
+.pill { display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 14px; border-radius: 15px; background: var(--fill); color: var(--tint); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.pill.f { background: var(--act); color: var(--act-ink); }
+.big { display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border-radius: 12px; background: var(--act); color: var(--act-ink); font-size: 17px; font-weight: 600; }
+.big.g { background: var(--fill); color: var(--tint); }
+.tog { width: 51px; height: 31px; border-radius: 16px; background: var(--fill); position: relative; flex: none; margin-left: auto; }
+.tog::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16); }
+.tog.on { background: var(--act); }
+.tog.on::after { left: 22px; }
+.segi { display: flex; background: var(--fill); border-radius: 9px; padding: 2px; }
+.segi span { flex: 1; text-align: center; font-size: 13px; font-weight: 500; padding: 6px 4px; border-radius: 7px; white-space: nowrap; }
+.segi span.on { background: var(--card); font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
+[data-theme="night"] .segi span.on { background: #3a3450; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.32); z-index: 4; }
+[data-theme="night"] .scrim { background: rgba(0,0,0,.55); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg); border-radius: 12px 12px 0 0; z-index: 5; display: flex; flex-direction: column; overflow: hidden; }
+[data-theme="night"] .sheet { background: #13101b; }
+.sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--ink-3); opacity: .45; margin: 5px auto 0; flex: none; }
+.alert { position: absolute; left: 50%; top: 50%; width: 270px; transform: translate(-50%, -50%); background: var(--mat); border-radius: 14px; z-index: 7; text-align: center; overflow: hidden; backdrop-filter: blur(30px); }
+.frame[data-theme="light"] .alert { background: rgba(251,247,238,.95); }
+.alert .ab { padding: 19px 16px 18px; }
+.alert h3 { font-size: 17px; font-weight: 600; margin-bottom: 2px; }
+.alert p { font-size: 13px; line-height: 1.35; }
+.alert .aa { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--sep); }
+.alert .aa span { height: 44px; display: grid; place-items: center; color: var(--tint); font-size: 17px; }
+.alert .aa span + span { border-left: 1px solid var(--sep); font-weight: 600; }
+.swrow { position: relative; overflow: hidden; }
+.swrow .acts { position: absolute; right: 0; top: 0; bottom: 0; display: flex; }
+.swrow .acts span { width: 78px; display: grid; place-items: center; align-content: center; gap: 2px; color: #fff; font-size: 13px; font-weight: 500; }
+.swrow .acts .ic { width: 22px; height: 22px; }
+.kbd { flex: none; background: #d1cdc4; padding: 6px 6px 38px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; position: relative; z-index: 3; }
+[data-theme="night"] .kbd { background: #1e1b26; }
+.kbd span { height: 46px; border-radius: 6px; background: #fdfcfa; display: grid; place-items: center; font: 400 25px var(--display); box-shadow: 0 1px 0 rgba(0,0,0,.3); line-height: 1; }
+[data-theme="night"] .kbd span { background: #4a4556; color: #fff; }
+.kbd span.n { background: transparent; box-shadow: none; }
+.kbd small { display: block; font: 600 10px var(--sans); letter-spacing: .14em; }
+.wall { position: absolute; inset: 0; overflow: hidden; }
+.wg { background: var(--card); border-radius: 22px; padding: 15px 16px; box-shadow: 0 6px 20px rgba(20,14,40,.14); display: flex; flex-direction: column; position: relative; overflow: hidden; }
+[data-theme="night"] .wg { box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+.wg .wl { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.wg .ws { font-size: 12px; color: var(--ink-3); }
+.wg.tinted { background: rgba(28,22,50,.42); backdrop-filter: blur(24px); box-shadow: none;
+  --ink: #efe7ff; --ink-2: #d5c8ff; --ink-3: #b6a6ee; --over: #ffffff; --track: rgba(226,214,255,.55);
+  --p1: #e2d6ff; --p2: #e2d6ff; --p3: #e2d6ff; --p4: #e2d6ff; --p5: #e2d6ff; color: var(--ink); }
+.appicon { width: 64px; height: 64px; border-radius: 15px; display: grid; place-items: center; }
+.dock { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 96px; border-radius: 34px; background: rgba(255,255,255,.28); backdrop-filter: blur(20px); display: flex; justify-content: space-around; align-items: center; padding: 0 10px; }
+.dock i { width: 64px; height: 64px; border-radius: 15px; background: rgba(255,255,255,.34); }
+.notif { border-radius: 22px; background: rgba(250,246,238,.78); backdrop-filter: blur(24px); padding: 13px 14px; display: flex; gap: 10px; color: #221d2e; }
+[data-theme="night"] .notif { background: rgba(40,34,56,.78); color: #ece8f7; }
+</style>
+</head>
+<body>
+<div id="viewer"></div>
+<script src="sample-data.js"></script>
+<script src="viewer.js"></script>
+<script src="banknote-kit.js"></script>
+<script>
+(() => {
+const I = window.ICON, { S, gbp, M, H, pc, pk, potOfCat, potByName, status, sum, signs, ebar, potBar, monthRosette, band, mark } = window.BK;
+const T = S.totals;
+const sig = `<i><svg width="19" height="12" viewBox="0 0 19 12" aria-hidden="true"><rect x="0" y="8" width="3.2" height="4" rx="1" fill="currentColor"/><rect x="5.2" y="5.5" width="3.2" height="6.5" rx="1" fill="currentColor"/><rect x="10.4" y="3" width="3.2" height="9" rx="1" fill="currentColor"/><rect x="15.6" y="0" width="3.2" height="12" rx="1" fill="currentColor"/></svg><svg width="17" height="12" viewBox="0 0 17 12" aria-hidden="true"><path d="M8.5 2.3c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 0 0 8.5.6 10.4 10.4 0 0 0 1.1 3.6l1.2 1.2a8.7 8.7 0 0 1 6.2-2.5zm0 3.4c1.5 0 2.8.6 3.8 1.5l1.2-1.2a7 7 0 0 0-10 0l1.2 1.2c1-.9 2.3-1.5 3.8-1.5zm0 3.4c.6 0 1.1.2 1.5.6L8.5 11.2 7 9.7c.4-.4.9-.6 1.5-.6z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="9" rx="2.2" fill="currentColor"/><rect x="24.6" y="4.4" width="1.6" height="4.2" rx=".8" fill="currentColor" opacity=".4"/></svg></i>`;
+const chev = `<span class="chev">${I.chevronR}</span>`, ck = `<span class="ck">${I.check}</span>`;
+const faceId = (s = 54, col = "currentColor") => `<svg width="${s}" height="${s}" viewBox="0 0 54 54" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 16V10a7 7 0 0 1 7-7h6M38 3h6a7 7 0 0 1 7 7v6M51 38v6a7 7 0 0 1-7 7h-6M16 51h-6a7 7 0 0 1-7-7v-6"/><path d="M18 19v4M36 19v4M27 19v11h-3M19 37c4.5 4 11.5 4 16 0"/></svg>`;
+
+function tabbar(on) {
+  const t = [["pots", "Pots", I.pots], ["review", "To review", I.review, 7], ["settings", "Settings", I.settings]];
+  return `<nav class="tabbar" aria-label="Tabs">${t.map(([id, l, ic, n]) => `<a class="${id === on ? "on" : ""}">${ic}${n ? `<b>${n}</b>` : ""}<span>${l}</span></a>`).join("")}</nav>`;
+}
+/* dev: one iPhone screen. nav = [left, centre title, right]; large = large title; tab = selected tab or null */
+function dev(content, { nav = null, large = "", lsub = "", tab = null, over = "", grow = false, kbd = false, lightStat = false, bg = "", wall = "" } = {}) {
+  return `<div class="dev" ${bg ? `style="background:${bg}"` : ""}>${wall}<div class="stat ${lightStat ? "light" : ""}"><span>9:41</span>${sig}</div>
+    ${nav ? `<div class="nb">${nav[0] || ""}<span class="ct">${nav[1] || ""}</span><span class="grow"></span>${nav[2] || ""}</div>` : ""}
+    ${large ? `<h1 class="lt">${large}</h1>${lsub ? `<div class="lsub">${lsub}</div>` : ""}` : ""}
+    <div class="bdy" ${grow ? "data-grow" : ""}>${signs(content)}</div>
+    ${kbd ? keypad() : ""}${tab ? tabbar(tab) : ""}${over}<span class="hi ${lightStat ? "light" : ""}"></span></div>`;
+}
+const keypad = () => `<div class="kbd">${[["1", ""], ["2", "ABC"], ["3", "DEF"], ["4", "GHI"], ["5", "JKL"], ["6", "MNO"], ["7", "PQRS"], ["8", "TUV"], ["9", "WXYZ"], [".", "n"], ["0", ""], ["⌫", "n"]].map(([k, l]) => `<span class="${l === "n" ? "n" : ""}"><span style="background:none;box-shadow:none;height:auto;display:block;text-align:center">${k === "⌫" ? `<svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-label="Delete"><path d="M7 1h15v16H7L1 9z"/><path d="m11 5 7 8M18 5l-7 8"/></svg>` : k}${l && l !== "n" ? `<small>${l}</small>` : ""}</span></span>`).join("")}</div>`;
+const back = (t) => `<span class="bk-l">${I.chevronL}${t}</span>`;
+
+/* ---------- Pots ---------- */
+function potCell(p, w = 305) {
+  return `<div class="cl" style="display:block;padding:13px 16px 14px">
+    <div style="display:flex;align-items:baseline;gap:8px">${pk(p.id)}<span class="pn">${p.name}</span><span class="grow"></span><span class="fg" style="font-size:22px;${p.left < 0 ? "color:var(--over)" : ""}">${gbp(p.left)}</span><span style="width:12px"></span></div>
+    <div style="margin:9px 0 8px">${potBar(p, w, 11)}</div>
+    <div style="display:flex;align-items:center;gap:8px">${status(p.status)}<span class="sub" style="margin-left:auto">of ${gbp(p.budget, { whole: true })}</span></div>
+    <span class="chev" style="position:absolute;right:14px;top:20px">${I.chevronR}</span></div>`;
+}
+const BK = window.BK;
+function pots() {
+  return `<div style="display:grid;place-items:center;margin:8px 0 18px">${monthRosette(224, { fs: 33 })}</div>
+    <div class="sec"><div class="grp">${[["Spent", gbp(T.spent)], ["In", `<span class="in">+${gbp(T.income)}</span>`], ["Not in a pot", gbp(T.unbudgeted)]].map(([a, b]) => `<div class="cl"><span>${a}</span><span class="val" style="color:var(--ink);font-weight:500">${b}</span></div>`).join("")}</div></div>
+    <div class="sh">Pots</div><div class="sec"><div class="grp">${S.pots.map((p) => potCell(p)).join("")}</div><div class="sf">Bank data updated 12 minutes ago</div></div>`;
+}
+
+function editPots() {
+  const nb = { 3: 350 };
+  return `<div class="sec" style="margin:6px 16px 18px"><div class="grp"><div class="cl"><span>Total budget</span><span class="val"><s style="margin-right:8px">£2,550</s><span style="color:var(--ink);font-weight:600">£2,600</span></span></div></div></div>
+    <div class="sec"><div class="grp">${S.pots.map((p) => { const b = nb[p.id] || p.budget, left = +(b - p.net).toFixed(2), f = !!nb[p.id]; return `<div class="cl" style="display:block;padding:11px 16px 12px">
+      <div style="display:flex;align-items:center;gap:8px">${pk(p.id)}<span class="pn" style="font-size:19px">${p.name}</span><span class="grow"></span><span style="min-width:92px;text-align:right;padding:4px 10px;border-radius:8px;${f ? "background:var(--fill);color:var(--tint);" : ""}font-size:17px">£${b.toLocaleString("en-GB")}${f ? '<span style="display:inline-block;width:2px;height:20px;background:var(--tint);vertical-align:-4px;margin-left:1px"></span>' : ""}</span></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px">${potBar({ ...p, budget: b }, 210, 9)}<span class="grow"></span><span class="sub" style="${left < 0 ? "color:var(--over)" : ""}">${gbp(left)} left</span></div></div>`; }).join("")}
+      <div class="cl tint" style="color:var(--tint)">${I.plus}Add a pot</div></div>
+      <div class="sf">Each budget applies to every month.</div></div>
+`;
+}
+
+function detail(swipe = true, n = 9) {
+  const p = S.pots[2];
+  const rows = S.items[3].slice(0, n).map(([d, nm, a, k, cat, src, f], i) => {
+    const inner = `<div style="flex:1;min-width:0"><div style="font-weight:${k === "money-in" ? 600 : 500};${k === "money-in" ? "color:var(--in)" : ""}">${nm}</div><div class="sub">${d} · ${k === "tap" ? "Apple Pay · " : ""}${cat}</div></div>${f === "split" ? '<span class="tag">Split</span>' : ""}<span style="font-weight:500;${k === "money-in" ? "color:var(--in)" : ""}">${k === "money-in" ? "+" + gbp(-a) : gbp(a)}</span>`;
+    if (i === 0 && swipe) return `<div class="cl swrow" style="padding:0"><div class="acts"><span style="background:var(--act);color:var(--act-ink)">${I.move}Move</span><span style="background:var(--over);color:var(--over-ink)">${I.trash}Remove</span></div><div style="display:flex;align-items:center;gap:12px;padding:11px 16px;width:100%;background:var(--card);transform:translateX(-156px)">${inner}</div></div>`;
+    return `<div class="cl">${inner}</div>`;
+  }).join("");
+  return `<div style="padding:4px 16px 18px"><div class="fgx" style="font-size:52px;line-height:1.05;color:var(--over)">−£2.80</div><div class="ft" style="margin:2px 0 14px">left of £300 · ${status("over")}</div>${potBar(p, 361, 16)}
+      <div style="display:flex;gap:22px;margin-top:12px" class="ft"><span>Spent <b style="color:var(--ink)">${gbp(p.spent)}</b></span><span>In <b class="in">+${gbp(p.income)}</b></span></div></div>
+    <div class="sh">Payments</div><div class="sec"><div class="grp">${rows}</div></div>`;
+}
+
+function moveSheet() {
+  return `<div class="scrim"></div><div class="sheet" style="top:62px"><div class="grab"></div>
+    <div class="nb" style="height:52px"><span>Cancel</span><span class="ct">Honest Burgers</span><span class="grow"></span><b>Save</b></div>
+    <div style="text-align:center;margin:4px 0 16px"><div class="fgx" style="font-size:40px">£42.00</div><div class="sub">4 Dec · Chase</div></div>
+    <div style="padding:0 16px 20px"><div class="segi"><span>One pot</span><span class="on">Split across pots</span></div></div>
+    <div class="sec"><div class="grp">${[[3, "Eating out", "28.00"], [5, "Everything else", "14.00"]].map(([id, n, v], i) => `<div class="cl">${pk(id)}<span style="flex:1">${n}</span><span style="min-width:84px;text-align:right;padding:4px 10px;border-radius:8px;${i ? "background:var(--fill);color:var(--tint)" : ""}">£${v}</span></div>`).join("")}<div class="cl" style="color:var(--tint)">${I.plus}Add a pot</div></div>
+      <div class="sf" style="display:flex"><span>Left to allocate</span><span class="grow"></span><span style="color:var(--in);font-weight:600">£0.00</span></div></div>
+    <div class="sec"><div class="grp"><div class="cl" style="color:var(--over)">Remove split</div></div></div></div>`;
+}
+
+/* ---------- To review ---------- */
+function reviewCell(name, amt, meta, catHtml, { inn = false, btn = "Confirm", go = false } = {}) {
+  return `<div class="cl" style="display:block;padding:12px 16px 13px"><div style="display:flex;align-items:baseline"><span class="pn" style="font-size:19px;${inn ? "color:var(--in)" : ""}">${name}</span><span class="grow"></span><span class="fg" style="font-size:19px;${inn ? "color:var(--in)" : ""}">${amt}</span></div>
+    <div class="sub" style="margin:1px 0 9px">${meta}</div>
+    <div style="display:flex;align-items:center;gap:8px">${catHtml}<span class="grow"></span>${btn ? `<span class="pill">${btn}</span>` : ""}${go ? chev : ""}</div></div>`;
+}
+const catTag = (c, pot) => `<span class="cat" style="font-weight:600;font-size:15px">${pk(potOfCat(c).id)}${c}</span>${pot ? `<span class="sub">${pot}</span>` : ""}`;
+function review() {
+  const R = S.review;
+  return `<div class="sh">Out</div><div class="sec"><div class="grp">${R.spending.map((g) => reviewCell(g.merchant, gbp(g.total), `${g.count} payment${g.count > 1 ? "s" : ""} · ${g.latest}`, catTag(g.suggest, g.pot))).join("")}</div></div>
+    <div class="sh">Asked every time</div><div class="sec"><div class="grp">${reviewCell("Amazon", "£23.98", "6 Dec · Amex", `<span class="cat unc" style="font-size:15px"><i class="pk"></i>Choose a category</span>`, { btn: "", go: true })}</div></div>
+    <div class="sh">In</div><div class="sec"><div class="grp">${reviewCell("A Flatmate", "+£750.00", "1 Dec · same every month", `<span class="cat" style="font-weight:600;font-size:15px">${pk(1)}Rent &amp; bills</span>`, { inn: true })}${reviewCell("J Okafor", "+£24.00", "12 Dec · new payer", catTag("Eating out", ""), { inn: true })}</div></div>
+    <div class="sh">Apple Pay</div><div class="sec"><div class="grp">${reviewCell("Ryman", "£12.50", "Today 09:41 · Barclaycard", catTag("Shopping", "Everything else"))}</div></div>`;
+}
+
+function categorySheet() {
+  const cats = [[3, "Eating out"], [3, "Takeaway", 1], [3, "Pubs & bars"], [3, "Coffee & snacks"], [5, "Shopping"]];
+  return `<div class="scrim"></div><div class="sheet" style="top:62px"><div class="grab"></div>
+    <div class="nb" style="height:52px"><span>Cancel</span><span class="ct">Deliveroo</span><span class="grow"></span><b>Save</b></div>
+    <div style="text-align:center;margin:2px 0 18px"><div class="fgx" style="font-size:40px">£27.35</div><div class="sub">5 Dec · Chase</div></div>
+    <div class="sh">How far</div><div class="sec" style="margin-bottom:22px"><div class="grp">${[["Just this one"], ["This and future payments", 1], ["Past and future", 0, "Also changes 4 earlier payments"]].map(([t, on, s]) => `<div class="cl"><div><div>${t}</div>${s ? `<div class="sub">${s}</div>` : ""}</div>${on ? ck : ""}</div>`).join("")}</div></div>
+    <div class="sh">Category</div><div class="sec" style="margin-bottom:22px"><div class="grp" style="--inset:44px">${cats.map(([id, c, on]) => `<div class="cl">${pk(id)}<span style="${on ? "font-weight:600" : ""}">${c}</span>${on ? ck : ""}</div>`).join("")}<div class="cl" style="color:var(--tint)">More categories${chev.replace('class="chev"', 'class="chev" style="margin-left:auto"')}</div></div></div>
+    <div class="sec"><div class="grp"><div class="cl" style="color:var(--tint)">Ask about every Deliveroo payment</div></div></div></div>`;
+}
+
+function splitSheet() {
+  return `<div class="scrim"></div><div class="sheet" style="top:62px"><div class="grab"></div>
+    <div class="nb" style="height:52px"><span>Cancel</span><span class="ct">Amazon</span><span class="grow"></span><b>Save</b></div>
+    <div style="text-align:center;margin:2px 0 18px"><div class="fgx" style="font-size:40px">£23.98</div><div class="sub">6 Dec · Amex</div></div>
+    <div class="sh">Category</div><div style="display:flex;gap:8px;padding:0 16px 22px;flex-wrap:wrap">${["Shopping", "Household", "Gifts"].map((c, i) => `<span class="pill ${i ? "" : "f"}">${c}</span>`).join("")}<span class="pill">More</span></div>
+    <div class="sec" style="margin-bottom:22px"><div class="grp"><div class="cl"><span>Split across pots</span><span class="tog on"></span></div>
+      ${[[5, "Everything else", 70, "16.79"], [2, "Groceries", 30, "7.19"]].map(([id, n, pct, v], i) => `<div class="cl">${pk(id)}<div style="flex:1"><div>${n}</div><div class="sub">£${v}</div></div><span style="min-width:62px;text-align:right;padding:4px 10px;border-radius:8px;${i ? "background:var(--fill);color:var(--tint)" : ""}">${pct}%</span></div>`).join("")}
+      <div class="cl" style="color:var(--tint)">${I.plus}Add a part<span class="grow"></span><span class="stamp" style="color:var(--in)">${I.check}100%</span></div></div></div>
+    <div class="sec"><div class="grp"><div class="cl"><span>Always split Amazon this way</span><span class="tog on"></span></div></div><div class="sf">Stops asking for Amazon.</div></div></div>`;
+}
+
+const askAlert = () => `<div class="scrim" style="z-index:6"></div><div class="alert"><div class="ab"><h3>Ask every time?</h3><p>You've given Boots several different categories. Ask about each payment instead?</p></div><div class="aa"><span>Not now</span><span>Ask every time</span></div></div>`;
+
+function toSort() {
+  const rows = [["13 Dec", "Pret A Manger", 4.85], ["12 Dec", "Dishoom", 64.5], ["11 Dec", "Kricket", 52.4], ["08 Dec", "Uber", 14.6], ["06 Dec", "Amazon", 23.98]];
+  return `<div class="sec" style="margin-top:8px"><div class="grp">${rows.map(([d, n, a]) => `<div class="cl"><div style="flex:1"><div style="font-weight:500">${n}</div><div class="sub">${d}</div></div><span style="font-weight:500">${gbp(a)}</span>${chev}</div>`).join("")}</div><div class="sf">Tap a payment to choose its pot. Older servers only have To sort.</div></div>`;
+}
+
+/* ---------- Settings, lock, states ---------- */
+function settings() {
+  return `<div class="sh" style="margin-top:8px">Server</div><div class="sec"><div class="grp"><div class="cl"><span>Address</span><span class="val">pots.tailnet.ts.net</span></div><div class="cl"><span>Device token</span><span class="val">••••••3f9a</span></div><div class="cl" style="color:var(--tint)">Save and test connection<span class="grow"></span><span class="stamp" style="color:var(--in)">${I.check}Connected</span></div></div>
+      <div class="sf">Create a token on the server with: python -m app.cli create-device iPhone</div></div>
+    <div class="sh">Security</div><div class="sec"><div class="grp"><div class="cl"><span>Lock with Face ID</span><span class="tog on"></span></div></div></div>
+    <div class="sh">Linked accounts</div><div class="sec"><div class="grp">${S.accounts.map((a) => `<div class="cl"><div style="flex:1"><div>${a.name}</div><div class="sub">${a.status === "ok" ? "Synced " + a.sync : a.sync.replace("Statement to", "Statements to")}</div></div>${a.status === "ok" ? `<span class="stamp" style="color:var(--in)">${I.check}Live</span>` : ""}</div>`).join("")}</div>
+      <div class="sf">Apple Pay taps matched for cards named: Amex, Barclaycard, Chase debit</div></div>`;
+}
+function locked() {
+  return `<div style="position:absolute;inset:0;overflow:hidden;opacity:.55">${band(393, 852, "var(--side-2)", 16, "")}</div>
+    <div style="position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--side-ink);padding-bottom:80px">
+      <span style="color:var(--side-ink)">${mark(92)}</span>
+      <h2 class="fgx" style="font-size:30px;font-weight:600">Pots is locked</h2>
+      <span style="color:var(--side-2);margin-top:20px">${faceId(54)}</span>
+      <span class="big" style="background:var(--side-ink);color:var(--side);width:220px;margin-top:18px">Unlock</span></div>`;
+}
+const unavailable = (icon, title, msg, btn) => `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:0 44px 90px">
+    <span style="color:var(--ink-3)">${icon}</span><h2 class="fgx" style="font-size:26px;margin-top:6px">${title}</h2><p class="ft" style="line-height:1.4">${msg}</p><span class="pill f" style="height:40px;padding:0 20px;border-radius:20px;margin-top:10px">${btn}</span></div>`;
+const bigIc = (ic) => ic.replace('class="ic"', 'class="ic" style="width:58px;height:58px;stroke-width:1.3"');
+
+/* ---------- Widgets ---------- */
+const monthBar = (w, h = 10) => ebar({ w, h, budget: T.budget, net: +(T.spent - T.income).toFixed(2), pending: 18.2, upfront: 1250, ink: "var(--p1)", today: true });
+function wSmall(cls = "") {
+  const over = S.pots.filter((p) => p.left < 0);
+  return `<div class="wg ${cls}" style="width:158px;height:158px"><span class="wl">Left this month</span><span class="fgx" style="font-size:31px;line-height:1.1;margin-top:3px">${gbp(T.left)}</span><span class="ws">of ${gbp(T.budget, { whole: true })}</span>
+    <div style="margin-top:auto">${monthBar(126, 9)}</div>${over.map((p) => `<div style="display:flex;font-size:12px;font-weight:600;margin-top:5px;color:var(--over)"><span>${p.name}</span><span class="grow"></span><span>${gbp(p.left)}</span></div>`).join("")}</div>`;
+}
+function wMedium(cls = "") {
+  return `<div class="wg ${cls}" style="width:338px;height:158px;flex-direction:row;gap:16px"><div style="width:124px;display:flex;flex-direction:column"><span class="wl">Left this month</span><span class="fgx" style="font-size:29px;line-height:1.1;margin-top:3px">${gbp(T.left)}</span><span class="ws">of ${gbp(T.budget, { whole: true })} · day 13</span><div style="margin-top:auto">${monthBar(124, 9)}</div><span class="ws" style="margin-top:6px">12 min ago</span></div>
+    <div style="flex:1;display:grid;align-content:space-between">${S.pots.slice(1).map((p) => `<div><div style="display:flex;font-size:12px;font-weight:600;margin-bottom:3px"><span style="color:var(--ink-2)">${p.name}</span><span class="grow"></span><span style="${p.left < 0 ? "color:var(--over)" : ""}">${gbp(p.left)}</span></div>${potBar(p, 166, 6, { today: false })}</div>`).join("")}</div></div>`;
+}
+const appIcon = (s = 64) => `<span class="appicon" style="width:${s}px;height:${s}px;background:#2e2744;color:#efe8d8">${mark(s * .62)}</span>`;
+const wallpaper = (tinted) => tinted ? `<div class="wall" style="background:#120e1f">${band(393, 852, "#6d5aa8", 18, "")}</div>` : `<div class="wall" style="background:var(--side)"><div style="position:absolute;inset:0;opacity:.55">${band(393, 852, "var(--side-2)", 18, "")}</div></div>`;
+function home(tinted = false) {
+  const wl = tinted ? `<div class="wall" style="background:#120e1f">${band(393, 852, "#6d5aa8", 18, "")}</div>` : `<div class="wall" style="background:var(--side)"><div style="position:absolute;inset:0;opacity:.6">${band(393, 852, "var(--side-2)", 18, "")}</div></div>`;
+  const cls = tinted ? "tinted" : "";
+  return `<div style="position:relative;padding:14px 27px 0;display:grid;gap:22px">${wMedium(cls)}<div style="display:flex;gap:22px;align-items:flex-start">${wSmall(cls)}<div style="display:grid;grid-template-columns:64px 64px;gap:28px 22px"><div style="display:grid;justify-items:center;gap:5px">${tinted ? `<span class="appicon" style="background:rgba(28,22,50,.6);color:#e2d6ff">${mark(40)}</span>` : appIcon()}<span style="font-size:12px;color:#fff;font-weight:500">Pots</span></div></div></div></div>
+    <div class="dock"><i></i><i></i><i></i><i></i></div>`;
+}
+function lock() {
+  return `<div style="position:relative;color:#f6f0ff;text-align:center;padding-top:14px"><div style="font:600 21px var(--display)">Sunday 13 December</div><div class="fgx" style="font-size:96px;line-height:1.02;font-weight:600">9:41</div>
+      <div style="display:flex;justify-content:center;gap:12px;margin-top:8px">
+        <div style="width:158px;height:68px;border-radius:16px;background:rgba(255,255,255,.14);backdrop-filter:blur(16px);text-align:left;padding:8px 12px;display:flex;flex-direction:column;justify-content:center"><span style="font-size:12px;font-weight:600;opacity:.8">Left this month</span><span class="fg" style="font-size:22px;line-height:1.15">£603.48</span><span style="display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin-top:4px"><i style="display:block;height:5px;width:76%;border-radius:3px;background:#fff"></i></span></div>
+        <div style="width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;position:relative"><svg width="68" height="68" viewBox="0 0 68 68" style="position:absolute;inset:0" aria-hidden="true"><circle cx="34" cy="34" r="28" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="5"/><circle cx="34" cy="34" r="28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 28 * .76).toFixed(1)} 200" transform="rotate(-90 34 34)"/></svg><span style="font:600 14px var(--display);line-height:1">£603<small style="display:block;font-size:9px;opacity:.75;font-weight:500">left</small></span></div></div></div>
+    <div style="position:absolute;left:10px;right:10px;bottom:118px"><div class="notif"><span style="width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,#5b4a9a,#2e2744);flex:none;display:grid;place-items:center;color:#fff">${I.tap.replace('class="ic"', 'class="ic" style="width:20px;height:20px"')}</span><div style="flex:1;min-width:0"><div style="display:flex;font-size:15px"><b style="font-weight:600">Shortcuts</b><span class="grow"></span><span style="opacity:.6;font-size:13px">now</span></div><div style="font-size:15px;line-height:1.3">Eating out: <span style="font-family:var(--sans)">−</span>£2.80 left this month</div></div></div></div>
+    <div style="position:absolute;left:0;right:0;bottom:46px;display:flex;justify-content:space-between;padding:0 46px;color:#fff">${["flash", "camera"].map(() => `<span style="width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.16)"></span>`).join("")}</div>`;
+}
+
+/* ---------- screens ---------- */
+const screens = [
+  ["I01", "pots", "Pots", "The month's rosette, then each pot as a row with its engraved bar. Pull to refresh replaces the Refresh button; To review and Settings move into the tab bar.", 852, () => dev(pots(), { nav: ["", "", "Edit"], large: "December", lsub: "Day 13 of 31", tab: "pots", grow: true })],
+  ["I02", "edit", "Edit pots", "Inline edit with Cancel and Save. Each bar and what's left redraw as you type.", 852, () => dev(editPots(), { nav: ["Cancel", "Edit pots", "<b>Save</b>"], kbd: true })],
+  ["I03", "detail", "Pot detail, swipe on a tap", "What's left, the bar, then payments. Swipe a payment for Move, and an Apple Pay tap also for Remove.", 852, () => dev(detail(true, 13), { nav: [back("December"), "Eating out", ""], tab: "pots", grow: true })],
+  ["I04", "move", "Move or split a payment", "A sheet over the pot: one pot or split across pots, with what's left to allocate.", 852, () => dev(detail(false, 6), { nav: [back("December"), "Eating out", ""], tab: "pots", over: moveSheet() })],
+  ["I05", "review", "To review", "Out, Asked every time, In and Apple Pay as sections. Confirm takes the suggestion; tap the row to change it.", 852, () => dev(review(), { nav: ["", "", "Confirm all"], large: "To review", lsub: "£77.68 of spending is unconfirmed", tab: "review", grow: true })],
+  ["I06", "category", "Choose a category", "How far first, then the category. The last row turns the merchant into one that's asked about every time.", 852, () => dev(review(), { nav: ["", "", "Confirm all"], large: "To review", tab: "review", over: categorySheet() })],
+  ["I07", "split", "Asked every time: split", "Pick a category, or split by percentage and keep the split for next time.", 852, () => dev(review(), { nav: ["", "", "Confirm all"], large: "To review", tab: "review", over: splitSheet() })],
+  ["I08", "ask", "Ask every time?", "Offered when a merchant keeps getting different categories.", 852, () => dev(review(), { nav: ["", "", "Confirm all"], large: "To review", tab: "review", over: askAlert() })],
+  ["I09", "tosort", "To sort", "For older servers without To review.", 852, () => dev(toSort(), { nav: [back("December"), "To sort", ""], tab: "review" })],
+  ["I10", "settings", "Settings", "Server, Face ID and linked accounts. Appearance follows the system.", 852, () => dev(settings(), { large: "Settings", tab: "settings", grow: true })],
+  ["I11", "locked", "Locked", "Face ID on open. The violet of the web's sidebar, with the guilloche.", 852, () => dev(locked(), { bg: "var(--side)", lightStat: true })],
+  ["I12", "empty", "Connect your server", "First run, before an address and token are set.", 852, () => dev(unavailable(bigIc(I.setup), "Connect your server", "Add your server's Tailscale address and device token in Settings.", "Open Settings"), { large: "", tab: "pots" })],
+  ["I13", "error", "Couldn't load pots", "The server didn't answer.", 852, () => dev(unavailable(bigIc(I.alert), "Couldn't load pots", "Pull to try again.", "Try again"), { nav: ["", "", ""], tab: "pots" })],
+  ["I14", "home", "Widgets: small and medium", "Small: what's left of the month and any pot over budget. Medium: the total and four pots. Night mode follows the system.", 852, () => dev(home(false), { lightStat: true, wall: wallpaper(false) })],
+  ["I15", "tinted", "Widgets: tinted", "iOS tinted Home Screen: one colour, the engraving kept as line.", 852, () => dev(home(true), { lightStat: true, wall: wallpaper(true) })],
+  ["I16", "lock", "Lock Screen and tap notification", "The Apple Pay shortcut's reply. The two Lock Screen widgets are new: what's left as a line and as a ring.", 852, () => dev(lock(), { lightStat: true, wall: wallpaper(false) })],
+];
+
+window.PACK = {
+  name: "Banknote · iPhone app and widgets",
+  width: 393,
+  screens: screens.map(([n, id, title, note, h, fn]) => ({ n, id, title, note, h, render: fn })),
+  intro: () => `<div class="pi-grid"><div>
+      <h1 class="pi-name" style="font-size:72px">iPhone</h1>
+      <p class="pi-thesis">The same paper, ink and engraving, in the shapes iOS users already know.</p>
+      <div class="pi-body"><p>A tab bar for Pots, To review and Settings. Large titles, inset grouped lists, sheets with a grabber, swipe actions. SF Pro carries the interface; New York sets titles, pot names and every figure.</p>
+      <p>Colours are the web's tokens, light and night. Bars, rosette and status marks are the same drawings at native sizes.</p></div>
+      <nav class="pi-links" aria-label="Banknote pack"><a href="banknote.html">Web, desktop</a><a href="banknote-phone.html">Web, phone browser</a><a href="banknote-ios.html" aria-current="page">iPhone app and widgets</a><a href="banknote-system.html">Design system</a></nav>
+    </div><div class="pi-spec"><section><h3>Type</h3><div class="pi-body"><p>Large title: New York Extra Large 34. Figures: New York 19 to 52. Pot names: New York 20. Body: SF Pro Text 17. Footnotes: SF Pro Text 13. All scale with Dynamic Type.</p></div></section>
+      <section><h3>Fonts in this file</h3><div class="pi-body"><p>Rendered with a local, git-ignored cut of SF Pro and New York. Without it the page falls back to the system's faces.</p></div></section></div></div>`,
+};
+})();
+</script>
+</body>
+</html>

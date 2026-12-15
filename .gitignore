@@ -50,3 +50,10 @@ DerivedData/
 
 # Local session logs
 production/
+
+# Apple SF Pro / New York cut for local iPhone mocks (licensed for mock-ups only; never commit)
+design-packs/.local-fonts/
+
+# Impeccable working files (screenshots, caches, references); only the surface briefs are kept
+.impeccable/*
+!.impeccable/surfaces/
