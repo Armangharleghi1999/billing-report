@@ -168,6 +168,7 @@ export default function App() {
           <Route path="/labelling" element={<Labelling />} />
           <Route path="/rules" element={<Navigate to="/labelling" replace />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="*" element={<Navigate to="/pots" replace />} />
         </Routes>
       </main>
     </div>

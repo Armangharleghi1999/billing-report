@@ -131,3 +131,14 @@
   .bf-head { flex-wrap: wrap; }
   .surplus { max-width: none; }
 }
+
+/* setup */
+.counts-where { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; font-size: 14px; }
+.counts-where p { margin: 0; }
+.counts-where b { color: var(--ink); }
+.tap-grid { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; }
+.code { font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--hair-2); padding: 8px 10px; border-radius: var(--r); white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; color: var(--ink-2); }
+.acct-card { display: grid; gap: 6px; align-items: stretch; cursor: default; padding: 12px 14px; }
+@media (max-width: 700px) {
+  .counts-where { grid-template-columns: 1fr; }
+}
