@@ -22,21 +22,24 @@ struct SettingsView: View {
         @Bindable var lock = lock
         List {
             Section {
-                LabeledContent("Address") {
-                    TextField("your-server.tailnet.ts.net", text: $serverURL)
+                // Label above the field: a Tailscale address is too long to
+                // share a line with its label, and it squeezed the token field.
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Address").font(.footnote).foregroundStyle(BK.ink2)
+                    TextField("https://your-pc.tailnet.ts.net", text: $serverURL)
                         .keyboardType(.URL)
+                        .textContentType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(BK.ink2)
+                        .foregroundStyle(BK.ink)
                 }
                 .paperRow()
-                LabeledContent("Device token") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Device token").font(.footnote).foregroundStyle(BK.ink2)
                     SecureField("Paste the token", text: $token)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .multilineTextAlignment(.trailing)
-                        .foregroundStyle(BK.ink2)
+                        .foregroundStyle(BK.ink)
                 }
                 .paperRow()
                 Button {
@@ -123,6 +126,7 @@ struct SettingsView: View {
         testing = true
         defer { testing = false }
         model.saveSettings(serverURL: serverURL, token: token)
+        serverURL = model.serverURL
         testResult = await model.testConnection()
         if connected {
             await model.refresh()
