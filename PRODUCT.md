@@ -22,7 +22,7 @@ Live and personal: Chase transactions arrive through Lunch Flow, every Apple Pay
 
 ## Operating Context
 
-- Phone: quick glance after a tap; widget on the home screen; pull to refresh; Face ID lock.
+- Phone: quick glance after a tap; tabs Pots, To review (with a badge) and Settings; Home Screen and Lock Screen widgets; pull to refresh; Face ID lock.
 - Web: sidebar app with two groups. **Live pots**: Pots, Pot detail, To review (with a count badge), Setup & accounts. **History**: Dashboard, Upload, Transactions, Budgeting, Labelling, Settings.
 - Data sources: Chase via Lunch Flow (booked and pending), Apple Pay taps, uploaded PDF statements (Amex, Chase, Barclaycard).
 
@@ -30,9 +30,9 @@ Live and personal: Chase transactions arrive through Lunch Flow, every Apple Pay
 
 Every current feature must remain in any redesign; no new features are added in mocks.
 
-- **Pots:** total left this month, spent, money in to pots, salary, unbudgeted; a bar per pot with a month-progress tick; status on pace / ahead of pace / over budget; pending and Apple Pay amounts; upfront payments (a quarter of the budget or more) left out of pace; Edit pots (all budgets editable, totals update live, saved together); reorder pots; refresh from bank; past and future months.
+- **Pots:** total left this month, spent, money in to pots, salary, unbudgeted; a bar per pot with a month-progress tick; status on pace / ahead of pace / over budget; pending and Apple Pay amounts; upfront payments (a quarter of the budget or more) left out of pace; Edit pots (all budgets editable, totals update live, saved together); reorder pots by dragging (click and drag, or touch, hold and drag; also by keyboard), saved on the server so every device and the widget keep the order; refresh from bank; past and future months.
 - **Pot detail:** this month's payments in a pot; move a payment to another pot; split a payment across pots; remove an Apple Pay tap that didn't go through.
-- **To review:** unconfirmed payments; spending grouped by merchant with one-tap confirm of the suggestion or Change; "checked every time" merchants one payment at a time; money in set for just this one / only when it's this amount / always for this payer; Apple Pay taps get a pot; clear everything before a date.
+- **To review:** unconfirmed payments; spending grouped by merchant with one-tap confirm of the suggestion or Change; "asked every time" merchants one payment at a time, which can be split across pots by percentage and the split kept as a rule; money in set for just this one / only when it's this amount / always for this payer; Apple Pay taps get a pot; clear everything before a date.
 - **Dashboard:** monthly spend by category, income vs expenses, spending flow, top merchants, breakdown by category, unspent money per month, category drilldown, recategorise, clear data.
 - **Upload:** drag-and-drop PDF statements, source auto-detected, duplicate review.
 - **Transactions:** searchable, filterable list; per-payment category correction with reach (just this one, this and future, past and future); splits; merchant details.
@@ -56,7 +56,8 @@ Chosen direction (14 Dec 2026): **Banknote** (design-packs/banknote.html). Bindi
 - **Type per platform.** Web: Bodoni Moda (opsz 11) with Instrument Sans. iPhone and widgets: New York (`design: .serif`) for titles, pot names and figures, SF Pro for the interface, so Dynamic Type and system rendering come free. Decided 15 Dec 2026.
 - **Words.** The name stays Pots. "In" and "Out" replace "Money in" and "Spending" everywhere; "Left", "Saved", "Over budget", "Ahead of the month", "On pace" are the only status words.
 - **Lines are smooth** (monotone curves that never dip below zero); budget lines stay straight. The month rosette appears once, on Pots; the per-pot view uses bars.
-- **Final pack:** design-packs/banknote.html, banknote-phone.html, banknote-ios.html, banknote-system.html, built on banknote-kit.css and banknote-kit.js. DESIGN.md is written from the kit once the pack is signed off.
+- **Final pack:** design-packs/banknote.html, banknote-phone.html, banknote-ios.html, banknote-system.html, built on banknote-kit.css and banknote-kit.js. Signed off and implemented on `feature/ui-redesign` (15 Dec 2026); DESIGN.md is written from the shipped code.
+- **Decisions at sign-off (15 Dec 2026):** the iPhone tab bar is Pots / To review / Settings with pull to refresh; new Lock Screen widgets (rectangular and circular); no small pot notes on the iPhone; pots beyond the fifth reuse the inks with a dashed outline; motion is bars 320 ms and rosette 600 ms, instant with Reduce Motion.
 
 ## Evidence on Hand
 

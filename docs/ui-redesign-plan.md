@@ -210,7 +210,7 @@ None planned. Any that proved necessary are listed here, with the reason and the
 - [x] 5 Drag to reorder (web)
 - [x] 6 iPhone app and widgets (written unbuilt; see the build checklist in `ios/README.md`)
 - [x] 7 Validation (results under section 7)
-- [ ] 8 Documents
+- [x] 8 Documents (`DESIGN.md`, `PRODUCT.md`, [handover](ui-redesign-handover.md))
 
 ## iOS build checklist (for you, on the Mac)
 
