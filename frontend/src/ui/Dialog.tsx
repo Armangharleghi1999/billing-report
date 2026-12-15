@@ -26,8 +26,9 @@ export function Dialog({
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const el = ref.current;
-    const first = el?.querySelector<HTMLElement>("[autofocus], input, select, textarea, button:not(.close-x)");
-    (first ?? el)?.focus();
+    // a field asked for focus gets it; otherwise the dialog itself, so nothing looks pressed
+    // (React has already focused an autoFocus field)
+    if (!el?.contains(document.activeElement)) (el?.querySelector<HTMLElement>("[data-autofocus]") ?? el)?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeRef.current();
       if (e.key === "Tab" && el) {
@@ -58,8 +59,14 @@ export function Dialog({
       <div ref={ref} className={`dialog ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} tabIndex={-1}>
         <div className="grab" aria-hidden="true" />
         <div className="ph">
-          {typeof title === "string" ? <h2>{title}</h2> : title}
-          <span className="grow" />
+          {typeof title === "string" ? (
+            <>
+              <h2>{title}</h2>
+              <span className="grow" />
+            </>
+          ) : (
+            title
+          )}
           {extra}
           <button className="btn ghost icon close-x" onClick={onClose} aria-label="Close">
             <Icon name="x" />

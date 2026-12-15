@@ -215,3 +215,4 @@ a.callout:hover, button.callout:hover { border-color: var(--ink-3); text-decorat
   .card-row:last-child { border-bottom: 0; }
   .toast { left: 12px; right: 12px; transform: none; bottom: calc(12px + env(safe-area-inset-bottom)); }
 }
+.dialog:focus { outline: none; }
