@@ -183,12 +183,12 @@ None planned. Any that prove necessary are listed here, with the reason and the 
 
 ## Progress
 
-- [ ] 0 Sandbox and safety
-- [ ] 1 Web foundation
-- [ ] 2 Marks
-- [ ] 3 App shell
-- [ ] 4.1–4.11 Pages
-- [ ] 5 Drag to reorder (web)
+- [x] 0 Sandbox and safety
+- [x] 1 Web foundation
+- [x] 2 Marks
+- [x] 3 App shell
+- [ ] 4.1–4.11 Pages (done: 4.1 Pots, 4.2 Edit pots, 4.3 Pot detail, 4.4 To review)
+- [x] 5 Drag to reorder (web)
 - [ ] 6 iPhone app and widgets (unbuilt)
 - [ ] 7 Validation
 - [ ] 8 Documents

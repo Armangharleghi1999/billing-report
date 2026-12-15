@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
-import { PotKey } from "../../ui/ink";
+import { PotKey, potsChanged } from "../../ui/ink";
 import { Fig, gbp } from "../../ui/money";
 import { Link } from "react-router-dom";
 import { changeCategory, type Category } from "../../api/labelling";
@@ -545,6 +545,7 @@ export function PotSettingsModal({
     setError(null);
     try {
       onSaved(await action());
+      potsChanged();
       onClose();
     } catch (e) {
       setError((e as Error).message);

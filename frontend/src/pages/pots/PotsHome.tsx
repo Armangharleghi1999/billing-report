@@ -19,7 +19,7 @@ import { fetchFullCategories, fetchStatus, type Category } from "../../api/label
 import { ErrorPanel, MonthNav, NoPotModal, PotSettingsModal } from "../../components/pots/PotsUI";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { Icon } from "../../ui/Icon";
-import { inkAt, PotKey } from "../../ui/ink";
+import { inkAt, PotKey, potsChanged } from "../../ui/ink";
 import { Band, EBar, Rosette } from "../../ui/marks";
 import { Fig, gbp } from "../../ui/money";
 import { Page, StatusPill, type Status } from "../../ui/Page";
@@ -106,6 +106,7 @@ export default function PotsHome() {
     setOrderError(null);
     try {
       setData(await reorderPots(ids).then((r) => (isCurrent ? r : fetchPots(month))));
+      potsChanged();
     } catch (e) {
       setData(before);
       setOrderError(`Couldn't save the new order: ${(e as Error).message}`);
@@ -209,6 +210,7 @@ export default function PotsHome() {
           onOpen={openSettings}
           onAdd={async (name) => {
             const made = await createPot(name, 0, []);
+            potsChanged();
             if (isCurrent) setData(made);
             else await load();
           }}

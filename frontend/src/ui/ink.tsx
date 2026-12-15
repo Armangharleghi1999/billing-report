@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { fetchOptions } from "../api/labelling";
+
 // Pot inks. A pot is coloured by its place in the order: the first pot is always p1.
 // Past five the inks repeat, and the key gets a dashed outline.
 
@@ -43,4 +46,36 @@ export function Cat({
       {children}
     </span>
   );
+}
+
+// ---- pot order for pages that don't load pots themselves ----------------------------
+
+let cached: Promise<InkPot[]> | null = null;
+const POTS_CHANGED = "pots:order";
+
+/** Forget the cached pot order (after pots are added, removed or reordered). */
+export function potsChanged(): void {
+  cached = null;
+  window.dispatchEvent(new Event(POTS_CHANGED));
+}
+
+/** The pots in their saved order, for colouring categories by their pot's ink. */
+export function usePotOrder(): InkPot[] {
+  const [pots, setPots] = useState<InkPot[]>([]);
+  useEffect(() => {
+    let stale = false;
+    const load = () => {
+      cached ??= fetchOptions().then((o) => o.pots);
+      cached.then((p) => !stale && setPots(p)).catch(() => {
+        cached = null;
+      });
+    };
+    load();
+    window.addEventListener(POTS_CHANGED, load);
+    return () => {
+      stale = true;
+      window.removeEventListener(POTS_CHANGED, load);
+    };
+  }, []);
+  return pots;
 }

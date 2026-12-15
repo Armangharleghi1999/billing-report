@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   applyLabel,
   askEveryTime,
@@ -12,7 +12,11 @@ import {
 } from "../../api/labelling";
 import { Link } from "react-router-dom";
 import type { RuleDraft } from "../../api/labelling";
-import { money, shortDate } from "../../api/pots";
+import { shortDate } from "../../api/pots";
+import { Dialog } from "../../ui/Dialog";
+import { Icon } from "../../ui/Icon";
+import { PotKey, usePotOrder } from "../../ui/ink";
+import { Fig } from "../../ui/money";
 import RuleEditor from "./RuleEditor";
 
 /** The payment being corrected: what To review and Transactions both have. */
@@ -31,60 +35,99 @@ export interface Payment {
 
 const KIND_ORDER: CategoryKind[] = ["spend", "income", "salary", "internal"];
 
-/** Categories as a list of choices, grouped by kind. */
+/** A category's pot, as its place in the pot order and its name. */
+export function useCategoryPots() {
+  const pots = usePotOrder();
+  return useMemo(() => {
+    const at = new Map(pots.map((p, i) => [p.id, i]));
+    return {
+      pots,
+      index: (c: Category | undefined | null) => (c?.pot_id != null ? at.get(c.pot_id) ?? -1 : -1),
+      name: (c: Category | undefined | null) => (c?.pot_id != null ? pots.find((p) => p.id === c.pot_id)?.name ?? null : null),
+    };
+  }, [pots]);
+}
+
+/**
+ * Categories to choose from: type to narrow, each with its pot's key and name, grouped by kind.
+ * Arrow keys move from the search into the list and along it.
+ */
 export function CategoryPicker({
   categories,
   isCredit,
   value,
   onChange,
+  autoFocus,
 }: {
   categories: Category[];
   isCredit: boolean;
   value: number | null;
   onChange: (id: number) => void;
+  autoFocus?: boolean;
 }) {
   const [filter, setFilter] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+  const potOf = useCategoryPots();
   const usable = categoriesFor(categories, isCredit).filter((c) =>
     c.name.toLowerCase().includes(filter.trim().toLowerCase())
   );
   // Money in: income kinds first, since that's what it usually is.
   const order = isCredit ? ["income", "salary", "spend", "internal"] : KIND_ORDER;
+  const rows = () => [...(listRef.current?.querySelectorAll<HTMLButtonElement>("button[role=radio]") ?? [])];
+  const onListKey = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const all = rows();
+    const at = all.indexOf(document.activeElement as HTMLButtonElement);
+    const next = e.key === "ArrowDown" ? Math.min(at + 1, all.length - 1) : at - 1;
+    if (next < 0) listRef.current?.parentElement?.querySelector<HTMLInputElement>("input")?.focus();
+    else all[next]?.focus();
+  };
   return (
-    <div className="lb-picker">
-      <input
-        type="text"
-        placeholder="Find a category…"
-        aria-label="Find a category"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-      />
-      <div className="lb-picker-list" role="radiogroup" aria-label="Category">
+    <div className="picker">
+      <div className="field-ic">
+        <Icon name="search" />
+        <input
+          className="input"
+          type="text"
+          placeholder="Find a category"
+          aria-label="Find a category"
+          value={filter}
+          autoFocus={autoFocus}
+          onChange={(e) => setFilter(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              rows()[0]?.focus();
+            }
+            if (e.key === "Enter" && usable.length > 0) {
+              e.preventDefault();
+              onChange(usable.find((c) => c.kind === order.find((k) => usable.some((u) => u.kind === k)))!.id);
+            }
+          }}
+        />
+      </div>
+      <div className="picker-list" ref={listRef} role="radiogroup" aria-label="Category" onKeyDown={onListKey}>
         {order.map((kind) => {
           const cats = usable.filter((c) => c.kind === kind);
           if (cats.length === 0) return null;
           return (
             <div key={kind}>
-              <div className="lb-picker-kind">
-                {kind === "spend" && isCredit ? "Refunds of spending" : KIND_LABEL[kind as CategoryKind]}
-              </div>
-              <div className="lb-chips">
-                {cats.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={value === c.id}
-                    className={`lb-chip ${value === c.id ? "lb-chip-on" : ""}`}
-                    onClick={() => onChange(c.id)}
-                  >
+              <div className="lbl picker-kind">{kind === "spend" && isCredit ? "Refunds of spending" : KIND_LABEL[kind as CategoryKind]}</div>
+              {cats.map((c) => (
+                <button key={c.id} type="button" role="radio" aria-checked={value === c.id} className="picker-row" onClick={() => onChange(c.id)}>
+                  <span className="cat">
+                    <PotKey index={potOf.index(c)} />
                     {c.name}
-                  </button>
-                ))}
-              </div>
+                  </span>
+                  <span className="faint small">{potOf.name(c) ?? (kind === "spend" ? "No pot" : "")}</span>
+                  {value === c.id && <Icon name="check" />}
+                </button>
+              ))}
             </div>
           );
         })}
-        {usable.length === 0 && <p className="lp-muted lp-small">No category matches.</p>}
+        {usable.length === 0 && <p className="note" style={{ padding: "10px 2px" }}>No category matches.</p>}
       </div>
     </div>
   );
@@ -92,25 +135,22 @@ export function CategoryPicker({
 
 function PaymentSummary({ p }: { p: Payment }) {
   return (
-    <div className="lp-item">
-      <div className="lp-item-main">
-        <div className="lp-item-title">{p.merchant || p.description}</div>
-        <div className="lp-item-meta">
-          <span>{shortDate(p.date)}</span>
-          {p.merchant && p.merchant !== p.description && <span>{p.description}</span>}
+    <div className="pay-sum">
+      <div style={{ minWidth: 0 }}>
+        <b className="bod" style={{ fontSize: 22, fontWeight: 500 }}>{p.merchant || p.description}</b>
+        <div className="micro">
+          {shortDate(p.date)}
+          {p.merchant && p.merchant !== p.description && <> · {p.description}</>}
         </div>
       </div>
-      <div className={`lp-item-amount ${p.is_credit ? "lp-pos" : ""}`}>
-        {p.is_credit ? "+" : ""}
-        {money(p.amount)}
-      </div>
+      <Fig value={Number(p.amount)} plus={p.is_credit} className={p.is_credit ? "in" : ""} style={{ fontSize: 26, whiteSpace: "nowrap" }} />
     </div>
   );
 }
 
 type ScopeChoice = { scope: Scope; label: string; hint: string };
 
-function scopeChoices(p: Payment): ScopeChoice[] {
+function scopeChoices(p: Payment, gbp: (v: string | number) => string): ScopeChoice[] {
   const who = p.merchant || "this merchant";
   const one: ScopeChoice = {
     scope: "one",
@@ -122,12 +162,12 @@ function scopeChoices(p: Payment): ScopeChoice[] {
       one,
       {
         scope: "payer_amount",
-        label: `Only when it's ${money(p.amount)}`,
-        hint: `Money in from ${who} of exactly ${money(p.amount)}, now and in future.`,
+        label: `Only when it's ${gbp(p.amount)}`,
+        hint: `Money in from ${who} of exactly ${gbp(p.amount)}, now and in future.`,
       },
       {
         scope: "future",
-        label: "Always for this payer",
+        label: `Always for ${p.merchant || "this payer"}`,
         hint: `Money in from ${who} from now on. Earlier ones you confirmed keep their category.`,
       },
       {
@@ -152,6 +192,9 @@ function scopeChoices(p: Payment): ScopeChoice[] {
   ];
 }
 
+const pounds = (v: string | number) =>
+  new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(Math.abs(Number(v)));
+
 /**
  * Change a payment's category, and say how far it reaches: just this one,
  * this and future, or past and future (with a preview to untick from).
@@ -175,7 +218,7 @@ export default function CorrectionSheet({
   );
   const canWiden = payment.merchant_id != null && !checkedEveryTime;
   const choices = useMemo(
-    () => (canWiden ? scopeChoices(payment) : scopeChoices(payment).slice(0, 1)),
+    () => (canWiden ? scopeChoices(payment, pounds) : scopeChoices(payment, pounds).slice(0, 1)),
     [canWiden, payment]
   );
   const [scope, setScope] = useState<Scope>("one");
@@ -188,12 +231,6 @@ export default function CorrectionSheet({
   const [askHint, setAskHint] = useState(false);
   // "More options…": a rule for this merchant and amount, in the rule editor.
   const [ruleDraft, setRuleDraft] = useState<RuleDraft | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !ruleDraft && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, ruleDraft]);
 
   // Wider scopes show what would change before you save.
   const wide = scope === "future" || scope === "past_and_future";
@@ -247,25 +284,26 @@ export default function CorrectionSheet({
 
   if (askHint) {
     return (
-      <div className="lp-modal-backdrop" onClick={onClose}>
-        <div className="lp-modal" role="dialog" aria-modal="true" aria-label="Ask every time?"
-          onClick={(e) => e.stopPropagation()}>
-          <h3>Ask about {who} every time?</h3>
-          <p className="lp-muted">
-            You've given {who}'s payments three or more different categories. If it really
-            varies, we can stop guessing and ask you about each payment.
-          </p>
-          {error && <p className="lp-error">{error}</p>}
-          <div className="lp-modal-buttons">
-            <button className="lp-btn" onClick={onClose} disabled={saving}>
+      <Dialog
+        title={`Ask about ${who} every time?`}
+        onClose={onClose}
+        foot={
+          <>
+            <button className="btn" onClick={onClose} disabled={saving}>
               No, keep guessing
             </button>
-            <button className="lp-btn lp-btn-primary" onClick={askEvery} disabled={saving}>
+            <button className="btn pri" onClick={askEvery} disabled={saving}>
               Ask every time
             </button>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      >
+        <p className="muted">
+          You've given {who}'s payments three or more different categories. If it really varies, we can stop
+          guessing and ask you about each payment.
+        </p>
+        {error && <p className="err">{error}</p>}
+      </Dialog>
     );
   }
 
@@ -280,149 +318,142 @@ export default function CorrectionSheet({
       return next;
     });
 
+  if (ruleDraft) {
+    return (
+      <RuleEditor
+        start={ruleDraft}
+        categories={categories}
+        onClose={() => setRuleDraft(null)}
+        onSaved={() => {
+          onSaved();
+          onClose();
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="lp-modal-backdrop" onClick={onClose}>
-      <div
-        className="lp-modal lb-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Change category"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3>Change category</h3>
-        <PaymentSummary p={payment} />
-        {payment.why && <p className="lp-muted lp-small lb-why">{payment.why}</p>}
+    <Dialog
+      title="Change category"
+      onClose={onClose}
+      wide
+      foot={
+        <>
+          {payment.merchant_id != null && (
+            <div className="left">
+              <button
+                type="button"
+                className="linkish"
+                onClick={() =>
+                  setRuleDraft({
+                    conditions: {
+                      merchant_id: payment.merchant_id as number,
+                      amount: { op: "eq", value: Number(payment.amount).toFixed(2) },
+                      direction: payment.is_credit ? "in" : "out",
+                    },
+                    actions: categoryId != null ? { category_id: categoryId } : {},
+                  })
+                }
+              >
+                {checkedEveryTime ? "Repeat payment? Make a rule" : "More options (a rule)"}
+              </button>
+            </div>
+          )}
+          <button className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn pri" onClick={save} disabled={saving || categoryId == null || (wide && previewing)}>
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </>
+      }
+    >
+      <PaymentSummary p={payment} />
+      {payment.why && <p className="note" style={{ margin: "6px 0 0" }}>{payment.why}</p>}
 
-        <CategoryPicker
-          categories={categories}
-          isCredit={payment.is_credit}
-          value={categoryId}
-          onChange={setCategoryId}
-        />
-
-        <fieldset className="lb-scopes">
-          <legend className="lb-picker-kind">Which payments?</legend>
+      <div className="correct-grid">
+        <div>
+          <span className="lbl">Category</span>
+          <CategoryPicker categories={categories} isCredit={payment.is_credit} value={categoryId} onChange={setCategoryId} autoFocus />
+        </div>
+        <fieldset className="scopes">
+          <legend className="lbl">Which payments</legend>
           {choices.map((c) => (
-            <label key={c.scope} className={`lp-choice lb-scope ${scope === c.scope ? "lp-chosen" : ""}`}>
-              <input
-                type="radio"
-                name="scope"
-                checked={scope === c.scope}
-                onChange={() => setScope(c.scope)}
-              />
+            <label key={c.scope} className="opt">
+              <input type="radio" className="radio" name="scope" checked={scope === c.scope} onChange={() => setScope(c.scope)} />
               <span>
                 {c.label}
-                <span className="lb-scope-hint">{c.hint}</span>
+                <small>{c.hint}</small>
               </span>
             </label>
           ))}
-          {checkedEveryTime && (
-            <p className="lp-muted lp-small">
-              {who} is checked every time, so this changes just this payment.
-            </p>
-          )}
+          {checkedEveryTime && <p className="note">{who} is checked every time, so this changes just this payment.</p>}
           {payment.merchant_id == null && (
-            <p className="lp-muted lp-small">
-              We don't know the merchant for this payment yet, so this changes just this one.
-            </p>
+            <p className="note">We don't know the merchant for this payment yet, so this changes just this one.</p>
           )}
-        </fieldset>
-
-        {wide && categoryId != null && (
-          <div className="lb-preview" aria-live="polite">
-            {previewing || !preview ? (
-              <p className="lp-muted lp-small">Working out what changes…</p>
-            ) : changes.length === 0 ? (
-              <p className="lp-muted lp-small">No payments change.</p>
-            ) : (
-              <>
-                <p className="lp-small">
-                  {changing} payment{changing === 1 ? "" : "s"} change
-                  {keptCount > 0 && <span className="lp-muted"> · {keptCount} left alone</span>}
-                </p>
-                <div className="lb-preview-list">
-                  {changes.map((c) => {
-                    const canUntick = scope === "past_and_future" && c.id !== payment.id;
-                    return (
-                      <label key={c.id} className="lb-preview-row">
-                        {scope !== "past_and_future" && <span />}
-                        {scope === "past_and_future" && (
-                          <input
-                            type="checkbox"
-                            checked={!unticked.has(c.id)}
-                            disabled={!canUntick}
-                            onChange={() => toggle(c.id)}
-                            aria-label={`Change ${c.description} on ${shortDate(c.date)}`}
-                          />
-                        )}
-                        <span className="lb-preview-date">{shortDate(c.date)}</span>
-                        <span className="lb-preview-desc">{c.description}</span>
-                        <span className="lb-preview-was">
-                          {c.old_category ? `${c.old_category}${c.old_confirmed ? "" : "?"}` : "—"} →{" "}
-                          {c.new_category ?? "—"}
-                        </span>
-                        <span className="lp-item-amount">{money(c.amount)}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-        {payment.merchant_id != null && (
-          <div className="lb-more">
-            <button
-              type="button"
-              className="lb-link"
-              onClick={() =>
-                setRuleDraft({
-                  conditions: {
-                    merchant_id: payment.merchant_id as number,
-                    amount: { op: "eq", value: Number(payment.amount).toFixed(2) },
-                    direction: payment.is_credit ? "in" : "out",
-                  },
-                  actions: categoryId != null ? { category_id: categoryId } : {},
-                })
-              }
-            >
-              {checkedEveryTime ? "Repeat payment? Make a rule…" : "More options (a rule)…"}
-            </button>
-            <Link className="lb-link" to={`/labelling?tab=merchants&merchant=${payment.merchant_id}`}>
+          {payment.merchant_id != null && (
+            <Link className="linkish small" to={`/labelling?tab=merchants&merchant=${payment.merchant_id}`}>
               Everything about {who}
             </Link>
-          </div>
-        )}
-
-        {error && <p className="lp-error">{error}</p>}
-        <div className="lp-modal-buttons">
-          <button className="lp-btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            className="lp-btn lp-btn-primary"
-            onClick={save}
-            disabled={saving || categoryId == null || (wide && previewing)}
-          >
-            {saving ? "Saving…" : "Save"}
-          </button>
-        </div>
+          )}
+        </fieldset>
       </div>
-      {ruleDraft && (
-        <div onClick={(e) => e.stopPropagation()}>
-          <RuleEditor
-            start={ruleDraft}
-            categories={categories}
-            onClose={() => setRuleDraft(null)}
-            onSaved={() => {
-              onSaved();
-              onClose();
-            }}
-          />
+
+      {wide && categoryId != null && (
+        <div className="preview" aria-live="polite">
+          {previewing || !preview ? (
+            <p className="note">Working out what changes…</p>
+          ) : changes.length === 0 ? (
+            <p className="note">No payments change.</p>
+          ) : (
+            <>
+              <p className="small" style={{ margin: "0 0 6px" }}>
+                <b>
+                  {changing} payment{changing === 1 ? "" : "s"} change
+                </b>
+                {keptCount > 0 && <span className="faint"> · {keptCount} left alone</span>}
+              </p>
+              <div className="preview-list">
+                <table className="t compact">
+                  <tbody>
+                    {changes.map((c) => {
+                      const canUntick = scope === "past_and_future" && c.id !== payment.id;
+                      return (
+                        <tr key={c.id} className={unticked.has(c.id) ? "kept" : ""}>
+                          {scope === "past_and_future" && (
+                            <td style={{ width: 30 }}>
+                              <input
+                                type="checkbox"
+                                className="check"
+                                checked={!unticked.has(c.id)}
+                                disabled={!canUntick}
+                                onChange={() => toggle(c.id)}
+                                aria-label={`Change ${c.description} on ${shortDate(c.date)}`}
+                              />
+                            </td>
+                          )}
+                          <td className="faint" style={{ whiteSpace: "nowrap" }}>{shortDate(c.date)}</td>
+                          <td className="micro">{c.description}</td>
+                          <td className="small">
+                            <s className="faint">{c.old_category ? `${c.old_category}${c.old_confirmed ? "" : "?"}` : "None"}</s>{" "}
+                            {c.new_category ?? "None"}
+                          </td>
+                          <td className="r">
+                            <Fig value={Number(c.amount)} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       )}
-    </div>
+
+      {error && <p className="err">{error}</p>}
+    </Dialog>
   );
 }
 
@@ -448,12 +479,6 @@ export function GroupCategorySheet({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const save = async () => {
     if (categoryId == null) return;
     setSaving(true);
@@ -468,25 +493,25 @@ export function GroupCategorySheet({
   };
 
   return (
-    <div className="lp-modal-backdrop" onClick={onClose}>
-      <div className="lp-modal lb-sheet" role="dialog" aria-modal="true" aria-label={`Category for ${name}`}
-        onClick={(e) => e.stopPropagation()}>
-        <h3>{name}</h3>
-        <p className="lp-muted lp-small">
-          {count} payment{count === 1 ? "" : "s"} · {money(total)}. The category you choose becomes{" "}
-          {name}'s usual one, for these payments and future ones.
-        </p>
-        <CategoryPicker categories={categories} isCredit={false} value={categoryId} onChange={setCategoryId} />
-        {error && <p className="lp-error">{error}</p>}
-        <div className="lp-modal-buttons">
-          <button className="lp-btn" onClick={onClose}>
+    <Dialog
+      title={name}
+      onClose={onClose}
+      foot={
+        <>
+          <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="lp-btn lp-btn-primary" onClick={save} disabled={saving || categoryId == null}>
+          <button className="btn pri" onClick={save} disabled={saving || categoryId == null}>
             {saving ? "Saving…" : "Confirm"}
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <p className="muted small" style={{ marginTop: 0 }}>
+        {count} payment{count === 1 ? "" : "s"} · {pounds(total)}. Also applies to future {name} payments.
+      </p>
+      <CategoryPicker categories={categories} isCredit={false} value={categoryId} onChange={setCategoryId} autoFocus />
+      {error && <p className="err">{error}</p>}
+    </Dialog>
   );
 }
