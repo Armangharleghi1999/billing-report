@@ -43,6 +43,7 @@ from app.labelling.present import name_of, why
 from app.labelling.rules import make_rule
 from app.models.merchant import Merchant
 from app.routers import labelling as web_labelling
+from app.routers import labelling_rules as web_rules
 from app.routers.categories import CategoryOut
 from app.routers.categories import _full as all_categories
 from app.services.clock import local_today
@@ -578,6 +579,13 @@ async def to_review(session: AsyncSession = Depends(get_session)) -> web_labelli
 async def categories(session: AsyncSession = Depends(get_session)) -> list[CategoryOut]:
     """Categories you can choose (hidden ones left out)."""
     return [c for c in await all_categories(session) if not c.hidden]
+
+
+@router.post("/rules", response_model=web_rules.RuleOut, status_code=201)
+async def create_rule(body: web_rules.RuleIn,
+                      session: AsyncSession = Depends(get_session)) -> web_rules.RuleOut:
+    """Save a rule from the phone, as the web does: e.g. always split a merchant this way."""
+    return await web_rules.create(body, session)
 
 
 @router.post("/review/confirm", response_model=web_labelling.LabelOut)

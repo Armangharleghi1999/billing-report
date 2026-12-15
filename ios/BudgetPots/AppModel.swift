@@ -2,9 +2,15 @@ import Foundation
 import Observation
 import WidgetKit
 
+/// The tab bar: Pots, To review and Settings.
+enum AppTab: Hashable {
+    case pots, review, settings
+}
+
 @MainActor
 @Observable
 final class AppModel {
+    var tab: AppTab = .pots
     var serverURL: String
     var token: String
     var pots: PotsResponse?
@@ -74,7 +80,7 @@ final class AppModel {
     /// these routes leaves `review` nil, and the app shows To sort instead.
     private func loadReview(_ client: APIClient) async {
         review = try? await client.review()
-        if review != nil, categories.isEmpty {
+        if review != nil {
             categories = (try? await client.categories()) ?? []
         }
     }
@@ -142,6 +148,48 @@ final class AppModel {
         await load()
     }
 
+    /// Drag to reorder: show the new order at once, then save it for every device.
+    /// If the server refuses, the saved order comes back.
+    func reorderPots(_ ids: [Int]) async {
+        guard let client, let current = pots else { return }
+        pots = current.withOrder(ids)
+        do {
+            apply(try await client.setPotOrder(ids))
+            errorMessage = nil
+        } catch {
+            pots = current
+            errorMessage = "Couldn't save the new order: \(error.localizedDescription)"
+        }
+    }
+
+    /// Always split a merchant's spending across pots this way.
+    func saveSplitRule(merchantID: Int, parts: [(potID: Int, percent: Int)]) async throws {
+        guard let client else { throw APIError(message: "Not connected") }
+        try await client.saveSplitRule(merchantID: merchantID, parts: parts)
+    }
+
+    /// Confirm every merchant group that has a suggestion. Stops at the first failure.
+    func confirmAllGroups() async throws {
+        guard let client, let review else { throw APIError(message: "Not connected") }
+        for group in review.groups {
+            guard let cid = group.suggestedCategoryId else { continue }
+            _ = try await client.confirmGroup(merchantID: group.merchantId, categoryID: cid)
+        }
+        await load()
+    }
+
+    /// A pot's place in the order, for its ink (-1 when it isn't one of the pots).
+    func potIndex(_ id: Int?) -> Int {
+        guard let id, let i = pots?.pots.firstIndex(where: { $0.id == id }) else { return -1 }
+        return i
+    }
+
+    /// The pot a category's money goes to: its own, or the default pot.
+    func potID(forCategory id: Int?) -> Int? {
+        guard let id, let cat = categories.first(where: { $0.id == id }) else { return nil }
+        return cat.potId ?? pots?.pots.first { $0.isDefault == true }?.id
+    }
+
     func setBudgets(_ budgets: [Int: Decimal]) async throws {
         guard let client else { throw APIError(message: "Not connected") }
         apply(try await client.setBudgets(budgets))
@@ -171,9 +219,14 @@ final class AppModel {
             totalRemaining: response.totalRemaining.value,
             totalBudget: response.totalBudget.value,
             monthFraction: response.monthFraction,
-            pots: response.pots.map {
-                WidgetSnapshot.PotLine(name: $0.name, remaining: $0.remaining.value, budget: $0.budget.value, status: $0.status)
-            }
+            pots: response.pots.enumerated().map { i, pot in
+                WidgetSnapshot.PotLine(
+                    name: pot.name, remaining: pot.remaining.value, budget: pot.budget.value,
+                    status: pot.status, ink: i, pending: pot.pending.value)
+            },
+            dayOfMonth: response.dayOfMonth,
+            totalPending: response.totalPending,
+            upfront: response.pots.reduce(Decimal(0)) { $0 + ($1.upfront?.value ?? 0) }
         ).save()
         WidgetCenter.shared.reloadAllTimelines()
     }

@@ -179,7 +179,10 @@ Each page is built for desktop, then phone; light, then night.
 
 ## Backend changes
 
-None planned. Any that prove necessary are listed here, with the reason and the test.
+None planned. Any that proved necessary are listed here, with the reason and the test. None changes the schema or any stored row.
+
+- **Transactions list: `status` and `account` on each payment** (`routers/transactions.py`, `schemas/transaction.py`). Read only. The ruled table shows Pending and the account a payment came from. Test: `tests/test_transaction_list.py`.
+- **`POST /api/app/rules` for the phone** (`routers/phone.py`). The phone's "Always split … this way" saves a split rule through the same code as the web's `POST /api/labelling/rules`, behind the device token. Test: `test_the_phone_can_save_a_rule_that_always_splits_a_merchant` in `tests/test_pot_admin.py` (201 with a token, 401 without).
 
 ## Progress
 
@@ -189,10 +192,14 @@ None planned. Any that prove necessary are listed here, with the reason and the 
 - [x] 3 App shell
 - [x] 4.1–4.11 Pages (all eleven, plus the legacy stylesheet reduced to its variable mapping)
 - [x] 5 Drag to reorder (web)
-- [ ] 6 iPhone app and widgets (unbuilt)
+- [x] 6 iPhone app and widgets (written unbuilt; see the build checklist in `ios/README.md`)
 - [ ] 7 Validation
 - [ ] 8 Documents
 
 ## iOS build checklist (for you, on the Mac)
 
-To be filled in as the iOS code is written: new files to check are in `project.yml`, new widget families, and anything else to check on a device.
+The full checklist is in [`ios/README.md`](../ios/README.md#ios-build-checklist-after-the-banknote-redesign). In short:
+
+- Run `xcodegen`: there are new files in `Shared/` (`Theme.swift` and `Marks.swift`), and `project.yml` already compiles `Shared/` into both targets.
+- The widget extension's `@main` is now a `WidgetBundle` with two widgets: Home Screen (small and medium) and Lock Screen (rectangular and circular).
+- On a device, check that touch-and-hold reordering works outside Edit and survives a relaunch, and check that the tinted Home Screen stays readable.

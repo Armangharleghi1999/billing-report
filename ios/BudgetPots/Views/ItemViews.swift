@@ -12,18 +12,60 @@ struct PotDetailView: View {
     }
 
     var body: some View {
+        let p = current
+        let index = model.potIndex(p.id)
         List {
             Section {
-                PotRow(pot: current, monthFraction: model.pots?.monthFraction ?? 0)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(p.remaining.formatted)
+                        .font(.system(size: 52, weight: .semibold, design: .serif).monospacedDigit())
+                        .foregroundStyle(p.remaining.isNegative ? BK.over : BK.ink)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                    HStack(spacing: 8) {
+                        Text("left of \(p.budget.formattedWhole)")
+                            .font(.subheadline)
+                            .foregroundStyle(BK.ink2)
+                        StatusPill(status: p.status)
+                    }
+                    .padding(.top, 2)
+                    .padding(.bottom, 14)
+                    EngravedBar(
+                        budget: p.budget.double, net: p.used.double, pending: p.pending.double,
+                        upfront: p.upfront?.double ?? 0, today: model.pots?.monthFraction,
+                        ink: BK.pot(index), height: 16)
+                    HStack(spacing: 22) {
+                        Text("Spent ").foregroundStyle(BK.ink2)
+                            + Text(p.spent.formatted).fontWeight(.semibold).foregroundStyle(BK.ink)
+                        if p.income.value > 0 {
+                            Text("In ").foregroundStyle(BK.ink2)
+                                + Text("+" + p.income.formatted).fontWeight(.semibold).foregroundStyle(BK.moneyIn)
+                        }
+                        if p.pending.value > 0 {
+                            Text("Pending ").foregroundStyle(BK.ink2)
+                                + Text(p.pending.formatted).fontWeight(.semibold).foregroundStyle(BK.ink)
+                        }
+                    }
+                    .font(.footnote.monospacedDigit())
+                    .padding(.top, 12)
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 8, trailing: 4))
             }
             if let error {
-                Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
+                Section {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(BK.over)
+                        .paperRow()
+                }
             }
-            Section(items.isEmpty ? "Nothing yet this month" : "This month") {
+            Section(items.isEmpty ? "Nothing yet this month" : "Payments") {
                 ForEach(items, id: \.uid) { item in
                     ItemRow(item: item)
                         .contentShape(Rectangle())
                         .onTapGesture { moving = item }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint("Move it to another pot or split it")
                         .swipeActions(edge: .trailing) {
                             if item.isTap {
                                 Button(role: .destructive) {
@@ -31,17 +73,21 @@ struct PotDetailView: View {
                                 } label: {
                                     Label("Remove", systemImage: "trash")
                                 }
+                                .tint(BK.over)
                             }
                             Button {
                                 moving = item
                             } label: {
                                 Label("Move", systemImage: "arrow.right.circle")
                             }
-                            .tint(.blue)
+                            .tint(BK.act)
                         }
+                        .paperRow()
                 }
             }
         }
+        .listStyle(.insetGrouped)
+        .paperList()
         .navigationTitle(pot.name)
         .navigationBarTitleDisplayMode(.inline)
         .task { await reload() }
@@ -85,44 +131,51 @@ struct ItemRow: View {
         return potAmount
     }
 
+    private var meta: String {
+        var bits = [ServerDate.parse(item.date)?.formatted(.dateTime.day().month()) ?? item.date]
+        if item.isTap {
+            bits.append("Apple Pay · \(item.cardName ?? "card")")
+        } else if item.status == "pending" {
+            bits.append("Pending")
+        }
+        if let category = item.category { bits.append(category) }
+        return bits.joined(separator: " · ")
+    }
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.merchant ?? item.description)
-                    .font(.body)
+                    .fontWeight(item.isCredit ? .semibold : .medium)
+                    .foregroundStyle(item.isCredit ? BK.moneyIn : BK.ink)
                     .lineLimit(1)
-                HStack(spacing: 6) {
-                    Text(ServerDate.parse(item.date)?.formatted(.dateTime.day().month()) ?? item.date)
-                    if item.isTap {
-                        Text("Apple Pay · \(item.cardName ?? "card")")
-                    } else if item.status == "pending" {
-                        Text("Pending")
-                    }
-                    if let splits = item.splits, !splits.isEmpty {
-                        Label("Split \(splits.count) ways", systemImage: "square.split.2x1")
-                            .labelStyle(.titleAndIcon)
-                    }
-                    if let category = item.category {
-                        Text(category)
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                Text(meta)
+                    .font(.footnote)
+                    .foregroundStyle(BK.ink2)
+                    .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 6)
+            if item.isSplit {
+                Text("Split")
+                    .font(.caption)
+                    .foregroundStyle(BK.ink2)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .overlay(Capsule().strokeBorder(BK.hair))
+            }
             VStack(alignment: .trailing, spacing: 2) {
                 Text((item.isCredit ? "+" : "") + (part ?? item.amount).formatted)
-                    .font(.body.monospacedDigit())
-                    .foregroundStyle(item.isCredit ? Color.green : Color.primary)
+                    .fontWeight(.medium)
+                    .monospacedDigit()
+                    .foregroundStyle(item.isCredit ? BK.moneyIn : BK.ink)
                 if part != nil {
                     Text("of \(item.amount.formatted)")
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(BK.ink3)
                 }
             }
         }
-        .opacity(item.isTap || item.status == "pending" ? 0.75 : 1)
+        .opacity(item.isTap || item.status == "pending" ? 0.8 : 1)
     }
 }
 
@@ -176,7 +229,20 @@ struct MovePotSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    ItemRow(item: item)
+                    VStack(spacing: 2) {
+                        Text(item.amount.formatted)
+                            .font(.system(size: 40, weight: .semibold, design: .serif).monospacedDigit())
+                            .foregroundStyle(item.isCredit ? BK.moneyIn : BK.ink)
+                        Text([
+                            ServerDate.parse(item.date)?.formatted(.dateTime.day().month()) ?? item.date,
+                            item.merchant ?? item.description,
+                        ].joined(separator: " · "))
+                            .font(.subheadline)
+                            .foregroundStyle(BK.ink2)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
                 }
                 if !item.isTap {
                     Section {
@@ -193,9 +259,10 @@ struct MovePotSheet: View {
                     splitSections
                 }
                 if let error {
-                    Section { Text(error).foregroundStyle(.red) }
+                    Section { Text(error).foregroundStyle(BK.over).paperRow() }
                 }
             }
+            .paperList()
             .navigationTitle(mode == .split ? "Customise allocation" : "Move to pot")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -204,6 +271,7 @@ struct MovePotSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { await save() } }
+                        .fontWeight(.semibold)
                         .disabled(saving || (mode == .pot ? selected == nil : splitProblem != nil))
                 }
             }
@@ -215,26 +283,35 @@ struct MovePotSheet: View {
     @ViewBuilder
     private var potSections: some View {
         Section("Pot") {
-            ForEach(pots) { pot in
+            ForEach(Array(pots.enumerated()), id: \.element.id) { index, pot in
                 Button {
                     selected = pot.id
                 } label: {
-                    HStack {
-                        Text(pot.name).foregroundStyle(Color.primary)
+                    HStack(spacing: 10) {
+                        PotKey(index: index)
+                        Text(pot.name)
+                            .fontWeight(selected == pot.id ? .semibold : .regular)
+                            .foregroundStyle(BK.ink)
                         Spacer()
                         if selected == pot.id {
-                            Image(systemName: "checkmark").foregroundStyle(.tint)
+                            Image(systemName: "checkmark").foregroundStyle(BK.link)
                         }
                     }
                 }
+                .accessibilityAddTraits(selected == pot.id ? .isSelected : [])
+                .paperRow()
             }
         }
         if item.isCredit && !item.isTap {
             Section {
-                Toggle("Always use this pot for this payer", isOn: $saveRule)
-                if saveRule {
-                    Toggle("Only when the amount is \(item.amount.formatted)", isOn: $matchAmount)
+                Group {
+                    Toggle("Always use this pot for this payer", isOn: $saveRule)
+                    if saveRule {
+                        Toggle("Only when the amount is \(item.amount.formatted)", isOn: $matchAmount)
+                    }
                 }
+                .tint(BK.act)
+                .paperRow()
             } footer: {
                 Text("Future payments from them go straight to this pot.")
             }
@@ -246,6 +323,7 @@ struct MovePotSheet: View {
         Section {
             ForEach($parts) { $part in
                 HStack {
+                    PotKey(index: pots.firstIndex { $0.id == part.potId } ?? -1)
                     Picker("Pot", selection: $part.potId) {
                         Text("Choose a pot").tag(Int?.none)
                         ForEach(pots) { pot in
@@ -277,7 +355,7 @@ struct MovePotSheet: View {
             Text("Split \(item.amount.formatted)")
         } footer: {
             Text(splitProblem ?? "All allocated")
-                .foregroundStyle(splitProblem == nil ? Color.green : Color.orange)
+                .foregroundStyle(splitProblem == nil ? BK.moneyIn : BK.over)
         }
         if item.isSplit {
             Section {
@@ -350,15 +428,24 @@ struct ToSortView: View {
             } else {
                 Section {
                     ForEach(model.toSort, id: \.uid) { item in
-                        ItemRow(item: item)
+                        Button { moving = item } label: {
+                            HStack {
+                                ItemRow(item: item)
+                                Image(systemName: "chevron.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(BK.ink3)
+                            }
                             .contentShape(Rectangle())
-                            .onTapGesture { moving = item }
+                        }
+                        .buttonStyle(.plain)
+                        .paperRow()
                     }
                 } footer: {
                     Text("Tap a payment to choose its pot.")
                 }
             }
         }
+        .paperList()
         .navigationTitle("To sort")
         .refreshable { await model.load() }
         .sheet(item: $moving) { item in

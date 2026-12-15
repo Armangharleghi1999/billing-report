@@ -122,6 +122,11 @@ struct APIClient {
         return try await send("PUT", "api/app/pots", body: BudgetsBody(budgets: entries))
     }
 
+    /// Drag to reorder: the order pots are shown in, everywhere.
+    func setPotOrder(_ ids: [Int]) async throws -> PotsResponse {
+        try await send("PUT", "api/app/pot-order", body: PotOrderBody(potIds: ids))
+    }
+
     // MARK: To review (rules v2)
 
     func review() async throws -> ReviewResponse {
@@ -153,6 +158,15 @@ struct APIClient {
         let data = try await perform(
             try makeRequest("POST", "api/app/merchants/\(merchantID)/always-review"))
         return try Self.decoder.decode(LabelResult.self, from: data)
+    }
+
+    /// Always split a merchant this way (POST /api/app/rules).
+    func saveSplitRule(merchantID: Int, parts: [(potID: Int, percent: Int)]) async throws {
+        let body = SplitRuleBody(
+            conditions: .init(merchantId: merchantID, direction: "out"),
+            actions: .init(split: parts.map { .init(potId: $0.potID, percent: $0.percent) }))
+        let payload = try Self.encoder.encode(body)
+        _ = try await perform(try makeRequest("POST", "api/app/rules", body: payload))
     }
 
     func health() async throws {
