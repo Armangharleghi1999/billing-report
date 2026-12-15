@@ -52,7 +52,7 @@ const I = window.ICON, { S, gbp, pc, pk, status, signs, ebar, potBar, rosette, m
 
 /* token values per mode, copied from banknote-kit.css */
 const TOK = {
-  light: { bg: "#f4eee0", "bg-2": "#ebe3d0", card: "#fbf7ee", hair: "#d6ccb6", "hair-2": "#e4dcc9", ink: "#221d2e", "ink-2": "#4d4659", "ink-3": "#6b6475", side: "#2e2744", "side-ink": "#efe8d8", "side-2": "#bdb3d6", "side-on": "#453b66", over: "#b0123b", in: "#13735c", act: "#2e2744", link: "#3b2f86", sel: "#ece2cc", p1: "#5b3d8a", p2: "#1f6680", p3: "#a4501c", p4: "#7a6a12", p5: "#4f5a6e" },
+  light: { bg: "#f4eee0", "bg-2": "#ebe3d0", card: "#fbf7ee", hair: "#d6ccb6", "hair-2": "#e4dcc9", ink: "#221d2e", "ink-2": "#4d4659", "ink-3": "#645d6e", side: "#2e2744", "side-ink": "#efe8d8", "side-2": "#bdb3d6", "side-on": "#453b66", over: "#b0123b", in: "#13735c", act: "#2e2744", link: "#3b2f86", sel: "#ece2cc", p1: "#5b3d8a", p2: "#1f6680", p3: "#a4501c", p4: "#7a6a12", p5: "#4f5a6e" },
   night: { bg: "#0d0b14", "bg-2": "#15121f", card: "#17141f", hair: "#2b2640", "hair-2": "#1c1929", ink: "#ece8f7", "ink-2": "#b6afcb", "ink-3": "#958ead", side: "#08070d", "side-ink": "#ece8f7", "side-2": "#9d96b8", "side-on": "#1f1a33", over: "#ff5582", in: "#52f5b0", act: "#b991ff", link: "#c3a6ff", sel: "#1a1628", p1: "#b991ff", p2: "#5ec9ff", p3: "#ffa24d", p4: "#dcf25c", p5: "#c9cfe4" },
 };
 const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };

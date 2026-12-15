@@ -536,6 +536,8 @@ export interface StackPot {
   name: string;
   ink: string;
   vals: number[]; // one per month
+  /** Past the fifth pot: the ink repeats, so the block is lighter with a dashed edge, like its key. */
+  rep?: boolean;
 }
 
 /** Each month stacked by pot against the budget line. Click a pot's block to choose it. */
@@ -602,9 +604,10 @@ export function Stack({
               acc += v;
               return (
                 <g key={pi} onClick={onSelect ? () => onSelect(pi) : undefined} style={onSelect ? { cursor: "pointer" } : undefined}>
-                  <rect x={f1(x)} y={f1(y1)} width={f1(bw)} height={f1(y0 - y1)} fill={p.ink} fillOpacity={sel >= 0 && pi !== sel ? 0.7 : 1} stroke="var(--bg)" strokeWidth={1.5}>
+                  <rect x={f1(x)} y={f1(y1)} width={f1(bw)} height={f1(y0 - y1)} fill={p.ink} fillOpacity={(p.rep ? 0.42 : 1) * (sel >= 0 && pi !== sel ? 0.7 : 1)} stroke="var(--bg)" strokeWidth={1.5}>
                     <title>{`${m}, ${p.name}: ${gbp(v, { whole: true })}`}</title>
                   </rect>
+                  {p.rep && y0 - y1 > 4 && <rect x={f1(x + 1.5)} y={f1(y1 + 1.5)} width={f1(bw - 3)} height={f1(y0 - y1 - 3)} fill="none" stroke={p.ink} strokeWidth={1.25} strokeDasharray="3 2" pointerEvents="none" />}
                   {pi === sel && <rect x={f1(x + 1)} y={f1(y1 + 1)} width={f1(bw - 2)} height={f1(Math.max(0, y0 - y1 - 2))} fill="none" stroke="var(--ink)" strokeWidth={2} pointerEvents="none" />}
                 </g>
               );

@@ -333,7 +333,7 @@ function Overview({
     <>
       <dt>To review</dt>
       <dd>
-        <Link className="neg" to="/to-review" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>
+        <Link className="neg hit" to="/to-review" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>
           {toReview} payment{toReview === 1 ? "" : "s"}
         </Link>
       </dd>

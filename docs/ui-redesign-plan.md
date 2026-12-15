@@ -168,6 +168,22 @@ Each page is built for desktop, then phone; light, then night.
   - Reduce Motion respected.
 - **Personal data:** `scripts/check_personal_data.py` passes (the pre-commit hook).
 
+### Results (15 December 2026)
+
+- **Backend:** 287 tests pass. **Web:** `tsc -b`, `npm run build` and 8 unit tests pass.
+- **Screens:** all 13 views (11 pages plus the Labelling tabs) were shot at 1440 and 393 px, light and night. The only console message is the expected 404 on Pots.
+- **Drag to reorder:** 11 of 11 checks pass: mouse, press and hold on touch, keyboard with announcement, Escape, a swipe still scrolls, and the order survives a reload.
+- **Live refresh:** a tap posted from outside shows on the open page without a reload. Fixed along the way: the sidebar's To review badge now follows live changes too (before, it only updated on navigation).
+- **Accessibility:**
+  - axe (WCAG 2.1 AA) finds nothing on any page, at either width or in either theme. Fixed along the way: the faint ink `--ink-3` darkened from `#6b6475` to `#645d6e`, so it passes 4.5:1 on the selected-row and drop-zone papers too (web, iOS and the system page).
+  - Every control has a target of at least 44 px on touch screens. Small text controls grow an invisible hit area, and ticks and radios grow to 22 px.
+  - Keyboard focus is visible everywhere; pot cards draw their ring through `:has()`.
+  - Nothing animates under Reduce Motion.
+- **The real data, on a throwaway copy:** a read-only backup of `data/spending.db` was served on port 8101.
+  - Every page loads at both widths: no errors, no sideways scroll, and no write calls.
+  - The copy has 10 pots, which showed that the Dashboard's stacked bars drew pots 6–10 in the same fills as 1–5. Fixed: repeated pots are now lighter with a dashed edge, like their key, and a legend of more than six pots moves above the chart.
+  - The copy was deleted afterwards. `data/spending.db` kept the same modified time and size throughout.
+
 ## 8. Documents
 
 - `DESIGN.md`, written from the shipped tokens and components.
@@ -193,7 +209,7 @@ None planned. Any that proved necessary are listed here, with the reason and the
 - [x] 4.1–4.11 Pages (all eleven, plus the legacy stylesheet reduced to its variable mapping)
 - [x] 5 Drag to reorder (web)
 - [x] 6 iPhone app and widgets (written unbuilt; see the build checklist in `ios/README.md`)
-- [ ] 7 Validation
+- [x] 7 Validation (results under section 7)
 - [ ] 8 Documents
 
 ## iOS build checklist (for you, on the Mac)

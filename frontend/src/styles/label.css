@@ -15,6 +15,8 @@
 .lb-t td { vertical-align: top; }
 .lb-t .lb-tick { width: 34px; padding-right: 0; }
 .lb-t .lb-tick .check { margin-top: 2px; }
+.lb-hit { display: inline-grid; cursor: pointer; }
+@media (pointer: coarse) { .lb-hit { padding: 11px; margin: -11px; } }
 .lb-ex { max-width: 60ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-pend { margin-top: 4px; font-weight: 600; }
 .lb-acts { white-space: nowrap; }

@@ -21,7 +21,7 @@ enum BK {
     static let paperCell = dynamic(0xFBF7EE, 0x17141F)
     static let ink = dynamic(0x221D2E, 0xECE8F7)
     static let ink2 = dynamic(0x4D4659, 0xB6AFCB)
-    static let ink3 = dynamic(0x6B6475, 0x958EAD)
+    static let ink3 = dynamic(0x645D6E, 0x958EAD)
     static let hair = dynamic(0xD6CCB6, 0x2B2640)
     static let hair2 = dynamic(0xE4DCC9, 0x1C1929)
     static let selected = dynamic(0xECE2CC, 0x1A1628)

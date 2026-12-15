@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { fetchStatus } from "./api/labelling";
+import { useLiveRefresh } from "./hooks/useLiveRefresh";
 import { fetchAccounts, timeAgo, type Account } from "./api/pots";
 import Budgeting from "./pages/Budgeting";
 import Dashboard from "./pages/Dashboard";
@@ -40,7 +41,10 @@ const navGroups: { label: string; items: { to: string; label: string; icon: Icon
 /** How many payments wait in To review, kept fresh as you label things. */
 function useToReviewCount(): number | null {
   const [count, setCount] = useState<number | null>(null);
+  const [changed, setChanged] = useState(0);
   const location = useLocation();
+  // A payment or tap from the phone or a bank sync changes the count too.
+  useLiveRefresh(() => setChanged((n) => n + 1));
   useEffect(() => {
     let stale = false;
     const load = () =>
@@ -53,7 +57,7 @@ function useToReviewCount(): number | null {
       stale = true;
       window.removeEventListener(LABELS_CHANGED, load);
     };
-  }, [location.pathname]);
+  }, [location.pathname, changed]);
   return count;
 }
 

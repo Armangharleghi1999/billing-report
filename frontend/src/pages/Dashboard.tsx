@@ -19,7 +19,7 @@ import CategoryPieChart from "../components/charts/CategoryPieChart";
 import SpendingFlowChart from "../components/charts/SpendingFlow";
 import { useFetch } from "../hooks/useFetch";
 import { Icon } from "../ui/Icon";
-import { inkAt, PotKey, usePotOrder, type InkPot } from "../ui/ink";
+import { inkAt, PotKey, repeats, usePotOrder, type InkPot } from "../ui/ink";
 import { Lines, niceScale, Stack, useWidth, type Series } from "../ui/marks";
 import { usePhone } from "../ui/media";
 import { Fig, gbp } from "../ui/money";
@@ -183,6 +183,8 @@ export default function Dashboard() {
   }, [monthly, inOut]);
 
   const series = useMemo(() => potSeries(monthly ?? [], months, categories, pots, order), [monthly, months, categories, pots, order]);
+  /** Past six pots the legend would crowd the panel title, so it moves above the chart. */
+  const crowded = series.length > 6;
   const totals = months.map((_, i) => series.reduce((a, p) => a + p.vals[i], 0));
   const budgetTotal = pots ? pots.reduce((a, p) => a + Number(p.budget), 0) : null;
   // Start on the pot that moves most month to month: a steady rent line says little.
@@ -276,7 +278,7 @@ export default function Dashboard() {
             <Panel
               title="Each month"
               extra={
-                !phone && <span className="dash-legend">
+                !phone && !crowded && <span className="dash-legend">
                   {series.map((p, i) => (
                     <button key={p.name} className={`cat plain-btn ${i === sel ? "on" : ""}`} aria-pressed={i === sel} onClick={() => setPicked(i)}>
                       <PotKey index={p.index} />
@@ -287,8 +289,8 @@ export default function Dashboard() {
               }
               bodyClass="pb chart-pb"
             >
-              {phone && (
-                <span className="dash-legend" style={{ marginBottom: 10 }}>
+              {(phone || crowded) && (
+                <span className="dash-legend" style={{ marginBottom: 10, justifyContent: "flex-start" }}>
                   {series.map((p, i) => (
                     <button key={p.name} className={`cat plain-btn ${i === sel ? "on" : ""}`} aria-pressed={i === sel} onClick={() => setPicked(i)}>
                       <PotKey index={p.index} />
@@ -303,7 +305,7 @@ export default function Dashboard() {
                     w={w}
                     h={phone ? 220 : 300}
                     months={labels}
-                    pots={series.map((p) => ({ name: p.name, ink: p.ink, vals: p.vals }))}
+                    pots={series.map((p) => ({ name: p.name, ink: p.ink, vals: p.vals, rep: repeats(p.index) }))}
                     budgets={months.map(() => budgetTotal)}
                     sel={graphs.pot_drilldown ? sel : -1}
                     totals={!phone && w > 640}

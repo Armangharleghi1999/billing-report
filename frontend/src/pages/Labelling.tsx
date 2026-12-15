@@ -378,7 +378,9 @@ function LearnedCategory({ rows, categories, onDone }: { rows: LearnedItem[]; ca
             return (
               <tr key={key} className={unticked.has(key) && !p ? "off" : ""}>
                 <td className="lb-tick">
-                  <input type="checkbox" className="check" checked={!unticked.has(key) && !p} disabled={!!p} onChange={() => toggle(key)} aria-label={`Confirm ${r.name} as ${name}`} />
+                  <label className="lb-hit">
+                    <input type="checkbox" className="check" checked={!unticked.has(key) && !p} disabled={!!p} onChange={() => toggle(key)} aria-label={`Confirm ${r.name} as ${name}`} />
+                  </label>
                 </td>
                 <td>
                   <b>{r.name}</b>

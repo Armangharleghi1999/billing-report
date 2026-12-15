@@ -101,7 +101,7 @@ table.t { width: 100%; border-collapse: collapse; }
   font: 14.5px var(--sans); border-radius: var(--r); width: 100%; min-width: 0;
 }
 .select { appearance: none; padding-right: 34px; cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6475' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23645d6e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 10px center; background-size: 15px; }
 :root[data-theme="night"] .select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23958ead' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 .input:focus, .select:focus { outline: 2px solid var(--link); outline-offset: -1px; border-color: var(--link); }
@@ -216,3 +216,15 @@ a.callout:hover, button.callout:hover { border-color: var(--ink-3); text-decorat
   .toast { left: 12px; right: 12px; transform: none; bottom: calc(12px + env(safe-area-inset-bottom)); }
 }
 .dialog:focus { outline: none; }
+
+/* Touch: every control gets a target of at least 44 px. Small text controls keep
+   their look and grow an invisible hit area; ticks and radios grow a little. */
+@media (pointer: coarse) {
+  input[type="checkbox"].check, input[type="radio"].radio { width: 22px; height: 22px; }
+  input[type="checkbox"].check:checked::after { width: 10px; height: 5px; }
+  input[type="radio"].radio:checked::after { width: 10px; height: 10px; }
+  .linkish, .chip, .plain-btn, .hit { position: relative; }
+  .linkish::after, .chip::after, .plain-btn::after, .hit::after {
+    content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%);
+  }
+}
