@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { fetchStatus } from "./api/labelling";
+import { fetchAccounts, timeAgo, type Account } from "./api/pots";
 import Budgeting from "./pages/Budgeting";
 import Dashboard from "./pages/Dashboard";
 import LiveSetup from "./pages/pots/LiveSetup";
@@ -11,25 +12,27 @@ import Labelling from "./pages/Labelling";
 import Settings from "./pages/Settings";
 import Transactions from "./pages/Transactions";
 import Upload from "./pages/Upload";
+import { Icon, type IconName } from "./ui/Icon";
+import { Mark } from "./ui/marks";
 
-const navGroups = [
+const navGroups: { label: string; items: { to: string; label: string; icon: IconName }[] }[] = [
   {
     label: "Live pots",
     items: [
-      { to: "/pots", label: "Pots" },
-      { to: "/to-review", label: "To review" },
-      { to: "/live-setup", label: "Setup & accounts" },
+      { to: "/pots", label: "Pots", icon: "pots" },
+      { to: "/to-review", label: "To review", icon: "review" },
+      { to: "/live-setup", label: "Setup & accounts", icon: "setup" },
     ],
   },
   {
     label: "History",
     items: [
-      { to: "/dashboard", label: "Dashboard" },
-      { to: "/upload", label: "Upload" },
-      { to: "/transactions", label: "Transactions" },
-      { to: "/budgeting", label: "Budgeting" },
-      { to: "/labelling", label: "Labelling" },
-      { to: "/settings", label: "Settings" },
+      { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
+      { to: "/upload", label: "Upload", icon: "upload" },
+      { to: "/transactions", label: "Transactions", icon: "transactions" },
+      { to: "/budgeting", label: "Budgeting", icon: "budgeting" },
+      { to: "/labelling", label: "Labelling", icon: "labelling" },
+      { to: "/settings", label: "Settings", icon: "settings" },
     ],
   },
 ];
@@ -54,65 +57,103 @@ function useToReviewCount(): number | null {
   return count;
 }
 
+/** "Chase synced 4 min ago": the most recently synced account. */
+function useSyncNote(): string | null {
+  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const location = useLocation();
+  useEffect(() => {
+    let stale = false;
+    fetchAccounts()
+      .then((a) => !stale && setAccounts(a))
+      .catch(() => !stale && setAccounts(null));
+    return () => {
+      stale = true;
+    };
+  }, [location.pathname]);
+  if (!accounts || accounts.length === 0) return null;
+  const latest = [...accounts].sort((a, b) => (b.last_synced_at ?? "").localeCompare(a.last_synced_at ?? ""))[0];
+  return `${latest.institution || latest.name} synced ${timeAgo(latest.last_synced_at)}`;
+}
+
+function NavItems({ toReview, onPick }: { toReview: number | null; onPick?: () => void }) {
+  return (
+    <>
+      {navGroups.map((group) => (
+        <div key={group.label}>
+          <div className="grp">{group.label}</div>
+          {group.items.map((item) => (
+            <NavLink key={item.to} to={item.to} onClick={onPick} className={({ isActive }) => `nav-a ${isActive ? "on" : ""}`}>
+              <Icon name={item.icon} />
+              {item.label}
+              {item.to === "/to-review" && toReview ? (
+                <b className="badge" aria-label={`${toReview} waiting`}>
+                  {toReview}
+                </b>
+              ) : null}
+            </NavLink>
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export default function App() {
   const toReview = useToReviewCount();
+  const syncNote = useSyncNote();
+  const [menu, setMenu] = useState(false);
+  const location = useLocation();
+  useEffect(() => setMenu(false), [location.pathname]);
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
+
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
-      {/* Sidebar */}
-      <nav
-        style={{
-          width: 220,
-          background: "var(--bg-card)",
-          borderRight: "1px solid var(--border)",
-          padding: "24px 16px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 4,
-          flexShrink: 0,
-        }}
-      >
-        <h1
-          style={{
-            fontSize: 18,
-            fontWeight: 700,
-            marginBottom: 12,
-            color: "var(--primary)",
-          }}
-        >
-          Spending Visualiser
-        </h1>
-        {navGroups.map((group) => (
-          <div key={group.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <div className="nav-group">{group.label}</div>
-            {group.items.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                style={({ isActive }) => ({
-                  display: "block",
-                  padding: "10px 14px",
-                  borderRadius: "var(--radius)",
-                  color: isActive ? "#fff" : "var(--text-muted)",
-                  background: isActive ? "var(--primary)" : "transparent",
-                  fontWeight: isActive ? 600 : 400,
-                  fontSize: 14,
-                  transition: "all 0.15s",
-                })}
-              >
-                {item.label}
-                {item.to === "/to-review" && toReview ? (
-                  <span className="nav-badge" aria-label={`${toReview} waiting`}>
-                    {toReview}
-                  </span>
-                ) : null}
-              </NavLink>
-            ))}
-          </div>
-        ))}
+    <div className="app">
+      <nav className="side" aria-label="Main">
+        <Link to="/pots" className="wm">
+          <Mark />
+          <span>Pots</span>
+        </Link>
+        <NavItems toReview={toReview} />
+        {syncNote && <div className="foot">{syncNote}</div>}
       </nav>
 
-      {/* Main content */}
-      <main style={{ flex: 1, padding: "32px 40px", overflowY: "auto" }}>
+      <div className="abar">
+        <Link to="/pots" className="wm">
+          <Mark size={26} />
+          <span>Pots</span>
+        </Link>
+        <span className="grow" />
+        <Link to="/to-review" className="tb" aria-label={`To review${toReview ? `, ${toReview}` : ""}`}>
+          <Icon name="review" />
+          {toReview ? <b className="badge">{toReview}</b> : null}
+        </Link>
+        <button className="tb" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(true)}>
+          <Icon name="menu" />
+        </button>
+      </div>
+      <div className="menu" hidden={!menu} role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="menu-head">
+          <Link to="/pots" className="wm">
+            <Mark size={26} />
+            <span>Pots</span>
+          </Link>
+          <span className="grow" />
+          <button className="close" aria-label="Close menu" onClick={() => setMenu(false)}>
+            <Icon name="x" />
+          </button>
+        </div>
+        <nav aria-label="Main">
+          <NavItems toReview={toReview} onPick={() => setMenu(false)} />
+        </nav>
+        {syncNote && <div className="foot">{syncNote}</div>}
+      </div>
+
+      <main className="main">
         <Routes>
           <Route path="/" element={<Navigate to="/pots" replace />} />
           <Route path="/pots" element={<PotsHome />} />

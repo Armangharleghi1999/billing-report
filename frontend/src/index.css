@@ -1,51 +1,18 @@
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
+/* Legacy page styles, still used by pages not yet moved to the Banknote kit.
+   The old variables point at the Banknote tokens so those pages follow light and night.
+   Each section goes once its page is converted. */
 :root {
-  --bg: #0f1117;
-  --bg-card: #1a1d27;
-  --bg-hover: #252836;
-  --border: #2a2d3a;
-  --text: #e4e4e7;
-  --text-muted: #9ca3af;
-  --primary: #6366f1;
-  --primary-hover: #818cf8;
-  --success: #22c55e;
-  --danger: #ef4444;
-  --warning: #f59e0b;
-  --radius: 8px;
-}
-
-body {
-  font-family: "Inter", system-ui, -apple-system, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-}
-
-a {
-  color: var(--primary);
-  text-decoration: none;
-}
-
-a:hover {
-  color: var(--primary-hover);
-}
-
-button {
-  cursor: pointer;
-  font-family: inherit;
-}
-
-input,
-select {
-  font-family: inherit;
+  --bg-card: var(--card);
+  --bg-hover: var(--sel);
+  --border: var(--hair);
+  --text: var(--ink);
+  --text-muted: var(--ink-2);
+  --primary: var(--act);
+  --primary-hover: var(--link);
+  --success: var(--in);
+  --danger: var(--over);
+  --warning: var(--p3);
+  --radius: 3px;
 }
 
 /* ---- Live pots ------------------------------------------------------- */

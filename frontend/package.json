@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
     "@types/d3-sankey": "^0.12.5",
     "d3-sankey": "^0.12.3",
     "react": "^19.0.0",
