@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banknote · Design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<!-- Local, git-ignored SF Pro and New York for the iPhone specimens; falls back to system faces. -->
+<link rel="stylesheet" href=".local-fonts/apple-fonts.css">
+<link rel="stylesheet" href="viewer.css">
+<link rel="stylesheet" href="banknote-kit.css">
+<style>
+.sys { height: 100%; overflow: hidden; padding: 56px 72px 64px; }
+.sys h1 { font-family: var(--serif); font-variation-settings: var(--serif-vs); font-weight: 500; font-size: 48px; line-height: 1.05; margin-bottom: 8px; }
+.sys .lede { color: var(--ink-2); font-size: 17px; max-width: 70ch; margin-bottom: 36px; }
+.sys h2 { font-family: var(--serif); font-variation-settings: var(--serif-vs); font-weight: 500; font-size: 24px; margin: 36px 0 14px; }
+.sys h2:first-of-type { margin-top: 0; }
+.g { display: grid; gap: 16px; }
+.sw { border: 1px solid var(--hair); background: var(--card); }
+.sw i { display: block; height: 76px; border-bottom: 1px solid var(--hair); }
+.sw div { padding: 10px 12px 12px; font-size: 13px; }
+.sw b { display: block; font-size: 14px; }
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; }
+.sw .mono { color: var(--ink-2); }
+.cr { font-size: 12px; color: var(--ink-3); }
+.cr.ok { color: var(--in); }
+table.spec { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.spec th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); padding: 0 14px 8px 0; border-bottom: 1px solid var(--ink-3); }
+table.spec td { padding: 12px 14px 12px 0; border-bottom: 1px solid var(--hair); vertical-align: middle; }
+.ios { --i-sans: "SF Pro Text", -apple-system, system-ui, sans-serif; --i-serif: "New York Large", "New York Medium", ui-serif, Georgia, serif; --i-xl: "New York Extra Large", "New York Large", ui-serif, Georgia, serif; }
+pre.code { background: var(--card); border: 1px solid var(--hair); padding: 18px 20px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; line-height: 1.6; color: var(--ink); white-space: pre; overflow: hidden; }
+pre.code .c { color: var(--ink-3); }
+.cell { border: 1px solid var(--hair); background: var(--card); padding: 20px; }
+.cap { font-size: 13px; color: var(--ink-2); margin-top: 10px; }
+.cap b { color: var(--ink); }
+.do, .dont { border-top: 3px solid var(--in); padding-top: 10px; }
+.dont { border-top-color: var(--over); }
+.do h4, .dont h4 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+.do h4 { color: var(--in); } .dont h4 { color: var(--over); }
+</style>
+</head>
+<body>
+<div id="viewer"></div>
+<script src="sample-data.js"></script>
+<script src="viewer.js"></script>
+<script src="banknote-kit.js"></script>
+<script>
+(() => {
+const I = window.ICON, { S, gbp, pc, pk, status, signs, ebar, potBar, rosette, monthRosette, band, mark, lines, pie, budgetSlices, stack, H } = window.BK;
+
+/* token values per mode, copied from banknote-kit.css */
+const TOK = {
+  light: { bg: "#f4eee0", "bg-2": "#ebe3d0", card: "#fbf7ee", hair: "#d6ccb6", "hair-2": "#e4dcc9", ink: "#221d2e", "ink-2": "#4d4659", "ink-3": "#645d6e", side: "#2e2744", "side-ink": "#efe8d8", "side-2": "#bdb3d6", "side-on": "#453b66", over: "#b0123b", in: "#13735c", act: "#2e2744", link: "#3b2f86", sel: "#ece2cc", p1: "#5b3d8a", p2: "#1f6680", p3: "#a4501c", p4: "#7a6a12", p5: "#4f5a6e" },
+  night: { bg: "#0d0b14", "bg-2": "#15121f", card: "#17141f", hair: "#2b2640", "hair-2": "#1c1929", ink: "#ece8f7", "ink-2": "#b6afcb", "ink-3": "#958ead", side: "#08070d", "side-ink": "#ece8f7", "side-2": "#9d96b8", "side-on": "#1f1a33", over: "#ff5582", in: "#52f5b0", act: "#b991ff", link: "#c3a6ff", sel: "#1a1628", p1: "#b991ff", p2: "#5ec9ff", p3: "#ffa24d", p4: "#dcf25c", p5: "#c9cfe4" },
+};
+const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+const ROLE = {
+  bg: "Paper. Page background", "bg-2": "Wells, drop zones", card: "Raised paper, iPhone cells, widgets", hair: "Rules and borders", "hair-2": "Faint rules, bar rails",
+  ink: "Text, figures", "ink-2": "Secondary text", "ink-3": "Labels, axis text", side: "Sidebar, top bar, lock screen", "side-ink": "Text on the sidebar", "side-2": "Muted text on the sidebar", "side-on": "Selected nav item",
+  over: "Over budget. Only meaning: too much spent", in: "In and saved. Only meaning: money arriving", act: "Primary buttons, iOS toggles", link: "Links, focus, iOS tint", sel: "Selected or edited row",
+  p1: "Pot 01", p2: "Pot 02", p3: "Pot 03", p4: "Pot 04", p5: "Pot 05 and on",
+};
+function colour(m) {
+  const t = TOK[m], groups = [["Paper", ["bg", "bg-2", "card", "hair", "hair-2"]], ["Ink", ["ink", "ink-2", "ink-3"]], ["Sidebar", ["side", "side-ink", "side-2", "side-on"]], ["Meaning", ["over", "in", "act", "link", "sel"]], ["Pots", ["p1", "p2", "p3", "p4", "p5"]]];
+  const textual = ["ink", "ink-2", "ink-3", "over", "in", "link", "p1", "p2", "p3", "p4", "p5"];
+  return `<h1>Colour</h1><p class="lede">One palette on every platform. Paper and intaglio ink by day; the same roles under UV at night. Red means over budget and green means money in, and neither is used for anything else.</p>` +
+    groups.map(([g, ks]) => `<h2>${g}</h2><div class="g" style="grid-template-columns:repeat(5,1fr)">${ks.map((k) => { const r = ratio(t[k], t.bg); return `<div class="sw"><i style="background:var(--${k})"></i><div><b>${k}</b><span class="mono">${t[k]}</span><div style="margin-top:4px">${ROLE[k]}</div>${textual.includes(k) ? `<div class="cr ${r >= 4.5 ? "ok" : ""}">${r.toFixed(1)} : 1 on paper${r >= 4.5 ? ", AA text" : r >= 3 ? ", AA large and marks" : ""}</div>` : ""}</div></div>`; }).join("")}</div>`).join("") +
+    `<h2>Rules</h2><div class="g" style="grid-template-columns:1fr 1fr"><div class="do"><h4>Do</h4><p>Colour a pot by its order: the first pot is always p1. A new pot takes the next colour; past five they repeat with a dashed outline.</p></div><div class="dont"><h4>Don't</h4><p>Use red for warnings that aren't overspending, green for buttons, or a pot colour for status.</p></div></div>`;
+}
+
+function type() {
+  const web = [["Display figure", "fig", "56px", 600, "£603.48"], ["Page title", "bod", "34px", 500, "December 2026"], ["Section", "bod", "24px", 500, "The year so far"], ["Pot figure", "fig", "28px", 600, "−£2.80"], ["Pot name", "bod", "21px", 500, "Eating out"], ["Body", "", "14.5px", 400, "Bank payments count against their category's pot."], ["Strong", "", "14.5px", 600, "Coffee & snacks"], ["Small", "", "13px", 400, "13 Dec · Apple Pay · Chase"], ["Label", "lbl", "11px", 600, "Goes to"]];
+  const ios = [[".largeTitle", "serif, semibold", "var(--i-xl)", 34, 600, "December"], ["figure (.largeTitle)", "serif, semibold, monospaced digits", "var(--i-xl)", 52, 600, "−£2.80"], [".title2", "serif, semibold", "var(--i-serif)", 22, 600, "£185.64"], [".title3", "serif, medium", "var(--i-serif)", 20, 500, "Groceries"], [".body", "default", "var(--i-sans)", 17, 400, "Lock with Face ID"], [".subheadline", "default", "var(--i-sans)", 15, 400, "left of £300"], [".footnote", "default", "var(--i-sans)", 13, 400, "Each budget applies to every month."], [".caption", "default", "var(--i-sans)", 12, 600, "Left this month"]];
+  return `<h1>Type</h1><p class="lede">Two pairs, one job each. A high-contrast serif for words that name things and for every figure; a plain sans for everything you read or press. Figures are lining and tabular. Minus and plus are set in the sans so they never thin to a hairline.</p>
+    <div class="g" style="grid-template-columns:1fr 1fr;gap:48px;align-items:start">
+    <div><h2>Web: Bodoni Moda and Instrument Sans</h2><p class="cap" style="margin:-6px 0 14px">Bodoni at optical size 11 for sturdy numerals: weight 500 for words, 600 for figures.</p><table class="spec"><tr><th>Role</th><th>Size</th><th>Sample</th></tr>${web.map(([r, c, s, w, x]) => `<tr><td>${r}</td><td class="mono">${s} / ${w}</td><td><span class="${c}" style="font-size:${s};font-weight:${w};line-height:1.15">${signs(">" + x).slice(1)}</span></td></tr>`).join("")}</table></div>
+    <div class="ios"><h2>iPhone: New York and SF Pro</h2><p class="cap" style="margin:-6px 0 14px">Text styles, so everything follows Dynamic Type. New York comes from <span class="mono">design: .serif</span>; no font files ship with the app.</p><table class="spec"><tr><th>Text style</th><th>Design</th><th>Sample</th></tr>${ios.map(([r, d, f, s, w, x]) => `<tr><td class="mono">${r}</td><td style="font-size:13px">${d}<div class="cr">${s} pt</div></td><td><span style="font-family:${f};font-size:${s}px;font-weight:${w};line-height:1.1">${x.replace("−", '<span style="font-family:var(--i-sans)">−</span>')}</span></td></tr>`).join("")}</table></div></div>
+    <h2>Numerals</h2><div class="g" style="grid-template-columns:repeat(3,1fr)"><div class="cell"><div class="fig" style="font-size:44px">£1,234.56</div><div class="cap"><b>Web.</b> Bodoni Moda, opsz 11, 600.</div></div><div class="cell ios"><div style="font-family:var(--i-xl);font-weight:600;font-size:44px">£1,234.56</div><div class="cap"><b>iPhone.</b> New York, semibold, monospaced digits.</div></div><div class="cell"><div class="fig" style="font-size:44px">${signs(">−£2.80").slice(1)} ${signs(">+£24").slice(1)}</div><div class="cap"><b>Signs.</b> − and + always in the sans, at the figure's weight.</div></div></div>`;
+}
+
+function shape() {
+  const sp = [4, 8, 12, 16, 24, 32, 48, 72];
+  return `<h1>Space, shape and line</h1><p class="lede">Printed paper, not glass: hairline rules, small radii, no shadows on the web. The iPhone takes the system's own shapes.</p>
+    <h2>Spacing</h2><div style="display:flex;align-items:flex-end;gap:28px">${sp.map((s) => `<div style="text-align:center"><i style="display:block;width:${s}px;height:${s}px;background:var(--p1);margin:0 auto 8px"></i><span class="mono">${s}</span></div>`).join("")}</div>
+    <p class="cap">Web: 4-point steps; page gutters 32, panel padding 18, table cells 11 × 14. iPhone: 16 side margins, 44-point rows, 28 between sections.</p>
+    <h2>Radii</h2><table class="spec"><tr><th>Where</th><th>Radius</th><th></th></tr>${[["Web buttons, inputs, bars", "3", 3], ["Chips, status, tags", "99", 99], ["iPhone list cells", "10", 10], ["iPhone buttons, sheets", "12", 12], ["Widgets", "22", 22], ["Device", "55", 55]].map(([a, b, r]) => `<tr><td>${a}</td><td class="mono">${b}</td><td><i style="display:inline-block;width:120px;height:56px;border:1.5px solid var(--ink-2);border-radius:${r}px"></i></td></tr>`).join("")}</table>
+    <h2>Lines</h2><div class="g" style="grid-template-columns:repeat(4,1fr)">
+      <div class="cell"><div style="border-top:1px solid var(--hair);margin:18px 0"></div><div class="cap"><b>Hairline.</b> 1 px hair between rows and around panels.</div></div>
+      <div class="cell"><div style="border-top:1px solid var(--ink-3);margin:18px 0"></div><div class="cap"><b>Head rule.</b> ink-3 under table heads.</div></div>
+      <div class="cell"><div style="margin:8px 0">${status("ahead")}</div><div class="cap"><b>Double rule.</b> Only for "Ahead of the month".</div></div>
+      <div class="cell"><div class="pod" style="height:52px"><div class="pod-in"></div></div><div class="cap"><b>Double frame.</b> The pot note: outer ink-3, inner hair, 4 px apart.</div></div></div>`;
+}
+
+function marks() {
+  const b = (o, cap) => `<div class="cell"><div style="padding-top:4px">${ebar({ w: 360, h: 16, today: true, ink: "var(--p3)", ...o })}</div><div class="cap">${cap}</div></div>`;
+  return `<h1>Marks</h1><p class="lede">Engraving carries the meaning. Bars for progress, the rosette for the month as a whole, pies only for how a whole splits.</p>
+    <h2>The engraved bar</h2><div class="g" style="grid-template-columns:1fr 1fr">
+      ${b({ budget: 300, net: 120 }, "<b>On pace.</b> Engraved waves are spent; blank paper is left. The notch is today.")}
+      ${b({ budget: 300, net: 190 }, "<b>Ahead of the month.</b> Spent runs past today's notch.")}
+      ${b({ budget: 300, net: 120, pending: 40 }, "<b>Pending.</b> Hatched with a dashed edge until the bank books it.")}
+      ${b({ budget: 300, net: 326.8 }, "<b>Over budget.</b> Crimson past the end mark; the bar scales so the end mark stays visible.")}
+      ${b({ budget: 1500, net: 1318.99, upfront: 1250, ink: "var(--p1)" }, "<b>Upfront payments.</b> Rent and bills paid at the start move the notch along, so they don't count as running ahead.")}
+      ${b({ budget: 300, net: 0 }, "<b>Nothing yet.</b> An empty rail with the notch.")}</div>
+    <h2>Rosette and note</h2><div class="g" style="grid-template-columns:300px 1fr 1fr;align-items:center"><div>${monthRosette(260, { fs: 38 })}</div>
+      <div class="cap" style="font-size:14px"><b>Month rosette.</b> A guilloche ring for the whole month: the same marks as the bar, drawn round. What's left sits in the centre. Used once per screen, on Pots, and nowhere else.</div>
+      <div><div class="pod" style="max-width:340px"><div class="pod-in"><div class="pod-band">${band(340, 34, pc(3), 6, "")}<span class="code fig" style="color:${pc(3)}">03</span></div><div class="pod-b"><div style="display:flex;align-items:baseline"><span class="bod" style="font-size:22px">Eating out</span><span class="grow"></span><span class="fig" style="font-size:26px;color:var(--over)">${signs(">−£2.80").slice(1)}</span></div><div style="margin:10px 0">${potBar(S.pots[2], 300)}</div>${status("over")}</div></div></div><div class="cap"><b>Pot note.</b> Web only: numbered like a banknote, the band in the pot's colour.</div></div></div>
+    <h2>Charts</h2><div class="g" style="grid-template-columns:1.3fr 1fr 1fr">
+      <div class="cell">${stack({ w: 520, h: 220, sel: 3, totals: false })}<div class="cap"><b>Stacked by pot.</b> One colour per pot; the chosen pot outlined; red dots mark months over budget; budget as a dashed line.</div></div>
+      <div class="cell">${lines({ w: 340, h: 220, ymin: 0, ymax: 500, ystep: 100, labels: H.months.map((m) => m[0]), aria: "Eating out", padR: 40, series: [{ vals: Array(11).fill(300), color: "var(--ink-2)", width: 1.5, dash: "6 4", straight: true }, { vals: H.byCat["Eating out"], color: pc(3), width: 2.5, dots: true }] })}<div class="cap"><b>Lines are smooth</b> and never dip below zero. Budget lines stay straight.</div></div>
+      <div class="cell" style="display:grid;justify-items:center">${pie({ size: 180, slices: budgetSlices(1), center: "£2,550", label: "budget" })}<div class="cap"><b>Pies only for composition:</b> planned against actual. Never for progress.</div></div></div>`;
+}
+
+function components() {
+  return `<h1>Components</h1><p class="lede">Few, plain and the same everywhere. Each web part has an iPhone counterpart that iOS users already know.</p>
+    <table class="spec"><tr><th style="width:18%">Part</th><th style="width:44%">Web</th><th>iPhone</th></tr>
+    <tr><td>Buttons</td><td><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri">Save pots</button><button class="btn">Cancel</button><button class="btn ghost">Undo</button><button class="btn danger">${I.trash}Delete rule</button></div></td><td>Nav-bar text buttons (Cancel, <b>Save</b>); filled 50-pt buttons in act for one main action; tinted capsules for Confirm in lists; destructive rows in red.</td></tr>
+    <tr><td>Status</td><td><div style="display:flex;gap:8px">${status("ok")}${status("ahead")}${status("over")}</div></td><td>The same three pills, at 12.5 pt.</td></tr>
+    <tr><td>Tags</td><td><div style="display:flex;gap:8px"><span class="tag tap">Apple Pay</span><span class="tag in">In</span><span class="tag pend">Pending</span><span class="tag">Split</span></div></td><td>Same, inside list rows.</td></tr>
+    <tr><td>Category</td><td><div style="display:flex;gap:16px"><span class="cat">${pk(3)}Eating out</span><span class="cat unc"><i class="pk"></i>Coffee &amp; snacks, unconfirmed</span></div></td><td>The ringed dot in the pot's colour; dashed and italic until confirmed.</td></tr>
+    <tr><td>Fields</td><td><div style="display:flex;gap:8px"><div class="input" style="width:130px"><span class="faint">£</span>350</div><div class="input focus" style="width:130px"><span class="faint">£</span>400<span class="caret"></span></div><div class="select" style="width:170px"><span class="cat">${pk(1)}Rent &amp; bills</span>${I.chevronD}</div></div></td><td>Right-aligned values in list rows; the field being edited sits on a tinted fill. Pickers are lists with a checkmark.</td></tr>
+    <tr><td>Choice</td><td><div style="display:flex;gap:16px;align-items:center"><div class="seg"><span class="on">Total</span><span>Itemised</span></div><div class="radio on"><i></i><div>This and future</div></div><span style="display:flex;gap:8px;align-items:center"><span class="check on"></span>Always split</span></div></td><td>Segmented control; checkmark rows instead of radios; switches in act colour instead of checkboxes.</td></tr>
+    <tr><td>Done</td><td><span class="stamp">${I.check}Imported</span></td><td>Same stamp for Connected, Live and 100%.</td></tr>
+    <tr><td>Warning</td><td><div class="panel" style="border-color:var(--over);display:flex;gap:10px;align-items:center;padding:10px 14px;width:420px"><span class="neg">${I.alert}</span><span style="font-size:14px"><b>Gifts has no pot,</b> <span class="muted">so its spending isn't counted.</span></span></div></td><td>A red-ruled row at the top of the list.</td></tr>
+    <tr><td>Overlays</td><td>Popovers on desktop; bottom sheets in a phone browser.</td><td>Sheets with a grabber and Cancel / Save; alerts with two choices only; swipe actions Move and Remove.</td></tr>
+    <tr><td>Empty and error</td><td>One line and one action, centred in the panel.</td><td>A symbol, a New York title, one line, one button.</td></tr></table>`;
+}
+
+function icons() {
+  const map = [["pots", "basket"], ["review", "tray"], ["setup", "link"], ["dashboard", "chart.bar"], ["upload", "square.and.arrow.up"], ["transactions", "list.bullet"], ["budgeting", "slider.horizontal.3"], ["labelling", "tag"], ["settings", "gearshape"], ["refresh", "arrow.clockwise"], ["search", "magnifyingglass"], ["split", "arrow.triangle.branch"], ["move", "arrow.right"], ["tap", "iphone.radiowaves.left.and.right"], ["edit", "pencil"], ["calendar", "calendar"], ["alert", "exclamationmark.triangle"], ["trash", "trash"], ["lock", "lock"], ["check", "checkmark"], ["plus", "plus"], ["more", "ellipsis"]];
+  return `<h1>Icons</h1><p class="lede">A 24-point line set on the web, 1.75 stroke, round joins. On iPhone the matching SF Symbol, so weight follows Dynamic Type. Icons always sit next to a word, except in the tab bar's badge and in Close.</p>
+    <div class="g" style="grid-template-columns:repeat(4,1fr);gap:0 24px">${map.map(([k, sf]) => `<div style="display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--hair)"><span style="color:var(--ink)">${I[k]}</span><span style="flex:1">${k}</span><span class="mono" style="color:var(--ink-2)">${sf}</span></div>`).join("")}</div>
+    <h2>The mark</h2><div style="display:flex;gap:32px;align-items:center"><span style="color:var(--p1)">${mark(96)}</span><span class="appicon" style="width:96px;height:96px;border-radius:22px;background:#2e2744;color:#efe8d8;display:grid;place-items:center">${mark(60)}</span><p class="cap" style="max-width:52ch">Six offset rings, the smallest guilloche. Wordmark: "Pots" in the serif beside it. App icon: cream mark on intaglio violet, the same in dark mode.</p></div>`;
+}
+
+function words() {
+  const V = [["In", "Money in, Income (except the Salary category)", "Money arriving: refunds, people paying you back, salary in summaries."], ["Out", "Spending, Money out", "Money leaving. Used as the review tab and rule direction."], ["Left", "Remaining, Available", "What's left of a budget: budget minus out plus in."], ["Saved", "Unspent, Surplus", "In minus out over a period."], ["Over budget", "Overspent, Exceeded", "Left is below zero."], ["Ahead of the month", "Spending fast, Warning", "Spent runs past today's share of the month."], ["On pace", "OK, On track", "Spent is at or behind today's share."], ["To review", "To sort, Inbox", "Payments waiting for a confirmed category. (To sort stays only for old servers.)"], ["Asked every time", "Ask every time list, Variable", "Merchants with no usual category."], ["Apple Pay tap", "Tap, Pending tap", "A payment reported by the shortcut before the bank books it."], ["Pending", "Unbooked, Processing", "Booked by the bank's card feed, not yet settled."]];
+  return `<h1>Words</h1><p class="lede">Say less. A number with a short label beats a sentence; a sentence beats a paragraph. Notes are one line and only where a choice has a consequence.</p>
+    <table class="spec"><tr><th style="width:18%">Say</th><th style="width:30%">Not</th><th>Means</th></tr>${V.map(([a, b, c]) => `<tr><td><b>${a}</b></td><td class="muted">${b}</td><td>${c}</td></tr>`).join("")}</table>
+    <h2>Style</h2><div class="g" style="grid-template-columns:repeat(3,1fr)">
+      <div class="cell"><div class="cap" style="margin:0"><b>Numbers.</b> £ with pence for money that moved; whole pounds for budgets. Minus is U+2212. Dates as 13 Dec; times 09:41.</div></div>
+      <div class="cell"><div class="cap" style="margin:0"><b>Case.</b> Sentence case everywhere, including buttons and titles. British English.</div></div>
+      <div class="cell"><div class="cap" style="margin:0"><b>Buttons say the result.</b> Save pots, Import 1, Confirm all 3. Never OK or Submit.</div></div></div>`;
+}
+
+function motion() {
+  return `<h1>Motion</h1><p class="lede">Ink being laid down, never bouncing. Motion only shows that something changed; with Reduce Motion on, every change is instant.</p>
+    <table class="spec"><tr><th>What</th><th>How</th><th>Time</th><th>Reduce Motion</th></tr>
+    ${[["Bar after an edit", "Engraving extends or retracts from its current end", "320 ms, ease out", "Jumps"], ["Rosette on load", "Draws clockwise from twelve", "600 ms, ease out, once per session", "Drawn"], ["Figures", "Cross-fade old to new; no counting up", "160 ms", "Swaps"], ["Rows confirmed in To review", "Collapse, then the stamp fades in", "220 ms", "Removed"], ["Sheets, popovers, swipes", "The platform's own", "System", "System"], ["Pull to refresh", "System spinner; the notch moves when data lands", "System", "System"]].map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>
+    <p class="cap">Easing: <span class="mono">cubic-bezier(.2, .8, .2, 1)</span> on the web; <span class="mono">.easeOut</span> on iOS. Nothing loops and nothing animates while you read.</p>`;
+}
+
+function swift() {
+  return `<h1>On iPhone: SwiftUI</h1><p class="lede">The tokens become an asset catalogue with light and dark values; type is text styles with the serif design; the engraving is a Shape.</p>
+    <div class="g" style="grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+<pre class="code"><span class="c">// Colours: Assets.xcassets, Any and Dark appearance</span>
+extension Color {
+    static let paper     = Color("Paper")      <span class="c">// #f4eee0 / #0d0b14</span>
+    static let paperCell = Color("PaperCell")  <span class="c">// #fbf7ee / #17141f</span>
+    static let ink       = Color("Ink")        <span class="c">// #221d2e / #ece8f7</span>
+    static let ink2      = Color("Ink2")       <span class="c">// #4d4659 / #b6afcb</span>
+    static let intaglio  = Color("Intaglio")   <span class="c">// #2e2744 / #b991ff  act</span>
+    static let over      = Color("Over")       <span class="c">// #b0123b / #ff5582</span>
+    static let moneyIn   = Color("In")         <span class="c">// #13735c / #52f5b0</span>
+    static func pot(_ i: Int) -> Color { Color("Pot\\((i % 5) + 1)") }
+}
+<span class="c">// AccentColor = Link: #3b2f86 / #c3a6ff</span>
+<span class="c">// Lists: .scrollContentBackground(.hidden)</span>
+<span class="c">//        .background(Color.paper)</span>
+<span class="c">//        .listRowBackground(Color.paperCell)</span></pre>
+<pre class="code"><span class="c">// Type: New York through the serif design</span>
+extension Font {
+    static let potsTitle  = Font.system(.largeTitle, design: .serif)
+                                .weight(.semibold)
+    static let potName    = Font.system(.title3, design: .serif)
+                                .weight(.medium)
+    static let figure     = Font.system(.title2, design: .serif)
+                                .weight(.semibold).monospacedDigit()
+    static let bigFigure  = Font.system(size: 52, weight: .semibold,
+                                design: .serif).monospacedDigit()
+}
+<span class="c">// bigFigure scales with @ScaledMetric(relativeTo: .largeTitle)</span>
+
+<span class="c">// Marks</span>
+struct EngravedBar: View { <span class="c">/* Canvas: 4 phased sine paths, clipped */</span> }
+struct MonthRosette: View { <span class="c">/* Canvas: 30-petal guilloche ring */</span> }
+<span class="c">// Widgets use the same views; tinted mode reads</span>
+<span class="c">// .widgetRenderingMode and draws in one colour.</span></pre></div>`;
+}
+
+const wrap = (fn) => (m) => `<div class="sys" data-grow>${fn(m)}</div>`;
+const screens = [
+  ["S1", "colour", "Colour", "Every token, its role and its contrast on paper, for this mode.", colour],
+  ["S2", "type", "Type", "Web and iPhone pairs, the scale and Dynamic Type styles.", type],
+  ["S3", "shape", "Space, shape and line", "Spacing, radii and the four kinds of line.", shape],
+  ["S4", "marks", "Marks and charts", "The engraved bar's states, the rosette, the pot note and chart rules.", marks],
+  ["S5", "components", "Components", "Web parts and their iPhone counterparts.", components],
+  ["S6", "icons", "Icons", "The web set and the SF Symbol for each.", icons],
+  ["S7", "words", "Words", "The vocabulary, and what not to say.", words],
+  ["S8", "motion", "Motion", "What moves, how long, and what Reduce Motion does.", motion],
+  ["S9", "swift", "SwiftUI", "How the tokens land in the iPhone app.", swift],
+];
+window.PACK = {
+  name: "Banknote · Design system",
+  screens: screens.map(([n, id, title, note, fn]) => ({ n, id, title, note, h: 900, render: wrap(fn) })),
+  intro: () => `<div class="pi-grid"><div>
+      <h1 class="pi-name" style="font-size:80px">Design system</h1>
+      <p class="pi-thesis">Engraved security print for money you can see at a glance. One palette, two type pairs, three platforms.</p>
+      <div class="pi-body"><p>Simplicity governs: the fewest words, the plainest controls, numbers first. Engraving carries the meaning; colour only marks pots, over budget and money in.</p></div>
+      <nav class="pi-links" aria-label="Banknote pack"><a href="banknote.html">Web, desktop</a><a href="banknote-phone.html">Web, phone browser</a><a href="banknote-ios.html">iPhone app and widgets</a><a href="banknote-system.html" aria-current="page">Design system</a></nav>
+    </div><div class="pi-spec"><section><h3>Source</h3><div class="pi-body"><p>Tokens and marks live in banknote-kit.css and banknote-kit.js, shared by every page of this pack. DESIGN.md is written from them once the pack is signed off.</p></div></section></div></div>`,
+};
+})();
+</script>
+</body>
+</html>

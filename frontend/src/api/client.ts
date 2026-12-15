@@ -44,6 +44,8 @@ export interface TransactionOut {
   merchant_id: number | null;
   merchant_name: string | null;
   why: string | null;
+  status?: "booked" | "pending" | string;
+  account?: string | null; // the bank account or statement it came from (list only)
 }
 
 export interface DuplicateItem {
@@ -392,7 +394,7 @@ export interface BudgetComparisonOut {
 }
 
 export async function fetchBudgets(): Promise<BudgetSummaryOut[]> {
-  return request("/budgets");
+  return request("/budgets/");
 }
 
 export async function fetchBudget(id: number): Promise<BudgetOut> {
@@ -400,7 +402,7 @@ export async function fetchBudget(id: number): Promise<BudgetOut> {
 }
 
 export async function createBudget(data: BudgetCreate): Promise<BudgetOut> {
-  return request("/budgets", {
+  return request("/budgets/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),

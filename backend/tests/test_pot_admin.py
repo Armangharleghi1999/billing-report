@@ -189,3 +189,28 @@ async def test_removing_a_pot_moves_everything_in_it_to_the_default_pot(
     assert rule.actions == {"pot_id": default}
     await live.refresh(moved)
     assert moved.pot_id is None
+
+
+@pytest.mark.asyncio
+async def test_the_phone_can_save_a_rule_that_always_splits_a_merchant(
+    client, live: AsyncSession
+) -> None:
+    # Arrange
+    headers = await _headers(live)
+    cafe, = await _add(live, [(date(2026, 12, 3), "CORNER CAFE LONDON", "40.00")])
+    pots = await _pots(client, headers)
+    food, home = pots["Food"]["id"], pots["Home"]["id"]
+    body = {"conditions": {"merchant_id": cafe.merchant_id, "direction": "out"},
+            "actions": {"split": [{"pot_id": food, "percent": 70},
+                                  {"pot_id": home, "percent": 30}]}}
+
+    # Act
+    resp = await client.post("/api/app/rules", json=body, headers=headers)
+    refused = await client.post("/api/app/rules", json=body)
+
+    # Assert
+    assert resp.status_code == 201, resp.text
+    rule = (await live.execute(select(Rule))).scalars().one()
+    assert rule.actions["split"] == [{"pot_id": food, "percent": 70},
+                                     {"pot_id": home, "percent": 30}]
+    assert refused.status_code == 401

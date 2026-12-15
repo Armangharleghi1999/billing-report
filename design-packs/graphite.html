@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pack F · Graphite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="viewer.css">
+<style>
+.frame[data-theme="night"], .pack-intro {
+  --bg: #0d1015; --panel: #12161c; --elev: #191e26; --seam: #242b35; --ink: #e4e9f0; --ink-2: #aab3c0; --ink-3: #8691a0;
+  --blue: #6ea8ff; --blue-ink: #0d1015; --green: #56cf86; --amber: #e8b54d; --red: #f06a63; --violet: #b592f6;
+  --red-bg: rgba(240,106,99,.10); --sel: #1a2230; --grid: #1f252e;
+}
+.frame[data-theme="light"] {
+  --bg: #eceef2; --panel: #ffffff; --elev: #f5f6f8; --seam: #dadfe6; --ink: #161b22; --ink-2: #4a5462; --ink-3: #626c7a;
+  --blue: #1f62d4; --blue-ink: #ffffff; --green: #17803f; --amber: #9a5f00; --red: #c4312a; --violet: #7140c4;
+  --red-bg: rgba(196,49,42,.07); --sel: #eef3fc; --grid: #eef0f3;
+}
+.frame { font-family: "Geist", system-ui, sans-serif; color: var(--ink); background: var(--bg); font-size: 14px; line-height: 1.45; }
+.frame * { box-sizing: border-box; }
+.frame h1, .frame h2, .frame h3, .frame p { margin: 0; }
+.ic { width: 17px; height: 17px; flex: none; }
+.mono, .t td.n, .fig { font-family: "Geist Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.fig { font-weight: 500; letter-spacing: -.02em; }
+.muted { color: var(--ink-2); } .faint { color: var(--ink-3); } .in { color: var(--violet); } .neg { color: var(--red); } .ok { color: var(--green); } .amb { color: var(--amber); }
+.grow { flex: 1; }
+
+.app { display: grid; grid-template-columns: 224px minmax(0, 1fr) 288px; height: 100%; background: var(--seam); gap: 1px; }
+.side { background: var(--panel); display: flex; flex-direction: column; padding: 16px 12px; }
+.logo { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; font-weight: 600; font-size: 16px; letter-spacing: .01em; }
+.logo svg { width: 22px; height: 22px; }
+.side .grp { font: 500 10.5px "Geist Mono"; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); padding: 14px 10px 6px; }
+.side a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 6px; color: var(--ink-2); font-size: 14px; }
+.side a.on { background: var(--elev); color: var(--blue); font-weight: 500; box-shadow: inset 0 0 0 1px var(--seam); }
+.side a b { margin-left: auto; font: 500 11.5px "Geist Mono"; color: var(--amber); }
+.side .foot { margin-top: auto; padding: 12px 10px 0; border-top: 1px solid var(--seam); font-size: 12.5px; color: var(--ink-3); display: grid; gap: 4px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.ok { background: var(--green); } .dot.ahead { background: var(--amber); } .dot.over { background: var(--red); }
+.dot.ring { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+
+.main { background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+.top { flex: none; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 24px; background: var(--panel); border-bottom: 1px solid var(--seam); }
+.top h1 { font-size: 17px; font-weight: 600; }
+.top .crumb { font: 12.5px "Geist Mono"; color: var(--ink-3); }
+.content { padding: 20px 24px; }
+.aside { background: var(--panel); display: flex; flex-direction: column; overflow: hidden; }
+
+.tiles { display: grid; gap: 1px; background: var(--seam); border: 1px solid var(--seam); border-radius: 8px; overflow: hidden; }
+.panel { background: var(--panel); min-width: 0; }
+.ph { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 16px; border-bottom: 1px solid var(--seam); }
+.ph h2 { font: 500 11px "Geist Mono"; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.pb { padding: 16px; }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px; border: 1px solid var(--seam); background: var(--elev); color: var(--ink); font: 500 13.5px "Geist"; white-space: nowrap; border-radius: 6px; }
+.btn .ic { width: 15px; height: 15px; }
+.btn.pri { background: var(--blue); color: var(--blue-ink); border-color: var(--blue); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+.btn.focus { outline: 2px solid var(--blue); outline-offset: 2px; }
+.btn.danger { background: transparent; color: var(--red); border: 1px dashed var(--red); }
+.btn.ok { background: transparent; color: var(--green); border-color: var(--green); }
+
+table.t { width: 100%; border-collapse: collapse; }
+.t th { text-align: left; font: 500 10.5px "Geist Mono"; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 9px 14px; border-bottom: 1px solid var(--seam); white-space: nowrap; background: var(--panel); }
+.t th.sort::after { content: ""; display: inline-block; margin-left: 6px; border: 4px solid transparent; border-top-color: currentColor; vertical-align: -2px; }
+.t td { padding: 10px 14px; border-bottom: 1px solid var(--seam); vertical-align: middle; }
+.t tr:last-child td { border-bottom: 0; }
+.t.compact th, .t.compact td { padding-left: 10px; padding-right: 10px; }
+.t .r { text-align: right; }
+.t tr.sel td { background: var(--sel); }
+.t .m b { display: block; font-weight: 500; }
+.t .m span { font: 11.5px "Geist Mono"; color: var(--ink-3); }
+.st { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; }
+.st.ok { color: var(--green); } .st.ahead { color: var(--amber); } .st.over { color: var(--red); font-weight: 600; }
+.tag { font: 500 11px "Geist Mono"; padding: 2px 7px; border: 1px solid var(--seam); border-radius: 4px; white-space: nowrap; color: var(--ink-2); }
+.tag.pend { border-style: dashed; }
+.tag.tap { border-color: var(--blue); color: var(--blue); }
+.tag.in { border-color: var(--violet); color: var(--violet); }
+.cat { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.cat.unc { color: var(--ink-2); font-style: italic; }
+
+.input, .select { height: 34px; border: 1px solid var(--seam); background: var(--bg); color: var(--ink); padding: 0 10px; font: 14px "Geist"; display: flex; align-items: center; gap: 8px; border-radius: 6px; }
+.select { justify-content: space-between; }
+.select .ic, .input .ic { width: 15px; height: 15px; color: var(--ink-3); }
+.input.focus, .select.focus { border-color: var(--blue); outline: 1px solid var(--blue); }
+.caret { width: 1.5px; height: 17px; background: var(--ink); }
+.lbl { display: block; font: 500 10.5px "Geist Mono"; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.tabs { display: inline-flex; border: 1px solid var(--seam); border-radius: 7px; padding: 3px; gap: 2px; background: var(--panel); }
+.tabs span { padding: 6px 12px; font-size: 13.5px; border-radius: 5px; color: var(--ink-2); display: inline-flex; gap: 8px; white-space: nowrap; }
+.tabs span.on { background: var(--elev); color: var(--ink); font-weight: 500; box-shadow: inset 0 0 0 1px var(--seam); }
+.tabs b { font: 500 11.5px "Geist Mono"; color: var(--ink-3); }
+.radio { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; }
+.radio i { width: 16px; height: 16px; border: 1.5px solid var(--ink-3); border-radius: 50%; flex: none; margin-top: 1px; display: grid; place-items: center; }
+.radio.on i { border-color: var(--blue); } .radio.on i::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+.radio span { display: block; font-size: 12.5px; color: var(--ink-3); }
+.check { width: 16px; height: 16px; border: 1.5px solid var(--ink-3); display: inline-grid; place-items: center; flex: none; border-radius: 4px; }
+.check.on { background: var(--blue); border-color: var(--blue); }
+.check.on::after { content: ""; width: 8px; height: 4px; border: solid var(--blue-ink); border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
+.pop { position: absolute; background: var(--elev); border: 1px solid var(--seam); border-radius: 8px; box-shadow: 0 16px 40px rgba(0,0,0,.35); }
+.frame[data-theme="light"] .pop { box-shadow: 0 12px 32px rgba(0,0,0,.12); }
+.chart text { font: 11px "Geist Mono"; fill: var(--ink-3); }
+.kv { display: grid; grid-template-columns: 1fr auto; margin: 0; }
+.kv dt, .kv dd { padding: 7px 0; border-bottom: 1px solid var(--seam); margin: 0; }
+.kv dt { color: var(--ink-2); font-size: 13px; }
+.kv dd { text-align: right; font: 500 13.5px "Geist Mono"; }
+.log { display: grid; grid-template-columns: 44px 1fr auto; gap: 2px 10px; font-size: 13px; padding: 8px 0; border-bottom: 1px solid var(--seam); align-items: baseline; }
+.log .tm { font: 11.5px "Geist Mono"; color: var(--ink-3); }
+.log .sub { grid-column: 2 / 4; font: 11.5px "Geist Mono"; color: var(--ink-3); }
+
+.pack-intro { font-family: "Geist", sans-serif; background: #0d1015; color: #e4e9f0; padding: 44px 64px 40px; border-bottom: 1px solid #242b35; }
+.pi-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 56px; max-width: 1500px; }
+.pi-name { font: 600 84px/.95 "Geist", sans-serif; letter-spacing: -.035em; margin: 0 0 18px; }
+.pi-thesis { font-size: 21px; line-height: 1.4; max-width: 42ch; margin: 0 0 18px; color: #e4e9f0; }
+.pi-body { color: #aab3c0; font-size: 15px; max-width: 64ch; }
+.pi-body p { margin: 0 0 10px; }
+.pi-spec h3 { font: 500 11px "Geist Mono"; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 10px; color: #aab3c0; }
+.pi-spec section { margin-bottom: 20px; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.swatches span { width: 92px; font: 11px "Geist Mono"; color: #aab3c0; }
+.swatches span::before { content: ""; display: block; height: 30px; background: var(--c); border: 1px solid #242b35; margin-bottom: 4px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="viewer"></div>
+<script src="sample-data.js"></script>
+<script src="viewer.js"></script>
+<script>
+(() => {
+const S = window.SAMPLE, I = window.ICON, gbp = S.gbp, M = S.month;
+const potOfCat = (c) => S.pots.find((p) => p.cats.includes(c)) || S.pots[4];
+const potByName = (n) => S.pots.find((p) => p.name === n);
+const ST = { ok: "On pace", ahead: "Ahead of the month", over: "Over budget" };
+const SC = { ok: "var(--green)", ahead: "var(--amber)", over: "var(--red)" };
+const status = (s, extra = "") => `<span class="st ${s}"><i class="dot ${s}"></i>${ST[s]}${extra}</span>`;
+const potCell = (p, small) => `<span class="cat"><i class="dot ${p.status}"></i>${small ? p.name : `<b style="font-weight:500">${p.name}</b>`}</span>`;
+const catCell = (c, unc) => `<span class="cat ${unc ? "unc" : ""}">${c}${unc ? " ?" : ""}</span>`;
+
+/* cumulative spend with upfront payments and money in taken out: what burns the pot down */
+function cum(ids) {
+  let c = 0;
+  return Array.from({ length: M.day }, (_, d) => {
+    for (const id of ids) { c += S.daily[id][d]; if (d === 0) c -= S.pots[id - 1].upfront; if (d === 11) c -= S.pots[id - 1].income; }
+    return +c.toFixed(2);
+  });
+}
+const vsIdeal = (p) => +(p.left - (p.budget - p.upfront) * (1 - M.fraction)).toFixed(2);
+const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + "£" + Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* Burndown: what's left steps down day by day against the dashed ideal line; below zero is over. */
+function burn({ rest, c, st, w, h, axes = true, aria }) {
+  const padL = axes ? 52 : 2, padR = axes ? 12 : 2, padT = axes ? 12 : 3, padB = axes ? 24 : 3, iw = w - padL - padR, ih = h - padT - padB;
+  const rem = [rest, ...c.map((v) => rest - v)], lo = Math.min(0, ...rem) - rest * .08, hi = rest * 1.04;
+  const X = (d) => padL + (d / 31) * iw, Y = (v) => padT + (1 - (v - lo) / (hi - lo)) * ih;
+  let g = `<rect x="${padL}" y="${Y(0)}" width="${iw}" height="${Y(lo) - Y(0)}" fill="var(--red-bg)"/>`;
+  if (axes) {
+    for (const v of [rest, rest / 2, 0]) g += `<line x1="${padL}" x2="${w - padR}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v ? "var(--grid)" : "var(--ink-3)"}" stroke-width="1"/><text x="${padL - 8}" y="${Y(v) + 4}" text-anchor="end">£${Math.round(v).toLocaleString("en-GB")}</text>`;
+    for (const d of [1, 8, 15, 22, 31]) g += `<text x="${X(d)}" y="${h - 6}" text-anchor="${d === 31 ? "end" : "middle"}">${String(d).padStart(2, "0")}</text>`;
+  } else g += `<line x1="${padL}" x2="${w - padR}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-width=".8"/>`;
+  g += `<line x1="${X(0)}" y1="${Y(rest)}" x2="${X(31)}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-width="1.2" stroke-dasharray="4 4"/>`;
+  let d = `M${X(0)} ${Y(rest)}`;
+  for (let i = 1; i < rem.length - 1; i++) d += ` H${X(i).toFixed(1)} V${Y(rem[i]).toFixed(1)}`;
+  const last = rem.length - 1;
+  g += `<path d="${d}" fill="none" stroke="${SC[st]}" stroke-width="${axes ? 2 : 1.6}" stroke-linejoin="round"/>`;
+  g += `<path d="M${X(last - 1)} ${Y(rem[last - 1])} H${X(last)} V${Y(rem[last])}" fill="none" stroke="${SC[st]}" stroke-width="${axes ? 2 : 1.6}" stroke-dasharray="3 3"/>`;
+  g += `<line x1="${X(M.day)}" x2="${X(M.day)}" y1="${padT}" y2="${padT + ih}" stroke="var(--blue)" stroke-width="1"/>`;
+  if (axes) g += `<circle cx="${X(last)}" cy="${Y(rem[last])}" r="3.5" fill="${SC[st]}"/><text x="${X(M.day) + 6}" y="${padT + 10}" style="fill:var(--blue)">TODAY 13</text>`;
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" width="${axes ? "100%" : w}" ${axes ? "" : `height="${h}"`} style="display:block" role="img" aria-label="${aria || "Burndown: what's left against the ideal line"}">${g}</svg>`;
+}
+const potBurn = (p, w = 150, h = 40) => burn({ rest: p.budget - p.upfront, c: cum([p.id]), st: p.status, w, h, axes: false, aria: `${p.name}: what's left against the ideal line` });
+
+const logo = `<svg viewBox="0 0 22 22" fill="none" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.4"/><path d="M5 6H8V9H11V12H13V15H17" stroke="var(--blue)" stroke-width="1.6"/><path d="M5 6 17 16" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/></svg>`;
+
+function aside() {
+  const t = S.totals;
+  const log = [["09:41", "Ryman", "−£12.50", "Apple Pay · Everything else"], ["08:12", "Pret A Manger", "−£4.85", "Apple Pay · Eating out"], ["07:30", "Tesco Express", "−£18.20", "Pending · Groceries"], ["12 Dec", "J Okafor", "+£24.00", "Money in · Eating out"], ["12 Dec", "Dishoom", "−£64.50", "Amex · Eating out"]];
+  return `<aside class="aside" aria-label="This month"><div class="ph"><h2>This month</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px">DAY 13/31</span></div>
+    <div class="pb" style="border-bottom:1px solid var(--seam)"><div class="fig" style="font-size:34px;line-height:1">£603.48</div><div class="muted" style="font-size:13px;margin:4px 0 12px">left of £2,550 across 5 pots</div>
+      <div style="height:6px;border-radius:3px;background:var(--elev);box-shadow:inset 0 0 0 1px var(--seam);position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${(1 - t.left / t.budget) * 100}%;background:var(--amber);border-radius:3px"></i><i style="position:absolute;top:-4px;bottom:-4px;left:${M.fraction * 100}%;width:1.5px;background:var(--blue)"></i></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px" class="mono faint"><span style="font-size:11px">76% USED</span><span style="font-size:11px;color:var(--blue)">42% OF MONTH</span></div></div>
+    <div class="pb" style="border-bottom:1px solid var(--seam);padding-top:10px;padding-bottom:6px">${S.pots.map((p) => `<div style="display:flex;align-items:center;gap:9px;padding:5px 0;font-size:13.5px"><i class="dot ${p.status}"></i><span>${p.name}</span><span class="grow"></span><span class="mono ${p.left < 0 ? "neg" : ""}" style="font-size:12.5px">${gbp(p.left)}</span></div>`).join("")}</div>
+    <div class="ph" style="border-top:0"><h2>Latest activity</h2><span class="grow"></span><span class="dot ok"></span><span class="mono faint" style="font-size:11px">LIVE</span></div>
+    <div style="padding:0 16px">${log.map(([tm, n, a, sub]) => `<div class="log"><span class="tm">${tm}</span><span>${n}</span><span class="mono ${a[0] === "+" ? "in" : ""}" style="font-size:12.5px">${a}</span><span></span><span class="sub">${sub}</span></div>`).join("")}</div>
+    <div style="margin-top:auto;padding:12px 16px;border-top:1px solid var(--seam);font-size:12.5px" class="faint"><span class="dot ok" style="margin-right:6px"></span>Chase synced ${t.lastSync} · Amex and Barclaycard by statement</div></aside>`;
+}
+
+function shell(active, title, crumb, content, actions = "") {
+  const nav = window.NAV.map((g) => `<div class="grp">${g.group}</div>` + g.items.map(([id, label, ic]) =>
+    `<a class="${id === active ? "on" : ""}">${I[ic]}${label}${id === "review" ? `<b>${S.totals.toReview}</b>` : ""}</a>`).join("")).join("");
+  return `<div class="app"><nav class="side" aria-label="Main"><div class="logo">${logo}Pots</div>${nav}<div class="foot"><span>Device: Firefox on laptop</span><span class="mono" style="font-size:11px">dev_••••3f9a</span></div></nav>
+    <main class="main"><div class="top"><h1>${title}</h1>${crumb ? `<span class="crumb">${crumb}</span>` : ""}<span class="grow"></span>${actions}</div><div class="content">${content}</div></main>${aside()}</div>`;
+}
+
+/* ---------------- screens ---------------- */
+function potsHome() {
+  const t = S.totals, ids = [1, 2, 3, 4, 5], c = cum(ids), rest = 1300;
+  const today = { 2: "−£18.20 pending", 3: "−£4.85 tap", 5: "−£12.50 tap" };
+  return `<div class="tiles" style="grid-template-columns:1fr 250px;margin-bottom:16px">
+      <div class="panel"><div class="ph"><h2>Month burndown</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px">ALL POTS · RENT PAID UPFRONT LEFT OUT · £1,300 TO BURN</span></div>
+        <div class="pb" style="padding:12px 14px 8px">${burn({ rest, c, st: "ahead", w: 640, h: 262, aria: "All pots: what's left against the ideal line" })}</div></div>
+      <div class="panel"><div class="ph"><h2>Figures</h2></div><div class="pb"><dl class="kv"><dt>Left</dt><dd>${gbp(t.left)}</dd><dt>Ideal left today</dt><dd>£754.84</dd><dt>Vs ideal</dt><dd class="amb">−£151.36</dd><dt>Spent</dt><dd>${gbp(t.spent)}</dd><dt>Money in</dt><dd class="in">+${gbp(t.income)}</dd><dt>Salary</dt><dd>${gbp(t.salary)}</dd><dt>Not in a pot</dt><dd>${gbp(t.unbudgeted)}</dd></dl>
+        <p class="faint" style="font-size:12.5px;margin-top:10px">The line is below the ideal, so the month is burning faster than it should. Dashed: today, with pending and taps.</p></div></div></div>
+    <div class="tiles"><div class="panel"><div class="ph"><h2>Pots</h2><span class="grow"></span><button class="btn sm">${I.edit}Edit pots</button></div>
+      <table class="t"><thead><tr><th>Pot</th><th class="r sort">Left</th><th class="r">Vs ideal</th><th>Burndown</th><th class="r">Spent / budget</th><th class="r">Today</th></tr></thead><tbody>
+      ${S.pots.map((p) => { const v = vsIdeal(p); return `<tr><td>${potCell(p)}<div style="margin:3px 0 0 15px">${status(p.status, p.status === "over" ? " by £2.80" : "").replace('<i class="dot over"></i>', "").replace('<i class="dot ahead"></i>', "").replace('<i class="dot ok"></i>', "")}</div></td>
+        <td class="r"><span class="fig ${p.left < 0 ? "neg" : ""}" style="font-size:19px">${gbp(p.left)}</span></td><td class="r mono" style="font-size:13px;color:${v >= 0 ? "var(--green)" : SC[p.status === "ok" ? "ahead" : p.status]}">${sgn(v)}</td>
+        <td style="padding:6px 14px">${potBurn(p)}</td><td class="r mono" style="font-size:12.5px;white-space:nowrap">${gbp(p.spent)}<span class="faint"> / ${gbp(p.budget, { whole: true })}</span>${p.income ? `<div class="in">+${gbp(p.income)} in</div>` : ""}${p.upfront ? `<div class="faint">${gbp(p.upfront, { whole: true })} upfront</div>` : ""}</td>
+        <td class="r mono faint" style="font-size:12.5px;white-space:nowrap">${today[p.id] || "—"}</td></tr>`; }).join("")}</tbody></table></div></div>`;
+}
+
+function editPots() {
+  const nb = { 3: 350 };
+  return `<div class="tiles"><div class="panel"><div class="ph"><h2>Monthly budgets</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px">1 UNSAVED CHANGE</span></div>
+    <table class="t"><thead><tr><th style="width:74px">Order</th><th>Pot</th><th style="width:150px">Budget</th><th>Burndown</th><th class="r">Left</th><th>Status</th></tr></thead><tbody>
+    ${S.pots.map((p) => { const b = nb[p.id] || p.budget, left = +(b - p.net).toFixed(2), rest = b - p.upfront, pace = rest > 0 ? (p.net - p.upfront) / rest : 0, st = left < 0 ? "over" : pace > M.fraction + .1 ? "ahead" : "ok";
+      return `<tr class="${nb[p.id] ? "sel" : ""}"><td><button class="btn sm ghost" style="padding:0 4px" aria-label="Move up">${I.up}</button><button class="btn sm ghost" style="padding:0 4px" aria-label="Move down">${I.down}</button></td>
+        <td><b style="font-weight:500">${p.name}</b><div class="mono faint" style="font-size:11.5px">${nb[p.id] ? `was ${gbp(p.budget, { whole: true })}` : p.isDefault ? "default pot" : p.cats.length + " categories"}</div></td>
+        <td><div class="input ${nb[p.id] ? "focus" : ""} mono"><span class="faint">£</span>${b.toLocaleString("en-GB")}${nb[p.id] ? '<span class="caret"></span>' : ""}</div></td>
+        <td style="padding:6px 14px">${burn({ rest, c: cum([p.id]), st, w: 130, h: 36, axes: false })}</td>
+        <td class="r"><span class="fig ${left < 0 ? "neg" : ""}" style="font-size:17px">${gbp(left)}</span></td><td>${status(st)}</td></tr>`; }).join("")}
+    <tr><td></td><td colspan="2"><div class="input" style="color:var(--ink-3)">New pot name, e.g. Holidays</div></td><td colspan="3" class="r"><button class="btn">${I.plus}Add a pot</button></td></tr></tbody></table></div>
+    <div class="panel" style="display:grid;grid-template-columns:repeat(3,1fr) auto;align-items:center">${[["Total budget", "£2,550", "£2,600"], ["Left this month", "£603.48", "£653.48"], ["Not in a pot", "£290.00", "£240.00"]].map(([a, b, c]) => `<div class="pb" style="border-right:1px solid var(--seam)"><div class="lbl">${a}</div><span class="fig" style="font-size:20px">${c}</span> <span class="mono faint" style="font-size:12px;text-decoration:line-through">${b}</span></div>`).join("")}
+      <div class="pb" style="display:flex;gap:8px"><button class="btn">Cancel</button><button class="btn pri">Save pots</button></div></div>
+    <div class="panel pb muted" style="font-size:13.5px">At £350, <b style="color:var(--ink);font-weight:500">Eating out</b> goes from over budget to ahead of the month: £47.20 left with 18 days to go. New pots start at £0; spending in a category with no pot goes to Everything else.</div></div>`;
+}
+
+function potDetail() {
+  const p = S.pots[2];
+  return `<div class="tiles" style="grid-template-columns:1fr 1fr 1fr 1fr;margin-bottom:16px">${[["Left", "−£2.80", "neg"], ["Spent", gbp(p.spent), ""], ["Money in", "+" + gbp(p.income), "in"], ["Vs ideal", sgn(vsIdeal(p)), "neg"]].map(([a, b, cl]) => `<div class="panel pb"><div class="lbl">${a}</div><div class="fig ${cl}" style="font-size:24px">${b}</div></div>`).join("")}</div>
+    <div class="tiles" style="grid-template-columns:1fr 330px;margin-bottom:16px">
+      <div class="panel"><div class="ph"><h2>Burndown</h2><span class="grow"></span>${status("over", " by £2.80")}</div><div class="pb" style="padding:10px 12px 6px">${burn({ rest: 300, c: cum([3]), st: "over", w: 560, h: 210, aria: "Eating out burndown" })}</div></div>
+      <div class="panel"><div class="ph"><h2>Honest Burgers · £42.00</h2></div><div class="pb">
+        <div class="tabs" style="margin-bottom:12px;width:100%"><span style="flex:1;justify-content:center">Move</span><span class="on" style="flex:1;justify-content:center">Allocation</span><span style="flex:1;justify-content:center">Month</span></div>
+        ${[["Eating out", "28.00"], ["Everything else", "14.00"]].map(([n, v], i) => `<div style="display:grid;grid-template-columns:1fr 92px 28px;gap:6px;margin-bottom:6px"><div class="select ${i ? "focus" : ""}"><span>${n}</span>${I.chevronD}</div><div class="input mono"><span class="faint">£</span>${v}</div><button class="btn sm ghost" style="padding:0 4px" aria-label="Remove part">${I.x}</button></div>`).join("")}
+        <button class="btn sm ghost" style="padding-left:0">${I.plus}Add a part</button>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--seam)"><span class="mono ok" style="font-size:11.5px;display:inline-flex;gap:5px;align-items:center">${I.check.replace('class="ic"', 'class="ic" style="width:14px;height:14px"')}£42.00 / £42.00</span><span class="grow"></span><button class="btn sm">Cancel</button><button class="btn sm pri">Save</button></div></div></div></div>
+    <div class="tiles"><div class="panel"><div class="ph"><h2>Payments</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px">13 THIS MONTH</span></div><table class="t"><thead><tr><th class="sort">Date</th><th>Payment</th><th>Category</th><th>Status</th><th class="r">Amount</th><th></th></tr></thead><tbody>
+      ${S.items[3].slice(0, 7).map(([d, n, a, k, cat, src, f]) => `<tr class="${n === "Honest Burgers" ? "sel" : ""}"><td class="n faint">${d}</td><td class="m"><b class="${k === "money-in" ? "in" : ""}">${n}</b><span>${src}</span></td><td>${cat}</td><td>${k === "tap" ? '<span class="tag tap">apple pay</span>' : k === "money-in" ? '<span class="tag in">money in</span>' : f === "split" ? '<span class="tag">split</span>' : '<span class="tag">booked</span>'}</td><td class="r n ${k === "money-in" ? "in" : ""}">${k === "money-in" ? "+" + gbp(-a) : gbp(a)}</td><td class="r" style="white-space:nowrap">${k === "tap" ? `<button class="btn sm ghost" aria-label="Remove Apple Pay tap">${I.trash}</button>` : ""}<button class="btn sm ${n === "Honest Burgers" ? "" : "ghost"}">Move</button></td></tr>`).join("")}</tbody></table></div></div>`;
+}
+
+const reviewTabs = (on) => `<div class="tabs">${[["Spending", 3], ["Asked every time", 1], ["Money in", 2], ["Apple Pay", 1]].map(([n, k], i) => `<span class="${i === on ? "on" : ""}">${n} <b>${k}</b></span>`).join("")}</div>`;
+function reviewSpending() {
+  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:16px">${reviewTabs(0)}<span class="grow"></span><button class="btn">${I.calendar}Clear before…</button><button class="btn pri">${I.check}Confirm all 3</button></div>
+    <div style="position:relative"><div class="tiles"><div class="panel"><table class="t"><thead><tr><th>Merchant</th><th class="r">N</th><th>Suggested</th><th>Why</th><th class="r">Total</th><th></th></tr></thead><tbody>
+    ${S.review.spending.map((g, i) => { const pot = potByName(g.pot); return `<tr class="${i === 0 ? "sel" : ""}"><td class="m"><b style="font-size:15px">${g.merchant}</b><span>latest ${g.latest}</span></td><td class="r n">${g.count}</td>
+      <td>${g.suggest}<div class="mono faint" style="font-size:11.5px">→ ${g.pot}</div></td><td class="muted" style="font-size:13px">${g.why}</td><td class="r"><span class="fig" style="font-size:16px">${gbp(g.total)}</span></td>
+      <td class="r" style="white-space:nowrap"><button class="btn sm ${i === 2 ? "focus" : ""}">Change</button> <button class="btn sm pri">Confirm</button></td></tr>
+      ${i === 0 ? `<tr class="sel"><td colspan="6" style="padding:0 14px 10px 26px"><table class="t" style="font-size:12.5px"><tbody><tr><td class="n faint" style="width:70px">13 Dec</td><td class="mono">PRET A MANGER LIVERPOOL ST</td><td><span class="tag tap">apple pay</span></td><td class="r n">£4.85</td></tr><tr><td class="n faint">11 Dec</td><td class="mono">PRET A MANGER MOORGATE</td><td><span class="tag">booked</span></td><td class="r n">£6.90</td></tr></tbody></table></td></tr>` : ""}`; }).join("")}</tbody></table></div>
+    <div class="panel" style="display:flex;gap:10px;align-items:center;padding:10px 16px"><span class="dot ok"></span><span class="mono ok" style="font-size:12px">CONFIRMED</span><b style="font-weight:500">Octopus Energy</b><span class="muted">Bills &amp; utilities → Rent &amp; bills · just now</span><span class="grow"></span><button class="btn sm ghost">Undo</button></div></div>
+    <div class="pop" style="left:560px;top:312px;width:320px"><div style="padding:10px"><div class="input focus">${I.search}<span>Take</span><span class="caret"></span></div></div>
+      ${["Takeaway", "Eating out", "Groceries", "Pubs & bars"].map((c, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 14px;${i === 0 ? "background:var(--sel);color:var(--blue)" : ""}"><span>${c}</span><span class="mono faint" style="font-size:11.5px">${potOfCat(c).name}</span></div>`).join("")}
+      <div class="faint" style="font-size:12px;padding:9px 14px;border-top:1px solid var(--seam);margin-top:6px">Applies to this and future Deliveroo payments.</div></div></div>`;
+}
+
+function reviewOther() {
+  const e = S.review.everyTime, tp = S.review.taps[0];
+  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:16px">${reviewTabs(1)}<span class="grow"></span><button class="btn">${I.calendar}Clear before…</button></div>
+    <div class="tiles" style="grid-template-columns:1fr 1fr">
+      <div class="panel"><div class="ph"><h2>Asked every time</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px">1 / 1</span></div>
+        <div class="pb" style="padding:20px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:26px;font-weight:600">Amazon</span><span class="fig" style="font-size:34px">£23.98</span></div>
+        <div class="mono faint" style="font-size:12px;margin:6px 0 18px">${e.desc} · 06 Dec · Amex</div>
+        <span class="lbl">Past Amazon payments</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px">${e.past.map((c, i) => `<span class="btn sm ${i ? "" : "pri"}">${c}</span>`).join("")}<span class="btn sm ghost">Other…</span></div>
+        <div style="display:flex;gap:8px;padding-top:14px;border-top:1px solid var(--seam)"><button class="btn">${I.split}Split</button><span class="grow"></span><button class="btn">Skip</button><button class="btn pri">Confirm Shopping</button></div></div></div>
+      <div class="panel"><div class="ph"><h2>Money in</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px">2 WAITING</span></div>
+        <div class="pb" style="border-bottom:1px solid var(--seam)"><div style="display:flex;justify-content:space-between;align-items:baseline"><div><b class="in" style="font-weight:600">A Flatmate</b> <span class="mono faint" style="font-size:11.5px">01 Dec · same every month</span></div><span class="fig in" style="font-size:22px">+£750.00</span></div>
+          <div class="radio"><i></i><div>Just this one</div></div><div class="radio on"><i></i><div>Only when it's £750.00<span>Other amounts keep asking</span></div></div><div class="radio"><i></i><div>Always for A Flatmate</div></div>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px"><div class="select"><span>Rent &amp; bills</span>${I.chevronD}</div><button class="btn pri">Save</button></div></div>
+        <div class="pb" style="display:flex;gap:8px;align-items:center"><div><b class="in" style="font-weight:600">J Okafor</b> <span class="mono faint" style="font-size:11.5px">12 Dec · new</span><div class="muted" style="font-size:12.5px">Money from people → Eating out</div></div><span class="grow"></span><span class="fig in" style="font-size:16px;white-space:nowrap">+£24.00</span><button class="btn sm">Change</button><button class="btn sm pri">Confirm</button></div></div>
+      <div class="panel" style="grid-column:1/-1"><div class="ph"><h2>Apple Pay tap</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px">COUNTS STRAIGHT AWAY · CHOOSE ITS POT</span></div>
+        <div class="pb" style="display:flex;gap:16px;align-items:center"><div style="min-width:220px"><b style="font-weight:600">${tp.merchant}</b> <span class="fig" style="font-size:18px;margin-left:8px">${gbp(tp.amount)}</span><div class="mono faint" style="font-size:11.5px">13 Dec 09:41 · Barclaycard</div></div>
+          <div class="tabs" style="flex:1">${S.pots.map((p) => `<span class="${p.id === 5 ? "on" : ""}" style="flex:1;justify-content:center"><i class="dot ${p.status}" style="margin-top:6px"></i>${p.name}</span>`).join("")}</div></div></div></div>`;
+}
+
+function dashboard() {
+  const H = S.history, W = 640, Hh = 250, pl = 46, pr = 8, pt = 10, pb = 24, iw = W - pl - pr, ih = Hh - pt - pb, max = 3500, bw = iw / 11;
+  const Y = (v) => pt + (1 - v / max) * ih;
+  let g = "";
+  for (const v of [0, 1000, 2000, 3000]) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v ? "var(--grid)" : "var(--ink-3)"}"/><text x="${pl - 8}" y="${Y(v) + 4}" text-anchor="end">£${v / 1000}k</text>`;
+  H.months.forEach((m, i) => { const v = H.spend[i], over = v > H.budget[i], x = pl + i * bw + 7; g += `<rect x="${x}" y="${Y(v)}" width="${bw - 14}" height="${Y(0) - Y(v)}" rx="2" fill="${over ? "var(--red)" : "var(--ink-3)"}" opacity="${over ? .9 : .55}"/><text x="${x + (bw - 14) / 2}" y="${Hh - 6}" text-anchor="middle">${m.toUpperCase()}</text>`; });
+  g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(2550)}" y2="${Y(2550)}" stroke="var(--blue)" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+  const cell = (p, i) => { const v = H.byCat[p.name][i], r = v / p.budget; return `<td class="r n" style="font-size:12px;padding:7px 8px;${r > 1 ? "color:var(--red);font-weight:600;background:var(--red-bg)" : r > .9 ? "color:var(--amber)" : ""}">${Math.round(v).toLocaleString("en-GB")}</td>`; };
+  return `<div class="tiles" style="grid-template-columns:1fr 200px;margin-bottom:16px">
+      <div class="panel"><div class="ph"><h2>Monthly spending</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px"><span style="color:var(--blue)">DASHED: POTS BUDGET £2,550</span> · <span class="neg">RED: OVER IT</span></span></div><div class="pb" style="padding:12px">${`<svg class="chart" viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Monthly spending against the pots budget">${g}</svg>`}</div></div>
+      <div class="panel"><div class="ph"><h2>Year</h2></div><div class="pb"><dl class="kv"><dt>Avg out</dt><dd>£2,658</dd><dt>Avg in</dt><dd>£2,868</dd><dt>Over</dt><dd class="neg">7 / 11</dd><dt>High</dt><dd>Aug £3,120</dd><dt>Low</dt><dd>Feb £2,388</dd></dl>
+        <div class="select" style="margin-top:12px"><span>Jan – Nov</span>${I.chevronD}</div><button class="btn" style="width:100%;justify-content:center;margin-top:8px">${I.refresh}Recategorise</button></div></div></div>
+    <div class="tiles"><div class="panel"><div class="ph"><h2>Pot × month, £</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px"><span class="neg">RED</span>: OVER THAT POT'S BUDGET · <span class="amb">AMBER</span>: WITHIN 10%</span></div>
+      <table class="t"><thead><tr><th>Pot</th>${H.months.map((m) => `<th class="r" style="padding:9px 8px">${m}</th>`).join("")}</tr></thead><tbody>${S.pots.map((p) => `<tr><td style="white-space:nowrap">${p.name}<div class="mono faint" style="font-size:11px">${gbp(p.budget, { whole: true })}/mo</div></td>${H.months.map((_, i) => cell(p, i)).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+}
+
+function dashboard2() {
+  const H = S.history, mx = S.merchantsTop.slice(1, 7), max = mx[0][1];
+  const W = 520, Hh = 210, X = (i) => 44 + i * ((W - 54) / 10), Y = (v) => 10 + (1 - (v - 2200) / 1100) * (Hh - 34);
+  const io = `<svg class="chart" viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Income against spending">${[2250, 2750, 3250].map((v) => `<line x1="44" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="36" y="${Y(v) + 4}" text-anchor="end">${(v / 1000).toFixed(2)}k</text>`).join("")}
+    <path d="M${H.income.map((v, i) => `${X(i)} ${Y(v)}`).join(" L")}" fill="none" stroke="var(--violet)" stroke-width="2"/><path d="M${H.spend.map((v, i) => `${X(i)} ${Y(v)}`).join(" L")}" fill="none" stroke="var(--ink-2)" stroke-width="2"/>
+    ${H.spend.map((v, i) => v > H.income[i] ? `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="var(--red)"/>` : "").join("")}${H.months.map((m, i) => `<text x="${X(i)}" y="${Hh - 6}" text-anchor="middle">${m.toUpperCase()}</text>`).join("")}</svg>`;
+  return `<div class="tiles" style="grid-template-columns:1.2fr 1fr;margin-bottom:16px">
+      <div class="panel"><div class="ph"><h2>In vs out</h2><span class="grow"></span><span class="mono" style="font-size:11px"><span class="in">— IN</span> &nbsp;<span class="muted">— OUT</span> &nbsp;<span class="neg">● MORE OUT</span></span></div><div class="pb" style="padding:10px 12px">${io}</div></div>
+      <div class="panel"><div class="ph"><h2>Nov flow</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px">£2,902 IN</span></div><div class="pb">
+        ${S.pots.map((p) => { const v = H.byCat[p.name][10]; return `<div style="display:grid;grid-template-columns:110px 1fr 54px;gap:10px;align-items:center;padding:4px 0;font-size:13px"><span>${p.name}</span><span style="height:8px;background:var(--elev);border-radius:4px;box-shadow:inset 0 0 0 1px var(--seam)"><i style="display:block;height:8px;border-radius:4px;width:${(v / 2902) * 100 * 2}%;max-width:100%;background:var(--ink-3)"></i></span><span class="mono r" style="text-align:right;font-size:12.5px">${gbp(v, { whole: true })}</span></div>`; }).join("")}
+        <div style="display:grid;grid-template-columns:110px 1fr 54px;gap:10px;align-items:center;padding:4px 0;font-size:13px"><span class="ok">Left over</span><span style="height:8px;background:var(--elev);border-radius:4px"><i style="display:block;height:8px;border-radius:4px;width:${(200 / 2902) * 200}%;background:var(--green)"></i></span><span class="mono ok" style="text-align:right;font-size:12.5px">£200</span></div>
+        <p class="faint mono" style="font-size:11px;margin-top:8px">BARS SCALED TO HALF OF NOVEMBER'S MONEY IN</p></div></div></div>
+    <div class="tiles" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="panel"><div class="ph"><h2>Top merchants</h2></div><table class="t" style="font-size:13px"><tbody>${mx.map(([n, v, c, k]) => `<tr><td style="padding:7px 14px">${n}<div class="mono faint" style="font-size:11px">${c} · ${k}×</div></td><td class="r n" style="padding:7px 14px">${gbp(v, { whole: true })}</td></tr>`).join("")}</tbody></table></div>
+      <div class="panel"><div class="ph"><h2>Unspent / month</h2></div><div class="pb" style="display:grid;grid-template-columns:repeat(11,1fr);gap:3px;height:236px;position:relative">${H.months.map((m, i) => { const v = H.budget[i] - H.spend[i], hh = Math.abs(v) / 600 * 120; return `<div style="position:relative"><span style="position:absolute;left:0;right:0;top:${v >= 0 ? 46 - hh : 46}px;height:${hh}px;background:${v < 0 ? "var(--red)" : "var(--green)"};border-radius:2px;opacity:.85"></span><span class="mono faint" style="position:absolute;bottom:0;left:-3px;right:-3px;text-align:center;font-size:9.5px">${m[0]}</span></div>`; }).join("")}<span style="position:absolute;left:16px;right:16px;top:62px;border-top:1px solid var(--ink-3)"></span></div></div>
+      <div class="panel"><div class="ph"><h2>Drilldown</h2><span class="grow"></span><div class="select" style="height:28px;font-size:12.5px"><span>Eating out</span>${I.chevronD}</div></div><table class="t" style="font-size:13px"><tbody>${[["Dishoom", 64.5], ["Kricket", 52.4], ["Flat Iron", 38], ["Deliveroo", 27.35], ["Pret A Manger", 15.35], ["Other", 128.2]].map(([n, v]) => `<tr><td style="padding:7px 14px">${n}</td><td class="r n" style="padding:7px 14px">${gbp(v)}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+
+function transactions() {
+  return `<div style="display:flex;gap:8px;margin-bottom:14px;align-items:center"><div class="input" style="width:250px">${I.search}<span class="faint">Search</span></div><div class="select" style="width:130px"><span>Dec 2026</span>${I.chevronD}</div><div class="select" style="width:140px"><span>All categories</span>${I.chevronD}</div><div class="select" style="width:130px"><span>All accounts</span>${I.chevronD}</div><label style="display:flex;gap:8px;align-items:center;margin-left:6px;font-size:13px;white-space:nowrap"><span class="check"></span>To review</label><span class="grow"></span><span class="mono faint" style="font-size:11.5px">16/61</span></div>
+    <div style="position:relative"><div class="tiles"><div class="panel"><table class="t"><thead><tr><th class="sort">Date</th><th>Merchant</th><th>Category</th><th>Account</th><th>Status</th><th class="r">Amount</th><th></th></tr></thead><tbody>
+    ${S.transactions.slice(0, 13).map(([d, m, desc, a, c, src, st, conf], i) => `<tr class="${i === 5 ? "sel" : ""}"><td class="n faint" style="white-space:nowrap">${d}</td><td class="m"><b class="${a < 0 ? "in" : ""}">${m}</b><span>${desc}</span></td><td>${catCell(c, !conf)}</td><td class="faint">${src}</td><td>${st === "pending" ? '<span class="tag pend">pending</span>' : st === "tap" ? '<span class="tag tap">apple pay</span>' : '<span class="tag">booked</span>'}</td><td class="r n ${a < 0 ? "in" : ""}">${a < 0 ? "+" + gbp(-a) : gbp(a)}</td><td class="r"><button class="btn sm ghost" style="padding:0 6px" aria-label="Actions">${I.more}</button></td></tr>`).join("")}</tbody></table></div></div>
+    <div class="pop" style="left:300px;top:286px;width:360px;padding:16px"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><b style="font-weight:600">Kricket</b><span class="fig">£52.40</span></div>
+      <span class="lbl">Category</span><div class="select focus" style="margin-bottom:12px"><span>Eating out</span>${I.chevronD}</div>
+      <span class="lbl">Reach</span><div class="radio"><i></i><div>Just this one</div></div><div class="radio on"><i></i><div>This and future Kricket payments</div></div><div class="radio"><i></i><div>Past and future<span>Relabels 2 earlier payments too</span></div></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn sm">Merchant</button><button class="btn sm pri">Save</button></div></div></div>`;
+}
+
+function upload() {
+  return `<div class="tiles" style="grid-template-columns:1fr 1fr;margin-bottom:16px">
+      <div class="panel" style="display:grid;place-items:center;text-align:center;padding:26px"><div style="border:1.5px dashed var(--seam);border-radius:8px;padding:30px 24px;width:100%"><div class="faint" style="display:grid;place-items:center;margin-bottom:8px">${I.upload.replace('class="ic"', 'class="ic" style="width:30px;height:30px"')}</div><b style="font-size:16px;font-weight:600">Drop statements</b><p class="faint" style="font-size:13px;margin:4px 0 14px">PDF from Amex, Chase or Barclaycard. Source detected for you.</p><button class="btn pri">Choose files</button></div></div>
+      <div class="panel"><div class="ph"><h2>Last upload</h2><span class="grow"></span><span class="mono" style="font-size:11.5px"><span class="ok">145 NEW</span> · <span class="amb">3 DUPES</span> · <span class="neg">1 ERROR</span></span></div><table class="t"><tbody>${S.uploads.map((u) => `<tr><td class="m"><b class="mono" style="font-size:12.5px;font-weight:500">${u.file}</b><span>${u.err ? `<span class="neg">${u.err}</span>` : u.source}</span></td><td class="r n">+${u.added}</td><td class="r">${u.err ? '<span class="st over"><i class="dot over"></i>Error</span>' : `<span class="st ok"><i class="dot ok"></i>Imported</span>`}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="tiles"><div class="panel"><div class="ph"><h2>Possible duplicates</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px">amex-statement-2026-11.pdf</span></div>
+      <p class="muted" style="padding:12px 16px 4px;font-size:13.5px">These match payments you already have. Keep one only if it's really a second payment.</p>
+      <table class="t"><thead><tr><th>Date</th><th>Description</th><th class="r">Amount</th><th>Already have</th><th class="r">Keep</th></tr></thead><tbody>${S.duplicates.map(([d, n, a, w], i) => `<tr><td class="n faint">${d}</td><td class="mono" style="font-size:12.5px">${n}</td><td class="r n">${gbp(a)}</td><td class="faint" style="font-size:13px">${w}</td><td class="r"><span class="check ${i === 2 ? "on" : ""}"></span></td></tr>`).join("")}</tbody></table>
+      <div class="pb" style="display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--seam)"><button class="btn">Skip all</button><button class="btn pri">Import, keep 1</button></div></div></div>`;
+}
+
+function budgeting() {
+  return `<div class="tiles" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">${[["Budgeted", "£2,550.00", ""], ["Spent so far", "£1,895.82", ""], ["Over budget", "1 category", "neg"], ["Nothing spent", "3 categories", "faint"]].map(([a, b, cl]) => `<div class="panel pb"><div class="lbl">${a}</div><div class="fig ${cl}" style="font-size:19px">${b}</div></div>`).join("")}</div>
+    <div class="tiles"><div class="panel"><div class="ph"><h2>2026 monthly plan · December</h2><span class="grow"></span><button class="btn sm">${I.edit}Edit</button><button class="btn sm">${I.plus}New budget</button></div><table class="t"><thead><tr><th>Category</th><th>Pot</th><th>Used · blue tick is today</th><th class="r">Spent</th><th class="r">Budget</th><th class="r">Left</th></tr></thead><tbody>
+    ${S.budgetLines.map(([c, b, s]) => { const up = c === "Rent & mortgage", r = s / b, st = s > b ? "over" : !up && r > M.fraction + .1 ? "ahead" : "ok"; return `<tr class="${s > b ? "sel" : ""}"><td style="white-space:nowrap">${c}</td><td class="faint" style="white-space:nowrap">${potOfCat(c).name}</td>
+      <td style="width:230px"><div style="height:6px;border-radius:3px;background:var(--elev);box-shadow:inset 0 0 0 1px var(--seam);position:relative"><i style="position:absolute;left:0;top:0;bottom:0;border-radius:3px;width:${Math.min(1, r) * 100}%;background:${up ? "var(--ink-3)" : SC[st]}"></i>${up ? "" : `<i style="position:absolute;top:-3px;bottom:-3px;left:${M.fraction * 100}%;width:1.5px;background:var(--blue)"></i>`}</div></td>
+      <td class="r n">${gbp(s)}</td><td class="r n faint">${gbp(b, { whole: true })}</td><td class="r n ${s > b ? "neg" : ""}" style="font-weight:500">${gbp(b - s)}</td></tr>`; }).join("")}</tbody></table></div></div>`;
+}
+
+const labelTabs = (on) => `<div class="tabs">${[["Learned", 3], ["Rules", 5], ["Merchants", ""], ["Categories", ""]].map(([n, k], i) => `<span class="${i === on ? "on" : ""}">${n}${k ? ` <b>${k}</b>` : ""}</span>`).join("")}</div>`;
+function labellingRules() {
+  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:16px">${labelTabs(1)}<span class="grow"></span><button class="btn">${I.plus}New rule</button></div>
+    <div class="tiles" style="grid-template-columns:1fr 330px">
+      <div class="panel"><table class="t"><thead><tr><th>Id</th><th>From</th><th>When</th><th>Then</th><th class="r">Hits</th></tr></thead><tbody>${S.rules.map((r, i) => `<tr class="${i === 0 ? "sel" : ""}"><td class="mono faint" style="font-size:12px;white-space:nowrap">${r.id}</td><td class="mono" style="font-size:12.5px;white-space:nowrap">${r.who}</td><td style="font-size:13px"><span class="${r.dir === "Money in" ? "in" : "muted"}">${r.dir}</span><div class="faint">${r.when}</div></td><td>${r.then === "To review" ? '<span class="cat unc">Ask every time</span>' : r.then}</td><td class="r n">${r.hits}</td></tr>`).join("")}</tbody></table>
+        <div class="ph" style="border-top:1px solid var(--seam)"><h2>Learned lately</h2></div>${S.learned.map(([m, c, w, t]) => `<div style="display:grid;grid-template-columns:140px 1fr auto;gap:10px;padding:9px 16px;border-bottom:1px solid var(--seam);font-size:13px"><b style="font-weight:500">${m}</b><span class="muted">→ ${c} · ${w}</span><span class="mono faint" style="font-size:11.5px">${t}</span></div>`).join("")}</div>
+      <div class="panel"><div class="ph"><h2>Edit rule</h2><span class="grow"></span><span class="mono faint" style="font-size:11.5px">flatmate-rent</span></div><div class="pb">
+        <span class="lbl">Payer</span><div class="input mono" style="margin-bottom:12px">A FLATMATE</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px"><div><span class="lbl">Direction</span><div class="select"><span>Money in</span>${I.chevronD}</div></div><div><span class="lbl">Amount</span><div class="select focus"><span>is £750.00</span>${I.chevronD}</div></div></div>
+        <span class="lbl">Goes to</span><div class="select" style="margin-bottom:14px"><span>Rent &amp; bills</span>${I.chevronD}</div>
+        <div style="padding:10px 12px;background:var(--elev);border:1px solid var(--seam);border-radius:6px;margin-bottom:14px;font-size:13px"><span class="fig" style="font-size:20px">11</span> payments match<div class="faint" style="font-size:12.5px">Jan–Nov, £750.00 each. December's waits in To review.</div></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sm">Cancel</button><button class="btn sm pri">Save rule</button></div>
+        <div style="margin-top:56px;padding-top:14px;border-top:1px solid var(--seam)"><button class="btn sm danger">${I.trash}Delete rule</button></div></div></div></div>`;
+}
+
+function labellingCats() {
+  return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:16px">${labelTabs(3)}<span class="grow"></span><button class="btn">${I.plus}Add category</button></div>
+    <div class="tiles" style="grid-template-columns:1.3fr 1fr">
+      <div class="panel"><table class="t compact"><thead><tr><th>Category</th><th>Kind</th><th>Pot</th><th></th></tr></thead><tbody>${S.categories.map(([n, k, p], i) => `<tr class="${i === 7 ? "sel" : ""}"><td style="white-space:nowrap">${n}</td><td><span class="tag ${k === "salary" || k === "income" ? "in" : ""}" style="${k === "internal" ? "border-style:dashed" : ""}">${k}</span></td>
+        <td>${i === 7 ? `<div class="select focus" style="height:28px;width:132px;font-size:12.5px"><span>Choose a pot</span>${I.chevronD}</div>` : `<span class="${k === "spend" ? "" : "faint"}" style="font-size:13px;white-space:nowrap">${p}</span>`}</td><td class="r"><button class="btn sm ghost" style="padding:0 6px" aria-label="Rename or hide ${n}">${I.more}</button></td></tr>`).join("")}</tbody></table></div>
+      <div class="panel"><div class="pb" style="display:flex;gap:10px;align-items:flex-start;background:var(--red-bg);border-bottom:1px solid var(--seam)"><span class="neg">${I.alert}</span><div style="font-size:13px"><b style="font-weight:600">Gifts has money but no pot.</b> <span class="muted">Choose one, or its spending stays out of every pot.</span></div></div>
+        <div class="ph"><h2>Merchants</h2><span class="grow"></span><div class="input" style="height:28px;width:150px;font-size:12.5px">${I.search}<span class="faint">Search</span></div></div><table class="t"><tbody>${S.merchants.map(([n, a, c, k]) => `<tr><td class="m"><b>${n}</b><span>${a}</span></td><td style="font-size:13px">${c === "Ask every time" ? '<span class="cat unc">Ask every time</span>' : c.startsWith("Money") ? `<span class="in">${c}</span>` : c}</td><td class="r n">${k}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+
+function setup() {
+  return `<div class="tiles" style="margin-bottom:16px"><div class="panel"><div class="ph"><h2>Accounts</h2><span class="grow"></span><button class="btn sm">${I.refresh}Sync now</button></div><table class="t"><thead><tr><th>Account</th><th>Via</th><th>Last update</th><th class="r">Balance</th></tr></thead><tbody>${S.accounts.map((a) => `<tr><td class="m"><b>${a.name}</b><span>cards: ${a.cards}</span></td><td class="muted" style="font-size:13px">${a.via}</td><td>${a.status === "ok" ? `<span class="st ok"><i class="dot ok"></i>Live · ${a.sync}</span>` : `<span class="st"><i class="dot ring"></i>${a.sync}</span>`}</td><td class="r n">${a.balance ? gbp(a.balance) : "—"}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="tiles" style="grid-template-columns:1fr 1fr">
+      <div class="panel"><div class="ph"><h2>What counts where</h2></div><div class="pb muted" style="display:grid;gap:9px;font-size:13px"><p><b style="color:var(--ink);font-weight:500">Bank payments</b> from Chase, booked and pending, count against their category's pot.</p><p><b style="color:var(--ink);font-weight:500">Apple Pay taps</b> count the moment you pay; the bank's own payment replaces the tap.</p><p><b style="color:var(--ink);font-weight:500">A Chase tap with no bank match</b> stops counting after 7 days.</p><p><b style="color:var(--ink);font-weight:500">Transfers</b> never count. <span class="in">Salary</span> is income, not a pot.</p></div></div>
+      <div class="panel"><div class="ph"><h2>Device token</h2></div><div class="pb" style="border-bottom:1px solid var(--seam)"><div style="display:flex;gap:8px"><div class="input mono" style="flex:1;font-size:12.5px">dev_••••••••••••3f9a</div><button class="btn">Remove</button></div><p class="faint" style="font-size:12px;margin-top:8px">Saved in this browser. Make one with <span class="mono" style="color:var(--ink-2)">python -m app.cli create-device "Firefox"</span></p></div>
+        <div class="ph"><h2>Test an Apple Pay tap</h2></div><div class="pb"><div style="display:grid;grid-template-columns:1fr 84px 104px auto;gap:6px"><div class="input" style="white-space:nowrap;overflow:hidden">Pret A Manger</div><div class="input mono"><span class="faint">£</span>3.95</div><div class="select"><span>Chase</span>${I.chevronD}</div><button class="btn pri">${I.tap}Send</button></div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;background:var(--elev);border:1px solid var(--seam);border-radius:10px"><span style="width:32px;height:32px;border-radius:8px;background:var(--bg);display:grid;place-items:center;color:var(--ink)">${logo}</span><div style="font-size:13px"><b style="font-weight:600">Eating out: £6.75 over this month</b><div class="faint">Pret A Manger £3.95 counted straight away</div></div></div></div></div></div>`;
+}
+
+function settings() {
+  const graphs = ["Monthly spend by category", "Income vs expenses", "Spending flow", "Top merchants", "Breakdown by category", "Unspent money per month"];
+  return `<div class="tiles" style="grid-template-columns:1fr 1fr;margin-bottom:16px">
+      <div class="panel"><div class="ph"><h2>Dashboard graphs</h2></div><div class="pb">${graphs.map((g, i) => `<label style="display:flex;gap:10px;align-items:center;padding:7px 0;font-size:13.5px"><span class="check ${i !== 4 ? "on" : ""}"></span>${g}</label>`).join("")}</div></div>
+      <div class="panel"><div class="ph"><h2>Pots</h2></div><div class="pb" style="border-bottom:1px solid var(--seam)"><label style="display:flex;gap:10px;align-items:flex-start;font-size:13.5px"><span class="check on" style="margin-top:2px"></span><div>Ask before removing an Apple Pay tap<div class="faint" style="font-size:12.5px">Turn back on after choosing "Don't ask again"</div></div></label></div>
+        <div class="ph"><h2>Appearance</h2></div><div class="pb"><div class="tabs"><span>Light</span><span>Dark</span><span class="on">Match system</span></div></div></div></div>
+    <div style="height:150px"></div>
+    <div class="tiles" style="border-color:color-mix(in srgb, var(--red) 40%, var(--seam))"><div class="panel pb" style="display:flex;align-items:center;gap:16px"><div><b style="font-weight:600" class="neg">Clear data</b><div class="muted" style="font-size:13px">Delete all statements and transactions. This can't be undone.</div></div><span class="grow"></span><button class="btn danger">${I.trash}Clear data…</button></div></div>`;
+}
+
+const arrows = `<span class="mono faint" style="font-size:12px">DEC 2026</span><button class="btn sm" style="padding:0 6px" aria-label="Previous month">${I.chevronL}</button><button class="btn sm" style="padding:0 6px" aria-label="Next month">${I.chevronR}</button>`;
+const screens = [
+  ["pots", "Pots", "Pots", "/ december", "The month as a burndown: what's left steps down day by day against the dashed ideal line, below zero is over, the blue line is today. Every pot gets its own burndown and its distance from ideal. The month panel on the right stays put on every screen.", potsHome, "pots", 900, `<button class="btn">${I.refresh}Refresh</button>${arrows}`],
+  ["edit", "Edit pots", "Edit pots", "/ budgets", "Budgets edit inline; each pot's burndown redraws against its new ideal line, and the totals strip shows was and now.", editPots, "pots", 900, ""],
+  ["detail", "Pot detail: Eating out", "Eating out", "/ pots / eating-out", "Figures on top, the pot's burndown crossing zero into the red, Customise allocation beside it, payments below.", potDetail, "pots", 900, `<button class="btn ghost">${I.chevronL}Pots</button>`],
+  ["review", "To review: Spending", "To review", "/ 7 waiting", "Merchant groups in a dense table; raw bank descriptions in mono. Change opens a type-ahead.", reviewSpending, "review", 900, ""],
+  ["review2", "To review: asked every time, money in, Apple Pay", "To review", "/ 7 waiting", "Asked-every-time and money in side by side; the Apple Pay tap picks its pot from a segmented control.", reviewOther, "review", 900, ""],
+  ["dash", "Dashboard", "Dashboard", "/ jan–nov 2026", "Monthly spending against the pots budget, and a pot × month grid where red cells went over that pot's budget.", dashboard, "dashboard", 900, ""],
+  ["dash2", "Dashboard: in, out, flow, merchants", "Dashboard", "/ jan–nov 2026", "Income against spending, November's flow, top merchants, unspent per month, drilldown.", dashboard2, "dashboard", 900, ""],
+  ["tx", "Transactions", "Transactions", "/ december", "Filters over a dense table; unconfirmed categories in italic with a question mark. Correcting asks how far it should reach.", transactions, "transactions", 900, ""],
+  ["upload", "Upload", "Upload", "/ statements", "Drop statements, the last upload's results, and duplicates waiting for a decision.", upload, "upload", 900, ""],
+  ["budget", "Budgeting", "Budgeting", "/ 2026 monthly plan", "Category budgets with a used bar and a blue tick for today; amber is ahead, red is over.", budgeting, "budgeting", 1000, arrows],
+  ["rules", "Labelling: Rules", "Labelling", "/ rules", "Rules by id with their hits; Delete rule stands alone at the bottom of the editor, outlined and dashed until it's needed.", labellingRules, "labelling", 900, ""],
+  ["cats", "Labelling: Categories and merchants", "Labelling", "/ categories", "Categories with their kind and pot; a category with money but no pot gets a red notice.", labellingCats, "labelling", 900, ""],
+  ["setup", "Setup & accounts", "Setup & accounts", "/ accounts", "Linked accounts, what counts where, the device token and a test tap with its notification.", setup, "setup", 900, ""],
+  ["settings", "Settings", "Settings", "", "Dashboard graphs, the tap-removal question and appearance. Clear data sits alone, well below everything else.", settings, "settings", 900, ""],
+];
+
+window.PACK = {
+  name: "Pack F · Graphite",
+  screens: screens.map(([id, title, head, crumb, note, fn, nav, h, act]) => ({ id, title, note, h, render: () => shell(nav, head, crumb, fn(), act) })),
+  intro: () => `<div class="pi-grid"><div>
+      <h1 class="pi-name">Graphite</h1>
+      <p class="pi-thesis">A working surface for someone who builds their own tools. Every pot is a sprint burndown.</p>
+      <div class="pi-body"><p>A burndown asks one question: are we burning faster than the ideal line? That's exactly what a pot's pace is. Each pot starts the month at its budget (rent paid upfront left out), steps down with every payment, and is drawn against a dashed line from full to zero. Below the line is ahead of the month; below zero turns red.</p>
+      <p>Panels tile the screen with one-pixel seams, no shadows. The month panel on the right never moves: what's left, the pots and their state, and the latest activity. Colour only means state: green on pace, amber ahead, red over, violet money in, blue for actions and today.</p>
+      <p>Geist for the interface, Geist Mono for figures, dates, ids and raw bank descriptions. Destructive actions stand apart: dashed red outline, with space around them. Light mode keeps the seams on white panels.</p></div>
+    </div><div class="pi-spec">
+      <section><h3>State</h3><div class="swatches">${[["#56cf86", "On pace"], ["#e8b54d", "Ahead"], ["#f06a63", "Over"], ["#b592f6", "Money in"], ["#6ea8ff", "Action · today"]].map(([c, n]) => `<span style="--c:${c}">${n}</span>`).join("")}</div></section>
+      <section><h3>Ground</h3><div class="swatches">${[["#0d1015", "Ground"], ["#12161c", "Panel"], ["#242b35", "Seam"], ["#ffffff", "Light panel"], ["#dadfe6", "Light seam"]].map(([c, n]) => `<span style="--c:${c}">${n}</span>`).join("")}</div></section>
+      <section><h3>Burndown</h3><svg viewBox="0 0 300 90" width="300" aria-hidden="true"><line x1="0" y1="8" x2="300" y2="82" stroke="#8691a0" stroke-dasharray="4 4"/><path d="M0 8 H20 V14 H40 V18 H60 V30 H80 V40 H100 V52 H120 V60" fill="none" stroke="#e8b54d" stroke-width="2"/><line x1="126" x2="126" y1="0" y2="90" stroke="#6ea8ff"/></svg></section>
+    </div></div>`,
+};
+})();
+</script>
+</body>
+</html>

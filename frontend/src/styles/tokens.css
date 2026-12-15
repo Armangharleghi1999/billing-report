@@ -1,0 +1,49 @@
+/* Banknote tokens. Values match design-packs/banknote-system.html exactly.
+   <html data-theme="light|night"> is set by src/ui/theme.ts (Light, Night or Match system). */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4eee0; --bg-2: #ebe3d0; --card: #fbf7ee;
+  --side: #2e2744; --side-ink: #efe8d8; --side-2: #bdb3d6; --side-on: #453b66;
+  --ink: #221d2e; --ink-2: #4d4659; --ink-3: #645d6e;
+  --hair: #d6ccb6; --hair-2: #e4dcc9;
+  --faint-ring: rgba(34, 29, 46, .16); --track: rgba(34, 29, 46, .4);
+  --over: #b0123b; --over-ink: #fff; --in: #13735c;
+  --act: #2e2744; --act-ink: #f4eee0; --link: #3b2f86; --sel: #ece2cc;
+  --band: .2; --pband: .55;
+  --p1: #5b3d8a; --p2: #1f6680; --p3: #a4501c; --p4: #7a6a12; --p5: #4f5a6e;
+  --shadow-pop: 0 14px 34px rgba(0, 0, 0, .18);
+  --scrim: rgba(13, 11, 20, .42);
+}
+
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #0d0b14; --bg-2: #15121f; --card: #17141f;
+  --side: #08070d; --side-ink: #ece8f7; --side-2: #9d96b8; --side-on: #1f1a33;
+  --ink: #ece8f7; --ink-2: #b6afcb; --ink-3: #958ead;
+  --hair: #2b2640; --hair-2: #1c1929;
+  --faint-ring: rgba(236, 232, 247, .14); --track: rgba(236, 232, 247, .36);
+  --over: #ff5582; --over-ink: #0d0b14; --in: #52f5b0;
+  --act: #b991ff; --act-ink: #0d0b14; --link: #c3a6ff; --sel: #1a1628;
+  --band: .42; --pband: .8;
+  --p1: #b991ff; --p2: #5ec9ff; --p3: #ffa24d; --p4: #dcf25c; --p5: #c9cfe4;
+  --shadow-pop: 0 14px 40px rgba(0, 0, 0, .7);
+  --scrim: rgba(0, 0, 0, .6);
+}
+
+:root {
+  /* Bodoni Moda at its small optical size for figures and headings; Instrument Sans for everything read and pressed */
+  --serif: "Bodoni Moda Variable", "Bodoni Moda", Didot, serif;
+  --serif-vs: "opsz" 11;
+  --sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --t-bar: 320ms;
+  --t-fig: 160ms;
+  --t-row: 220ms;
+  --r: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-bar: 0ms; --t-fig: 0ms; --t-row: 0ms; }
+}

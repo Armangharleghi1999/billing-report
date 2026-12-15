@@ -8,6 +8,7 @@ from app.labelling.corrections import label_one
 from app.labelling.live import _relabel_lock, relabel
 from app.labelling.present import name_of, why
 from app.labelling.sql import CATEGORY_NAME, with_category
+from app.models.bank_account import BankAccount
 from app.models.merchant import Merchant
 from app.models.rule import Rule
 from app.models.statement import Statement
@@ -34,7 +35,7 @@ async def _lookups(session: AsyncSession) -> tuple[CategoryIndex, dict[int, Merc
 
 
 def txn_out(t: Transaction, cats: CategoryIndex, merchants: dict[int, Merchant],
-            rules: dict[int, Rule]) -> TransactionOut:
+            rules: dict[int, Rule], account: str | None = None) -> TransactionOut:
     """A payment with its rules v2 label."""
     confirmed = t.label_state == "confirmed"
     m = merchants.get(t.merchant_id) if t.merchant_id else None
@@ -56,7 +57,26 @@ def txn_out(t: Transaction, cats: CategoryIndex, merchants: dict[int, Merchant],
         merchant_id=t.merchant_id,
         merchant_name=m.display_name if m else None,
         why=why(t, m, rules.get(t.label_rule_id) if t.label_rule_id else None, cats),
+        status=t.status or "booked",
+        account=account,
     )
+
+
+_SOURCE_NAME = {"amex": "Amex", "chase": "Chase", "barclaycard": "Barclaycard", "lunchflow": "Bank"}
+
+
+async def _account_names(session: AsyncSession, rows: list[Transaction]) -> dict[int, str]:
+    """Where each payment came from: its bank account's name, else its statement's bank."""
+    accounts = dict((await session.execute(select(BankAccount.id, BankAccount.name))).all())
+    sources = dict((await session.execute(
+        select(Statement.id, Statement.source).where(Statement.id.in_({t.statement_id for t in rows}))
+    )).all())
+    out = {}
+    for t in rows:
+        name = accounts.get(t.account_id) if t.account_id is not None else None
+        src = sources.get(t.statement_id)
+        out[t.id] = name or _SOURCE_NAME.get(src or "", (src or "").title() or None)
+    return out
 
 
 @router.get("", response_model=dict)
@@ -112,8 +132,9 @@ async def list_transactions(
 
     rows = (await session.execute(query)).scalars().all()
     cats, merchants, rules = await _lookups(session)
+    names = await _account_names(session, list(rows))
     return {
-        "items": [txn_out(t, cats, merchants, rules) for t in rows],
+        "items": [txn_out(t, cats, merchants, rules, names.get(t.id)) for t in rows],
         "total": total,
         "page": page,
         "page_size": page_size,

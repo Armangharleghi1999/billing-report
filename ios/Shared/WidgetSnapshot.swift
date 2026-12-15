@@ -7,6 +7,9 @@ struct WidgetSnapshot: Codable {
         let remaining: Decimal
         let budget: Decimal
         let status: String
+        /// Its place in the pot order, for its ink. Optional: older snapshots lack it.
+        var ink: Int? = nil
+        var pending: Decimal? = nil
     }
 
     let updatedAt: Date
@@ -15,6 +18,9 @@ struct WidgetSnapshot: Codable {
     let totalBudget: Decimal
     let monthFraction: Double
     let pots: [PotLine]
+    var dayOfMonth: Int? = nil
+    var totalPending: Decimal? = nil
+    var upfront: Decimal? = nil
 
     private static let key = "widgetSnapshot"
 
@@ -40,14 +46,20 @@ struct WidgetSnapshot: Codable {
     static let sample = WidgetSnapshot(
         updatedAt: .now,
         month: "2026-12",
-        totalRemaining: 1842.50,
-        totalBudget: 5000,
+        totalRemaining: 508.24,
+        totalBudget: 2590,
         monthFraction: 0.45,
         pots: [
-            PotLine(name: "Groceries", remaining: 212.40, budget: 400, status: "ok"),
-            PotLine(name: "Eating out", remaining: 96.10, budget: 600, status: "ahead"),
-            PotLine(name: "Transport", remaining: 131.00, budget: 200, status: "ok"),
-            PotLine(name: "Shopping", remaining: -24.99, budget: 300, status: "over"),
-        ]
+            PotLine(name: "Rent & bills", remaining: 157.51, budget: 1450, status: "ok", ink: 0),
+            PotLine(name: "Groceries", remaining: 179.48, budget: 380, status: "ok", ink: 1, pending: 30.60),
+            PotLine(name: "Eating out", remaining: -2.80, budget: 300, status: "over", ink: 2),
+            PotLine(name: "Transport", remaining: 136.30, budget: 160, status: "ok", ink: 3),
+            PotLine(name: "Everything else", remaining: 37.75, budget: 300, status: "ahead", ink: 4),
+        ],
+        dayOfMonth: 13,
+        totalPending: 30.60
     )
+
+    /// Spent less money in, across every pot.
+    var net: Decimal { totalBudget - totalRemaining }
 }

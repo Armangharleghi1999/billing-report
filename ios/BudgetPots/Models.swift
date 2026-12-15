@@ -12,6 +12,8 @@ struct Pot: Codable, Identifiable, Hashable {
     let upfront: Money?  // part of spent paid upfront (rent, a trip): left out of the pace
     let usedFraction: Double
     let status: String  // ok | ahead | over
+    /// Catches spending whose category has no pot; optional so older servers still decode.
+    let isDefault: Bool?
 
     /// What the pot has really used: spending less money paid back into it.
     var used: Money { netSpent ?? Money(spent.value - income.value) }
@@ -35,7 +37,7 @@ struct Pot: Codable, Identifiable, Hashable {
         return Pot(
             id: id, name: name, budget: Money(newBudget), spent: spent, pending: pending,
             income: income, netSpent: netSpent, remaining: Money(left), upfront: upfront,
-            usedFraction: usedFraction, status: status)
+            usedFraction: usedFraction, status: status, isDefault: isDefault)
     }
 }
 
@@ -83,6 +85,22 @@ extension PotsResponse {
             unallocatedCount: unallocatedCount, unpottedSpend: unpottedSpend,
             pots: edited, accounts: accounts, lastSyncedAt: lastSyncedAt)
     }
+
+    /// The pots in this order (drag to reorder shows it before the server answers).
+    func withOrder(_ ids: [Int]) -> PotsResponse {
+        let byID = Dictionary(uniqueKeysWithValues: pots.map { ($0.id, $0) })
+        let ordered = ids.compactMap { byID[$0] } + pots.filter { !ids.contains($0.id) }
+        return PotsResponse(
+            month: month, dayOfMonth: dayOfMonth, daysInMonth: daysInMonth,
+            monthFraction: monthFraction, totalBudget: totalBudget, totalSpent: totalSpent,
+            totalIncome: totalIncome, totalRemaining: totalRemaining, salary: salary,
+            unallocatedIncome: unallocatedIncome, unallocatedCount: unallocatedCount,
+            unpottedSpend: unpottedSpend, pots: ordered, accounts: accounts,
+            lastSyncedAt: lastSyncedAt)
+    }
+
+    /// Everything the pots count as pending this month.
+    var totalPending: Decimal { pots.reduce(Decimal(0)) { $0 + $1.pending.value } }
 }
 
 struct RefreshResponse: Codable {
@@ -246,6 +264,8 @@ struct LabelCategory: Codable, Hashable, Identifiable {
     let name: String
     let kind: String  // spend | income | salary | internal
     let hidden: Bool
+    /// The pot its money goes to; nil means the default pot. Optional for older servers.
+    let potId: Int?
 
     /// Income categories are only for money in (the web's categoriesFor).
     func fits(isCredit: Bool) -> Bool {
@@ -274,4 +294,27 @@ enum LabelScope: String, Encodable, CaseIterable {
 struct LabelBody: Encodable {
     let categoryId: Int
     let scope: LabelScope
+}
+
+/// Drag to reorder: every pot id, once, in the new order.
+struct PotOrderBody: Encodable {
+    let potIds: [Int]
+}
+
+/// A rule saved from the phone. Only what the app makes: always split a merchant's
+/// spending across pots by percentage.
+struct SplitRuleBody: Encodable {
+    struct Conditions: Encodable {
+        let merchantId: Int
+        let direction: String
+    }
+    struct Part: Encodable {
+        let potId: Int
+        let percent: Int
+    }
+    struct Actions: Encodable {
+        let split: [Part]
+    }
+    let conditions: Conditions
+    let actions: Actions
 }

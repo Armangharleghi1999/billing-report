@@ -1,13 +1,14 @@
 const STORAGE_KEY = "dashboard_graph_visibility";
 
 export const GRAPH_ITEMS = [
-  { id: "monthly_spend",        label: "Monthly Spend by Category" },
-  { id: "income_vs_expenses",   label: "Income vs Expenses" },
-  { id: "spending_by_category", label: "Spending by Category" },
-  { id: "unspent_money",        label: "Unspent Money per Month" },
-  { id: "top_merchants",        label: "Top Merchants" },
-  { id: "spending_flow",        label: "Spending Flow" },
-  { id: "category_month_table", label: "Breakdown by Category — Last 3 Months" },
+  { id: "monthly_spend",        label: "Each month" },
+  { id: "pot_drilldown",        label: "Pot drilldown" },
+  { id: "income_vs_expenses",   label: "In and out" },
+  { id: "spending_by_category", label: "Where the money went" },
+  { id: "top_merchants",        label: "Top merchants" },
+  { id: "unspent_money",        label: "Saved each month" },
+  { id: "spending_flow",        label: "Spending flow" },
+  { id: "category_month_table", label: "Categories by month" },
 ] as const;
 
 export type GraphId = (typeof GRAPH_ITEMS)[number]["id"];

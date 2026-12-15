@@ -1,5 +1,7 @@
 import SwiftUI
 
+// UNTESTED: restyled on Windows without Xcode (Banknote redesign, step 6).
+
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(LockModel.self) private var lock
@@ -8,31 +10,57 @@ struct SettingsView: View {
     @State private var testResult: String?
     @State private var testing = false
 
+    private var connected: Bool { testResult == "Connected" }
+
+    /// Every card name the accounts match Apple Pay taps against.
+    private var walletCards: String? {
+        let names = (model.pots?.accounts ?? []).compactMap(\.walletCardNames).filter { !$0.isEmpty }
+        return names.isEmpty ? nil : names.joined(separator: ", ")
+    }
+
     var body: some View {
         @Bindable var lock = lock
-        Form {
+        List {
             Section {
-                TextField("https://your-server.tailnet.ts.net", text: $serverURL)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                SecureField("Device token", text: $token)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                LabeledContent("Address") {
+                    TextField("your-server.tailnet.ts.net", text: $serverURL)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(BK.ink2)
+                }
+                .paperRow()
+                LabeledContent("Device token") {
+                    SecureField("Paste the token", text: $token)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(BK.ink2)
+                }
+                .paperRow()
                 Button {
                     Task { await saveAndTest() }
                 } label: {
-                    if testing {
-                        ProgressView()
-                    } else {
-                        Text("Save and test connection")
+                    HStack {
+                        Text("Save and test connection").foregroundStyle(BK.link)
+                        Spacer()
+                        if testing {
+                            ProgressView()
+                        } else if connected {
+                            Stamp(text: "Connected")
+                        }
                     }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .disabled(testing)
-                if let testResult {
+                .paperRow()
+                if let testResult, !connected {
                     Text(testResult)
-                        .font(.caption)
-                        .foregroundStyle(testResult == "Connected" ? Color.green : Color.red)
+                        .font(.footnote)
+                        .foregroundStyle(BK.over)
+                        .paperRow()
                 }
             } header: {
                 Text("Server")
@@ -42,20 +70,30 @@ struct SettingsView: View {
 
             Section("Security") {
                 Toggle("Lock with Face ID", isOn: $lock.enabled)
+                    .tint(BK.act)
+                    .paperRow()
             }
 
             if let pots = model.pots {
-                Section("Linked accounts") {
+                Section {
                     if pots.accounts.isEmpty {
                         Text("No bank linked on the server yet")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(BK.ink2)
+                            .paperRow()
                     }
                     ForEach(pots.accounts) { account in
-                        AccountRow(account: account)
+                        AccountRow(account: account).paperRow()
+                    }
+                } header: {
+                    Text("Linked accounts")
+                } footer: {
+                    if let walletCards {
+                        Text("Apple Pay taps matched for cards named: \(walletCards)")
                     }
                 }
             }
         }
+        .paperList()
         .navigationTitle("Settings")
         .onAppear {
             serverURL = model.serverURL
@@ -68,36 +106,59 @@ struct SettingsView: View {
         defer { testing = false }
         model.saveSettings(serverURL: serverURL, token: token)
         testResult = await model.testConnection()
-        if testResult == "Connected" {
+        if connected {
             await model.refresh()
         }
+    }
+}
+
+/// A small inked stamp with a tick: Connected, Live.
+struct Stamp: View {
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "checkmark")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(BK.moneyIn)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(BK.moneyIn, lineWidth: 1.2))
     }
 }
 
 struct AccountRow: View {
     let account: Account
 
+    private var name: String {
+        [account.institution, account.name].compactMap { $0 }.joined(separator: " ")
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text([account.institution, account.name].compactMap { $0 }.joined(separator: " "))
-                Spacer()
-                if let balance = account.balance {
-                    Text(balance.formatted).monospacedDigit()
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(name).foregroundStyle(BK.ink)
+                if let error = account.lastSyncError {
+                    Text(error).font(.footnote).foregroundStyle(BK.over).lineLimit(2)
+                } else if let synced = ServerDate.parse(account.lastSyncedAt) {
+                    Text("Synced \(synced.formatted(.relative(presentation: .named)))")
+                        .font(.footnote)
+                        .foregroundStyle(BK.ink2)
+                } else {
+                    Text("Statements uploaded on the web")
+                        .font(.footnote)
+                        .foregroundStyle(BK.ink2)
                 }
             }
-            if let error = account.lastSyncError {
-                Text(error).font(.caption).foregroundStyle(.red)
-            } else if let synced = ServerDate.parse(account.lastSyncedAt) {
-                Text("Synced \(synced.formatted(.relative(presentation: .named)))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            Spacer()
+            if let balance = account.balance {
+                Text(balance.formatted)
+                    .font(.system(.body, design: .serif).monospacedDigit())
+                    .foregroundStyle(BK.ink)
             }
-            if let cards = account.walletCardNames {
-                Text("Apple Pay taps matched for cards named: \(cards)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            if account.lastSyncError == nil, account.lastSyncedAt != nil {
+                Stamp(text: "Live")
             }
         }
+        .accessibilityElement(children: .combine)
     }
 }
