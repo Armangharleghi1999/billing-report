@@ -1,12 +1,11 @@
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import {
-  DuplicateItem,
-  IngestResult,
-  resolveDuplicates,
-  uploadStatement,
-} from "../api/client";
-import DuplicateReviewModal from "../components/DuplicateReviewModal";
+import { type DuplicateItem, type IngestResult, resolveDuplicates, uploadStatement } from "../api/client";
+import { shortDate } from "../api/pots";
+import { Icon } from "../ui/Icon";
+import { Mark } from "../ui/marks";
+import { Fig } from "../ui/money";
+import { Page, Panel } from "../ui/Page";
 
 interface FileResult {
   filename: string;
@@ -14,266 +13,286 @@ interface FileResult {
   error?: string;
 }
 
+type Group = { statementId: number; filename: string; duplicates: DuplicateItem[] };
+
+const SOURCE: Record<string, string> = { amex: "Amex", chase: "Chase", barclaycard: "Barclaycard" };
+
 export default function Upload() {
   const [fileResults, setFileResults] = useState<FileResult[]>([]);
-  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
-  const [showDupModal, setShowDupModal] = useState(false);
-  const [allDuplicates, setAllDuplicates] = useState<
-    { statementId: number; duplicates: DuplicateItem[] }[]
-  >([]);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
 
   const onDrop = useCallback(async (files: File[]) => {
     if (!files.length) return;
     setFileResults([]);
-    setAllDuplicates([]);
-
+    setGroups([]);
     const results: FileResult[] = [];
-    const dupGroups: { statementId: number; duplicates: DuplicateItem[] }[] = [];
-
+    const found: Group[] = [];
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      setUploadProgress(
-        files.length > 1 ? `Uploading ${i + 1} of ${files.length}...` : "Processing..."
-      );
+      setProgress(files.length > 1 ? `Reading ${i + 1} of ${files.length}…` : "Reading…");
       try {
         const res = await uploadStatement(file);
         results.push({ filename: file.name, result: res });
         if (res.duplicates.length > 0 && res.statement_id != null) {
-          dupGroups.push({ statementId: res.statement_id, duplicates: res.duplicates });
+          found.push({ statementId: res.statement_id, filename: file.name, duplicates: res.duplicates });
         }
-      } catch (e: any) {
-        results.push({ filename: file.name, error: e.message });
+      } catch (e) {
+        results.push({ filename: file.name, error: (e as Error).message });
       }
       setFileResults([...results]);
     }
-
-    setUploadProgress(null);
-
-    if (dupGroups.length > 0) {
-      setAllDuplicates(dupGroups);
-      setShowDupModal(true);
-    }
+    setProgress(null);
+    setGroups(found);
   }, []);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, open: choose } = useDropzone({
     onDrop,
     accept: { "application/pdf": [".pdf"] },
     multiple: true,
+    noClick: true,
   });
-
-  const handleDupResolve = async (
-    resolutions: { dedup_hash: string; action: string }[]
-  ) => {
-    for (const group of allDuplicates) {
-      const relevant = resolutions.filter((r) =>
-        group.duplicates.some((d) => d.incoming.dedup_hash === r.dedup_hash)
-      );
-      if (relevant.length > 0) {
-        await resolveDuplicates(group.statementId, relevant);
-      }
-    }
-    setShowDupModal(false);
-  };
 
   const totalNew = fileResults.reduce((s, r) => s + (r.result?.new_count ?? 0), 0);
   const totalDups = fileResults.reduce((s, r) => s + (r.result?.duplicate_count ?? 0), 0);
-  const errorCount = fileResults.filter((r) => r.error).length;
-  const combinedDuplicates = allDuplicates.flatMap((g) => g.duplicates);
 
   return (
-    <div>
-      <h2 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>
-        Upload Statement
-      </h2>
-      <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 24 }}>
-        Drop one or more Amex, Chase or Barclaycard PDF statements. The source is detected automatically.
-      </p>
-
-      {/* Drop zone */}
-      <div
-        {...getRootProps()}
-        style={{
-          border: `2px dashed ${isDragActive ? "var(--primary)" : "var(--border)"}`,
-          borderRadius: "var(--radius)",
-          padding: "60px 40px",
-          textAlign: "center",
-          cursor: "pointer",
-          background: isDragActive ? "rgba(99,102,241,0.05)" : "var(--bg-card)",
-          transition: "all 0.2s",
-          marginBottom: 24,
-        }}
-      >
-        <input {...getInputProps()} />
-        {uploadProgress ? (
-          <p style={{ color: "var(--text-muted)" }}>{uploadProgress}</p>
-        ) : isDragActive ? (
-          <p style={{ color: "var(--primary)" }}>Drop PDFs here</p>
-        ) : (
-          <div>
-            <p style={{ fontSize: 16, marginBottom: 8 }}>
-              Drag & drop one or more PDFs here, or click to browse
-            </p>
-            <p style={{ fontSize: 13, color: "var(--text-muted)" }}>
-              Accepted: .pdf — Amex, Chase or Barclaycard statements (auto-detected)
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Per-file results */}
-      {fileResults.length > 0 && (
-        <div
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--radius)",
-            padding: 20,
-            marginBottom: 16,
-          }}
-        >
-          <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>
-            Import Summary — {fileResults.length} file{fileResults.length > 1 ? "s" : ""}
-          </h3>
-
-          {fileResults.length > 1 && (
-            <div
-              style={{
-                display: "flex",
-                gap: 20,
-                marginBottom: 16,
-                fontSize: 13,
-                padding: "10px 14px",
-                background: "var(--bg)",
-                borderRadius: "var(--radius)",
-              }}
-            >
-              <span>Total new: <strong>{totalNew}</strong></span>
-              <span>Total duplicates: <strong>{totalDups}</strong></span>
-              {errorCount > 0 && (
-                <span style={{ color: "var(--danger)" }}>Errors: <strong>{errorCount}</strong></span>
-              )}
-            </div>
-          )}
-
-          {fileResults.map((fr, i) => (
-            <div
-              key={i}
-              style={{
-                borderTop: i > 0 ? "1px solid var(--border)" : undefined,
-                paddingTop: i > 0 ? 12 : 0,
-                marginBottom: 12,
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: 6,
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontWeight: 500, fontSize: 13 }}>{fr.filename}</span>
-                  {fr.result?.detected_source && (
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        textTransform: "uppercase",
-                        letterSpacing: 0.5,
-                        padding: "2px 8px",
-                        borderRadius: 4,
-                        background:
-                          fr.result.detected_source === "amex"
-                            ? "rgba(99,102,241,0.15)"
-                            : "rgba(34,197,94,0.15)",
-                        color:
-                          fr.result.detected_source === "amex"
-                            ? "var(--primary)"
-                            : "var(--success)",
-                      }}
-                    >
-                      {fr.result.detected_source}
-                    </span>
-                  )}
-                </div>
-                {fr.error ? (
-                  <span style={{ color: "var(--danger)", fontSize: 12 }}>{fr.error}</span>
-                ) : (
-                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                    {fr.result?.new_count} new · {fr.result?.duplicate_count} duplicates
-                    {!!fr.result?.skipped_live_sync &&
-                      ` · ${fr.result.skipped_live_sync} already from live bank sync`}
-                  </span>
-                )}
+    <Page title="Upload" sub="Statements from Amex, Chase or Barclaycard">
+      <div className={`upload-grid ${groups.length ? "" : "solo"}`}>
+        <div>
+          <div {...getRootProps({ className: `drop ${isDragActive ? "over" : ""}` })}>
+            <input {...getInputProps()} aria-label="Statement PDFs" />
+            <div>
+              <div className="drop-mark">
+                <Mark size={54} />
               </div>
-
-              {fr.result && fr.result.new.length > 0 && (
-                <table style={tableStyle}>
-                  <thead>
-                    <tr>
-                      <th style={thStyle}>Date</th>
-                      <th style={thStyle}>Description</th>
-                      <th style={thStyle}>Amount</th>
-                      <th style={thStyle}>Category</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {fr.result.new.slice(0, 10).map((t, j) => (
-                      <tr key={j}>
-                        <td style={tdStyle}>{t.date}</td>
-                        <td style={tdStyle}>{t.description}</td>
-                        <td style={{ ...tdStyle, textAlign: "right" }}>
-                          {t.is_credit ? "+" : "-"}£{Number(t.amount).toFixed(2)}
-                        </td>
-                        <td style={tdStyle}>{t.category ?? "—"}</td>
-                      </tr>
-                    ))}
-                    {fr.result.new.length > 10 && (
-                      <tr>
-                        <td colSpan={4} style={{ ...tdStyle, color: "var(--text-muted)", fontSize: 12 }}>
-                          ...and {fr.result.new.length - 10} more
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              )}
+              <div className="bod drop-title">{progress ?? (isDragActive ? "Drop them here" : "Drop statements here")}</div>
+              <p className="faint">PDFs from Amex, Chase or Barclaycard. The source is detected automatically.</p>
+              <button className="btn pri" onClick={choose} disabled={progress !== null}>
+                Choose files
+              </button>
             </div>
-          ))}
-        </div>
-      )}
+          </div>
 
-      {showDupModal && combinedDuplicates.length > 0 && (
-        <DuplicateReviewModal
-          duplicates={combinedDuplicates}
-          onResolve={handleDupResolve}
-          onClose={() => setShowDupModal(false)}
-        />
-      )}
-    </div>
+          {fileResults.length > 0 && (
+            <Panel
+              title="This upload"
+              extra={
+                fileResults.length > 1 && (
+                  <span className="faint small">
+                    {totalNew} new · {totalDups} duplicate{totalDups === 1 ? "" : "s"}
+                  </span>
+                )
+              }
+              bodyClass={null}
+              style={{ marginTop: 22 }}
+            >
+              <table className="t">
+                <thead>
+                  <tr>
+                    <th>File</th>
+                    <th className="r">New</th>
+                    <th className="r">Duplicates</th>
+                    <th>Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fileResults.map((fr) => (
+                    <FileRow key={fr.filename} fr={fr} open={open === fr.filename} onToggle={() => setOpen((o) => (o === fr.filename ? null : fr.filename))} />
+                  ))}
+                </tbody>
+              </table>
+            </Panel>
+          )}
+        </div>
+
+        {groups.map((g) => (
+          <Duplicates key={g.statementId} group={g} onDone={() => setGroups((gs) => gs.filter((x) => x !== g))} />
+        ))}
+      </div>
+    </Page>
   );
 }
 
-const tableStyle: React.CSSProperties = {
-  width: "100%",
-  borderCollapse: "collapse",
-  marginTop: 8,
-  fontSize: 13,
-};
+function FileRow({ fr, open, onToggle }: { fr: FileResult; open: boolean; onToggle: () => void }) {
+  const r = fr.result;
+  const rows = r?.new ?? [];
+  return (
+    <>
+      <tr>
+        <td>
+          <b className="file-name">{fr.filename}</b>
+          <span className="micro">
+            {r?.detected_source ? SOURCE[r.detected_source] ?? r.detected_source : ""}
+            {r?.skipped_live_sync ? ` · ${r.skipped_live_sync} already from bank sync` : ""}
+          </span>
+          {fr.error && <div className="neg small">{fr.error}</div>}
+          {rows.length > 0 && (
+            <button className="linkish small" style={{ display: "block", marginTop: 2 }} aria-expanded={open} onClick={onToggle}>
+              {open ? "Hide the payments" : `See the ${rows.length} new payment${rows.length === 1 ? "" : "s"}`}
+            </button>
+          )}
+        </td>
+        <td className="r">
+          <span className="fig" style={{ fontSize: 20 }}>
+            {r?.new_count ?? 0}
+          </span>
+        </td>
+        <td className="r">
+          <span className="fig" style={{ fontSize: 20 }}>
+            {r?.duplicate_count ?? 0}
+          </span>
+        </td>
+        <td>
+          {fr.error ? (
+            <span className="st over">Error</span>
+          ) : (
+            <span className="stamp">
+              <Icon name="check" />
+              Imported
+            </span>
+          )}
+        </td>
+      </tr>
+      {open && (
+        <tr className="sub-items">
+          <td colSpan={4}>
+            <table className="t compact">
+              <tbody>
+                {rows.slice(0, 50).map((t, j) => (
+                  <tr key={j}>
+                    <td className="faint nowrap">{shortDate(t.date)}</td>
+                    <td className="micro">{t.description}</td>
+                    <td className="faint small">{t.category ?? "To review"}</td>
+                    <td className="r">
+                      <Fig value={Number(t.amount)} plus={t.is_credit} className={t.is_credit ? "in" : ""} />
+                    </td>
+                  </tr>
+                ))}
+                {rows.length > 50 && (
+                  <tr>
+                    <td colSpan={4} className="faint small">
+                      and {rows.length - 50} more, in Transactions
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
 
-const thStyle: React.CSSProperties = {
-  textAlign: "left",
-  padding: "8px 12px",
-  borderBottom: "1px solid var(--border)",
-  color: "var(--text-muted)",
-  fontWeight: 500,
-  fontSize: 12,
-  textTransform: "uppercase",
-  letterSpacing: 0.5,
-};
+/**
+ * Payments this statement shares with ones already here. Skip keeps what's here; Replace
+ * (as the server does it today) deletes what's here without adding the statement's line.
+ */
+function Duplicates({ group, onDone }: { group: Group; onDone: () => void }) {
+  const hashes = group.duplicates.map((d, i) => d.incoming.dedup_hash ?? `idx-${i}`);
+  const [choice, setChoice] = useState<Record<string, "skip" | "replace">>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const replacing = hashes.filter((h) => choice[h] === "replace").length;
 
-const tdStyle: React.CSSProperties = {
-  padding: "8px 12px",
-  borderBottom: "1px solid var(--border)",
-};
+  const save = async (all?: "skip") => {
+    setSaving(true);
+    setError(null);
+    try {
+      const resolutions = group.duplicates
+        .filter((d) => d.incoming.dedup_hash)
+        .map((d) => ({ dedup_hash: d.incoming.dedup_hash!, action: all ?? choice[d.incoming.dedup_hash!] ?? "skip" }));
+      await resolveDuplicates(group.statementId, resolutions);
+      setDone(all || replacing === 0 ? "Skipped them all." : `Replaced ${replacing}, skipped ${resolutions.length - replacing}.`);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Panel
+      title={`${group.duplicates.length} possible duplicate${group.duplicates.length === 1 ? "" : "s"}`}
+      extra={<span className="faint small file-name">{group.filename}</span>}
+      style={{ borderColor: "var(--ink-3)" }}
+      bodyClass={null}
+    >
+      {done ? (
+        <div className="pb row-flex">
+          <span className="stamp">
+            <Icon name="check" />
+            Sorted
+          </span>
+          <span className="muted">{done}</span>
+          <span className="grow" />
+          <button className="btn sm ghost" onClick={onDone}>
+            Close
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="muted pb small" style={{ paddingBottom: 4, margin: 0 }}>
+            These are already here. Skip keeps what you have. Replace deletes the one you have, and the statement's
+            line isn't added in its place, so choose it only to remove a payment.
+          </p>
+          <div style={{ overflowX: "auto" }}>
+          <table className="t">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th className="r">Amount</th>
+                <th>Here since</th>
+                <th className="r">Choice</th>
+              </tr>
+            </thead>
+            <tbody>
+              {group.duplicates.map((d, i) => {
+                const h = hashes[i];
+                const c = choice[h] ?? "skip";
+                return (
+                  <tr key={h}>
+                    <td className="faint nowrap">{shortDate(d.incoming.date)}</td>
+                    <td className="micro" style={{ color: "var(--ink)" }}>
+                      {d.incoming.description}
+                    </td>
+                    <td className="r">
+                      <Fig value={Number(d.incoming.amount)} style={{ fontWeight: 600 }} />
+                    </td>
+                    <td className="faint small nowrap" title={d.existing.description}>
+                      {shortDate(d.existing.date)}
+                      {d.existing.account ? ` · ${d.existing.account}` : ""}
+                    </td>
+                    <td className="r">
+                      <div className="seg sm" role="radiogroup" aria-label={`${d.incoming.description} on ${shortDate(d.incoming.date)}`}>
+                        {(["skip", "replace"] as const).map((a) => (
+                          <button key={a} role="radio" aria-checked={c === a} onClick={() => setChoice((x) => ({ ...x, [h]: a }))} disabled={!d.incoming.dedup_hash}>
+                            {a === "skip" ? "Skip" : "Replace"}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          </div>
+          {error && <p className="err pb">{error}</p>}
+          <div className="pb row-flex" style={{ justifyContent: "flex-end" }}>
+            <button className="btn" onClick={() => save("skip")} disabled={saving}>
+              Skip all
+            </button>
+            <button className="btn pri" onClick={() => save()} disabled={saving}>
+              {saving ? "Saving…" : replacing ? `Save, replacing ${replacing}` : "Save, skipping all"}
+            </button>
+          </div>
+        </>
+      )}
+    </Panel>
+  );
+}

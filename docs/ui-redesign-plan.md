@@ -187,7 +187,7 @@ None planned. Any that prove necessary are listed here, with the reason and the 
 - [x] 1 Web foundation
 - [x] 2 Marks
 - [x] 3 App shell
-- [ ] 4.1–4.11 Pages (done: 4.1 Pots, 4.2 Edit pots, 4.3 Pot detail, 4.4 To review, 4.5 Transactions, 4.6 Dashboard, 4.11 Settings)
+- [ ] 4.1–4.11 Pages (done: 4.1 Pots, 4.2 Edit pots, 4.3 Pot detail, 4.4 To review, 4.5 Transactions, 4.6 Dashboard, 4.8 Upload, 4.11 Settings)
 - [x] 5 Drag to reorder (web)
 - [ ] 6 iPhone app and widgets (unbuilt)
 - [ ] 7 Validation
