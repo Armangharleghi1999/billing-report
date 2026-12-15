@@ -7,6 +7,7 @@ import App from "./App";
 import "./styles/tokens.css";
 import "./styles/kit.css";
 import "./styles/shell.css";
+import "./styles/pots.css";
 import "./index.css";
 import { startTheme } from "./ui/theme";
 

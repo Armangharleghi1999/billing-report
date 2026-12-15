@@ -1,4 +1,8 @@
 import { useEffect, useState } from "react";
+import { Dialog } from "../../ui/Dialog";
+import { Icon } from "../../ui/Icon";
+import { PotKey } from "../../ui/ink";
+import { gbp } from "../../ui/money";
 import { Link } from "react-router-dom";
 import { changeCategory, type Category } from "../../api/labelling";
 import {
@@ -508,44 +512,42 @@ export function MonthNav({
   lastMonth: string;
 }) {
   return (
-    <div className="lp-month-nav">
-      <button className="lp-btn" onClick={() => onChange(shiftMonth(month, -1))} aria-label="Previous month">
-        ‹
+    <span style={{ display: "inline-flex", gap: 8 }}>
+      <button className="btn sm icon" onClick={() => onChange(shiftMonth(month, -1))} aria-label={`Previous month, ${monthTitle(shiftMonth(month, -1))}`}>
+        <Icon name="chevronL" />
       </button>
-      <span className="lp-month-title">{monthTitle(month)}</span>
       <button
-        className="lp-btn"
+        className="btn sm icon"
         onClick={() => onChange(shiftMonth(month, 1))}
         disabled={month >= lastMonth}
-        aria-label="Next month"
+        aria-label={`Next month, ${monthTitle(shiftMonth(month, 1))}`}
       >
-        ›
+        <Icon name="chevronR" />
       </button>
-    </div>
+    </span>
   );
 }
 
-/** Shown in place of a page when the API refuses the device token. */
+/** Shown in place of a page when it can't load; asks for a device token when that's why. */
 export function ErrorPanel({ error, onRetry }: { error: Error; onRetry?: () => void }) {
   if (error instanceof AuthError) {
     return (
-      <div className="lp-card lp-empty">
+      <div className="panel empty">
         <h3>Connect this browser</h3>
-        <p className="lp-muted">
-          {error.message}. Create a device token on the server and paste it in Setup.
-        </p>
-        <Link className="lp-btn lp-btn-primary" to="/live-setup">
+        <p className="muted">{error.message}. Make a device token on the server and paste it in Setup.</p>
+        <Link className="btn pri" to="/live-setup">
           Open Setup
         </Link>
       </div>
     );
   }
   return (
-    <div className="lp-card lp-empty">
+    <div className="panel empty">
       <h3>Couldn't load</h3>
-      <p className="lp-error">{error.message}</p>
+      <p className="err">{error.message}</p>
       {onRetry && (
-        <button className="lp-btn lp-btn-primary" onClick={onRetry}>
+        <button className="btn pri" onClick={onRetry}>
+          <Icon name="refresh" />
           Try again
         </button>
       )}
@@ -644,6 +646,7 @@ export function PotSettingsModal({
   onSaved: (data: PotsResponse) => void;
 }) {
   const potOf = new Map(pots.map((p) => [p.id, p.name]));
+  const potIndex = new Map(pots.map((p, i) => [p.id, i]));
   const choices = categories.filter((c) => (c.kind === "spend" || c.kind === "income") && !c.hidden);
   const [name, setName] = useState(pot?.name ?? "");
   const [budget, setBudget] = useState("0");
@@ -656,12 +659,6 @@ export function PotSettingsModal({
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const budgetValue = Number(budget);
   const budgetOk = budget.trim() !== "" && Number.isFinite(budgetValue) && budgetValue >= 0;
@@ -691,9 +688,7 @@ export function PotSettingsModal({
       if (!pot) {
         const created = await createPot(name, budgetValue, cats);
         const made = created.pots.find((p) => p.name === name.trim().replace(/\s+/g, " "));
-        return makeDefault && made
-          ? editPot(made.id, { make_default: true, replace_default: replacing })
-          : created;
+        return makeDefault && made ? editPot(made.id, { make_default: true, replace_default: replacing }) : created;
       }
       return editPot(pot.id, {
         name,
@@ -712,143 +707,120 @@ export function PotSettingsModal({
       return next;
     });
 
+  const foot = confirmRemove && pot ? (
+    <>
+      <button className="btn" onClick={() => setConfirmRemove(false)}>
+        Keep it
+      </button>
+      <button className="btn danger" onClick={() => run(() => removePot(pot.id))} disabled={saving}>
+        <Icon name="trash" />
+        Remove {pot.name}
+      </button>
+    </>
+  ) : confirmReplace && currentDefault ? (
+    <>
+      <button className="btn" onClick={() => setConfirmReplace(false)}>
+        Keep {currentDefault.name}
+      </button>
+      <button className="btn pri" onClick={save} disabled={saving}>
+        Replace the default
+      </button>
+    </>
+  ) : (
+    <>
+      {pot && (
+        <button
+          className="btn ghost danger left"
+          disabled={saving || !!pot.is_default}
+          title={pot.is_default ? "Make another pot the default first" : undefined}
+          onClick={() => setConfirmRemove(true)}
+        >
+          <Icon name="trash" />
+          Remove
+        </button>
+      )}
+      <button className="btn" onClick={onClose}>
+        Cancel
+      </button>
+      <button className="btn pri" onClick={save} disabled={saving || !name.trim() || (!pot && !budgetOk)}>
+        {saving ? "Saving…" : pot ? "Save" : "Add pot"}
+      </button>
+    </>
+  );
+
   return (
-    <div className="lp-modal-backdrop" onClick={onClose}>
-      <div
-        className="lp-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={pot ? `Edit ${pot.name}` : "Add a pot"}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3>{pot ? `Edit ${pot.name}` : "Add a pot"}</h3>
-        <label className="lp-field">
-          Name
-          <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} autoFocus />
+    <Dialog title={pot ? pot.name : "Add a pot"} onClose={onClose} foot={foot}>
+      <div style={{ display: "grid", gridTemplateColumns: pot ? "1fr" : "1fr 140px", gap: 12 }}>
+        <label className="field">
+          <span className="lbl">Name</span>
+          <input className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} autoFocus />
         </label>
         {!pot && (
-          <label className="lp-field">
-            Budget this month (£)
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              value={budget}
-              onChange={(e) => setBudget(e.target.value)}
-            />
+          <label className="field">
+            <span className="lbl">Budget</span>
+            <span className="money-in">
+              <span aria-hidden="true">£</span>
+              <input className="input" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} aria-label="Budget this month" />
+            </span>
           </label>
         )}
-
-        <div className="lp-field">
-          Categories
-          <div className="lp-cat-choices">
-            {choices.map((c) => {
-              const elsewhere =
-                c.pot_id !== null && c.pot_id !== pot?.id && chosen.has(c.name)
-                  ? potOf.get(c.pot_id)
-                  : null;
-              return (
-                <label key={c.id} className="lp-cat-choice">
-                  <input
-                    type="checkbox"
-                    checked={chosen.has(c.name)}
-                    onChange={() => toggle(c.name)}
-                  />{" "}
-                  {c.name}
-                  {c.pot_id !== null && c.pot_id !== pot?.id && (
-                    <span className="lp-muted lp-small">
-                      {" "}
-                      {elsewhere ? `moves from ${elsewhere}` : `in ${potOf.get(c.pot_id) ?? "a pot"}`}
-                    </span>
-                  )}
-                </label>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="lp-rule-opts">
-          <label>
-            <input
-              type="checkbox"
-              checked={makeDefault}
-              disabled={!!pot?.is_default}
-              onChange={(e) => {
-                setMakeDefault(e.target.checked);
-                setConfirmReplace(false);
-              }}
-            />{" "}
-            Default pot: catches spending whose category has no pot
-          </label>
-          {pot?.is_default && (
-            <p className="lp-muted">
-              To change the default, open another pot and make it the default.
-            </p>
-          )}
-        </div>
-
-        {confirmReplace && currentDefault && (
-          <div className="lp-card lp-callout lp-warn" role="alert">
-            {currentDefault.name} is the default pot. Make {name.trim() || "this pot"} the
-            default instead? {currentDefault.name} stays as an ordinary pot.
-            <div className="lp-modal-buttons">
-              <button className="lp-btn" onClick={() => setConfirmReplace(false)}>
-                Keep {currentDefault.name}
-              </button>
-              <button className="lp-btn lp-btn-primary" onClick={save} disabled={saving}>
-                Replace the default
-              </button>
-            </div>
-          </div>
-        )}
-
-        {confirmRemove && pot && (
-          <div className="lp-card lp-callout lp-warn" role="alert">
-            Remove {pot.name}? Its categories, payments you put in it and its share of splits go
-            to {currentDefault?.name ?? "the default pot"}. It disappears from past months too.
-            <div className="lp-modal-buttons">
-              <button className="lp-btn" onClick={() => setConfirmRemove(false)}>
-                Keep it
-              </button>
-              <button
-                className="lp-btn lp-btn-danger"
-                onClick={() => run(() => removePot(pot.id))}
-                disabled={saving}
-              >
-                Remove {pot.name}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {error && <p className="lp-error">{error}</p>}
-        <div className="lp-modal-buttons">
-          {pot && !confirmRemove && (
-            <button
-              className="lp-btn lp-btn-left lp-btn-danger"
-              disabled={saving || !!pot.is_default}
-              title={pot.is_default ? "Make another pot the default first" : undefined}
-              onClick={() => setConfirmRemove(true)}
-            >
-              Remove pot
-            </button>
-          )}
-          <button className="lp-btn" onClick={onClose}>
-            Cancel
-          </button>
-          {!confirmReplace && (
-            <button
-              className="lp-btn lp-btn-primary"
-              onClick={save}
-              disabled={saving || !name.trim() || (!pot && !budgetOk)}
-            >
-              {saving ? "Saving…" : pot ? "Save" : "Add pot"}
-            </button>
-          )}
-        </div>
       </div>
-    </div>
+
+      <span className="lbl">Categories</span>
+      <div className="cat-grid">
+        {choices.map((c) => {
+          const elsewhere = c.pot_id !== null && c.pot_id !== pot?.id;
+          return (
+            <label key={c.id} className="opt">
+              <input type="checkbox" className="check" checked={chosen.has(c.name)} onChange={() => toggle(c.name)} />
+              <span>
+                {c.name}
+                {elsewhere && (
+                  <small>
+                    <span className="cat">
+                      <PotKey index={potIndex.get(c.pot_id!) ?? -1} />
+                      {chosen.has(c.name) ? `Moves from ${potOf.get(c.pot_id!)}` : potOf.get(c.pot_id!) ?? "A pot"}
+                    </span>
+                  </small>
+                )}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+
+      <label className="opt" style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--hair)" }}>
+        <input
+          type="checkbox"
+          className="check"
+          checked={makeDefault}
+          disabled={!!pot?.is_default}
+          onChange={(e) => {
+            setMakeDefault(e.target.checked);
+            setConfirmReplace(false);
+          }}
+        />
+        <span>
+          Default pot
+          <small>
+            {pot?.is_default ? "To change it, make another pot the default." : "Catches spending whose category has no pot."}
+          </small>
+        </span>
+      </label>
+
+      {confirmReplace && currentDefault && (
+        <p className="callout alert" role="alert" style={{ marginTop: 12 }}>
+          {currentDefault.name} is the default pot. Make {name.trim() || "this pot"} the default instead? {currentDefault.name} stays as an ordinary pot.
+        </p>
+      )}
+      {confirmRemove && pot && (
+        <p className="callout alert" role="alert" style={{ marginTop: 12 }}>
+          Remove {pot.name}? Its categories, payments you put in it and its share of splits go to{" "}
+          {currentDefault?.name ?? "the default pot"}. It disappears from past months too.
+        </p>
+      )}
+      {error && <p className="err" style={{ marginTop: 10 }}>{error}</p>}
+    </Dialog>
   );
 }
 
@@ -881,12 +853,6 @@ export function NoPotModal({
   const [saving, setSaving] = useState(false);
   const defaultPot = pots.find((p) => p.is_default);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const chosen = lines.filter((l) => choice[l.category_id]);
   const names = chosen
     .filter((l) => choice[l.category_id] === NEW_POT)
@@ -916,82 +882,66 @@ export function NoPotModal({
     }
   };
 
-  const title = direction === "in" ? "Money in with no pot" : "Spending in categories with no pot";
   return (
-    <div className="lp-modal-backdrop" onClick={onClose}>
-      <div
-        className="lp-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3>{title}</h3>
-        <p className="lp-muted lp-small">
-          {direction === "in"
-            ? "Money in to these categories doesn't count in any pot."
-            : `Spending in these categories counts in ${defaultPot?.name ?? "no pot"} because the category has no pot of its own.`}{" "}
-          Choose a pot for each; later payments in the category go there too.
-        </p>
-        <div className="lp-no-pot-list">
-          {lines.map((l) => {
-            const amount = direction === "in" ? l.money_in : l.money_out;
-            const count = direction === "in" ? l.payments_in : l.payments_out;
-            const pick = choice[l.category_id] ?? "";
-            return (
-              <div key={l.category_id} className="lp-no-pot-row">
-                <div>
-                  <div>{l.name}</div>
-                  <div className="lp-muted lp-small">
-                    {money(amount)} · {count} payment{count === 1 ? "" : "s"}
-                  </div>
-                </div>
-                <div className="lp-no-pot-pick">
-                  <select
-                    aria-label={`Pot for ${l.name}`}
-                    value={pick}
-                    onChange={(e) => setChoice((c) => ({ ...c, [l.category_id]: e.target.value }))}
-                  >
-                    <option value="">Leave for now</option>
-                    {pots.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                    <option value={NEW_POT}>New pot…</option>
-                  </select>
-                  {pick === NEW_POT && (
-                    <input
-                      aria-label={`Name of the new pot for ${l.name}`}
-                      value={newName[l.category_id] ?? ""}
-                      maxLength={40}
-                      onChange={(e) =>
-                        setNewName((n) => ({ ...n, [l.category_id]: e.target.value }))
-                      }
-                    />
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {chosen.some((l) => choice[l.category_id] === NEW_POT) && (
-          <p className="lp-muted lp-small">New pots start with a £0 budget: set it in Edit pots.</p>
-        )}
-        {(error || nameProblem) && <div className="lp-error lp-small">{error ?? nameProblem}</div>}
-        <div className="lp-modal-buttons">
-          <button className="lp-btn" onClick={onClose}>
+    <Dialog
+      title={direction === "in" ? "In with no pot" : "Out with no pot"}
+      onClose={onClose}
+      foot={
+        <>
+          <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button
-            className="lp-btn lp-btn-primary"
-            disabled={saving || chosen.length === 0 || nameProblem !== null}
-            onClick={save}
-          >
+          <button className="btn pri" disabled={saving || chosen.length === 0 || nameProblem !== null} onClick={save}>
             {saving ? "Saving…" : "Save"}
           </button>
-        </div>
+        </>
+      }
+    >
+      <p className="muted" style={{ fontSize: 14, marginBottom: 12 }}>
+        {direction === "in"
+          ? "Money in to these categories counts in no pot."
+          : `These count in ${defaultPot?.name ?? "no pot"} until their category has a pot.`}{" "}
+        Later payments follow the pot you choose.
+      </p>
+      <div>
+        {lines.map((l) => {
+          const amount = direction === "in" ? l.money_in : l.money_out;
+          const count = direction === "in" ? l.payments_in : l.payments_out;
+          const pick = choice[l.category_id] ?? "";
+          return (
+            <div key={l.category_id} style={{ display: "grid", gridTemplateColumns: "1fr 190px", gap: 12, alignItems: "center", padding: "10px 0", borderBottom: "1px solid var(--hair)" }}>
+              <div>
+                <b>{l.name}</b>
+                <div className="faint small">
+                  {gbp(amount)} · {count} payment{count === 1 ? "" : "s"}
+                </div>
+              </div>
+              <div style={{ display: "grid", gap: 6 }}>
+                <select className="select" aria-label={`Pot for ${l.name}`} value={pick} onChange={(e) => setChoice((c) => ({ ...c, [l.category_id]: e.target.value }))}>
+                  <option value="">Leave for now</option>
+                  {pots.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                  <option value={NEW_POT}>New pot…</option>
+                </select>
+                {pick === NEW_POT && (
+                  <input
+                    className="input"
+                    aria-label={`Name of the new pot for ${l.name}`}
+                    value={newName[l.category_id] ?? ""}
+                    maxLength={40}
+                    onChange={(e) => setNewName((n) => ({ ...n, [l.category_id]: e.target.value }))}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
-    </div>
+      {chosen.some((l) => choice[l.category_id] === NEW_POT) && <p className="note" style={{ marginTop: 10 }}>New pots start at £0: set it in Edit pots.</p>}
+      {(error || nameProblem) && <p className="err" style={{ marginTop: 10 }}>{error ?? nameProblem}</p>}
+    </Dialog>
   );
 }
