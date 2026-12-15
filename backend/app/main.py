@@ -24,6 +24,7 @@ from app.routers import (
     labelling_rules,
     merchant_notes,
     phone,
+    phone_dashboard,
     pot_admin,
     transactions,
 )
@@ -137,6 +138,7 @@ app.include_router(analytics.router)
 app.include_router(merchant_notes.router)
 app.include_router(auth.router)
 app.include_router(phone.router)
+app.include_router(phone_dashboard.router)
 app.include_router(pot_admin.router)
 
 
