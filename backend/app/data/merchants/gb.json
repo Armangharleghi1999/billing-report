@@ -1,0 +1,10002 @@
+{
+ "version": "0.2.0",
+ "country": "GB",
+ "note": "Built by scripts/build_merchant_list.py from scripts/merchant_list/*.txt (hand-kept, no outside data). Business names only, never people.",
+ "merchants": [
+  {
+   "id": "tesco",
+   "name": "Tesco",
+   "category": "groceries",
+   "aliases": [
+    "TESCO",
+    "TESCO STORES",
+    "TESCO STORE",
+    "TESCO EXPRESS",
+    "TESCO EXTRA",
+    "TESCO METRO"
+   ],
+   "always_review": false,
+   "variants": [
+    {
+     "aliases": [
+      "TESCO PFS",
+      "TESCO PETROL"
+     ],
+     "category": "car_fuel"
+    },
+    {
+     "aliases": [
+      "TESCO MOBILE"
+     ],
+     "category": "phone_internet"
+    }
+   ]
+  },
+  {
+   "id": "sainsburys",
+   "name": "Sainsbury's",
+   "category": "groceries",
+   "aliases": [
+    "SAINSBURY'S",
+    "SAINSBURYS",
+    "SAINSBURY",
+    "JS ONLINE GROCERY"
+   ],
+   "always_review": false,
+   "variants": [
+    {
+     "aliases": [
+      "SAINSBURYS PETROL",
+      "SAINSBURY'S PETROL"
+     ],
+     "category": "car_fuel"
+    }
+   ]
+  },
+  {
+   "id": "morrisons",
+   "name": "Morrisons",
+   "category": "groceries",
+   "aliases": [
+    "WM MORRISON",
+    "WM MORRISONS",
+    "MORRISONS",
+    "MORRISON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "asda",
+   "name": "Asda",
+   "category": "groceries",
+   "aliases": [
+    "ASDA",
+    "ASDA STORES",
+    "ASDA SUPERSTORE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "aldi",
+   "name": "Aldi",
+   "category": "groceries",
+   "aliases": [
+    "ALDI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lidl",
+   "name": "Lidl",
+   "category": "groceries",
+   "aliases": [
+    "LIDL",
+    "LIDL GB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "waitrose",
+   "name": "Waitrose",
+   "category": "groceries",
+   "aliases": [
+    "WAITROSE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "marks_and_spencer",
+   "name": "M&S",
+   "category": "groceries",
+   "aliases": [
+    "M&S",
+    "M & S",
+    "MARKS AND SPENCER",
+    "MARKS & SPENCER",
+    "MARKS&SPENCER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "coop",
+   "name": "Co-op",
+   "category": "groceries",
+   "aliases": [
+    "CO-OP",
+    "COOP",
+    "CO OP",
+    "CO-OPERATIVE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "iceland",
+   "name": "Iceland",
+   "category": "groceries",
+   "aliases": [
+    "ICELAND FOODS",
+    "ICELAND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ocado",
+   "name": "Ocado",
+   "category": "groceries",
+   "aliases": [
+    "OCADO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pret",
+   "name": "Pret A Manger",
+   "category": "coffee_snacks",
+   "aliases": [
+    "PRET A MANGER",
+    "PRET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "costa",
+   "name": "Costa",
+   "category": "coffee_snacks",
+   "aliases": [
+    "COSTA",
+    "COSTA COFFEE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "starbucks",
+   "name": "Starbucks",
+   "category": "coffee_snacks",
+   "aliases": [
+    "STARBUCKS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "caffe_nero",
+   "name": "Caffè Nero",
+   "category": "coffee_snacks",
+   "aliases": [
+    "CAFFE NERO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "greggs",
+   "name": "Greggs",
+   "category": "coffee_snacks",
+   "aliases": [
+    "GREGGS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "blank_street",
+   "name": "Blank Street",
+   "category": "coffee_snacks",
+   "aliases": [
+    "BLANK STREET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "deliveroo",
+   "name": "Deliveroo",
+   "category": "takeaway",
+   "aliases": [
+    "DELIVEROO",
+    "ROOFOODS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "just_eat",
+   "name": "Just Eat",
+   "category": "takeaway",
+   "aliases": [
+    "JUST EAT",
+    "JUST-EAT",
+    "JUSTEAT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mcdonalds",
+   "name": "McDonald's",
+   "category": "takeaway",
+   "aliases": [
+    "MCDONALDS",
+    "MCDONALD'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nandos",
+   "name": "Nando's",
+   "category": "eating_out",
+   "aliases": [
+    "NANDOS",
+    "NANDO'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wagamama",
+   "name": "Wagamama",
+   "category": "eating_out",
+   "aliases": [
+    "WAGAMAMA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pizza_express",
+   "name": "PizzaExpress",
+   "category": "eating_out",
+   "aliases": [
+    "PIZZA EXPRESS",
+    "PIZZAEXPRESS",
+    "PIZZAEXPRESSMOBILE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wetherspoon",
+   "name": "Wetherspoon",
+   "category": "pubs_bars",
+   "aliases": [
+    "JD WETHERSPOON",
+    "WETHERSPOON",
+    "WETHERSPOONS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tfl",
+   "name": "Transport for London",
+   "category": "transport",
+   "aliases": [
+    "TFL",
+    "TFL TRAVEL CHARGE",
+    "TRANSPORT FOR LONDON",
+    "OYSTERCARD",
+    "OYSTER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "trainline",
+   "name": "Trainline",
+   "category": "transport",
+   "aliases": [
+    "TRAINLINE",
+    "TRAINLINE.COM",
+    "THETRAINLINE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "uber",
+   "name": "Uber",
+   "category": "transport",
+   "aliases": [
+    "UBER",
+    "UBER TRIP",
+    "UBER BV"
+   ],
+   "always_review": false,
+   "variants": [
+    {
+     "aliases": [
+      "UBER EATS",
+      "UBEREATS"
+     ],
+     "category": "takeaway"
+    },
+    {
+     "aliases": [
+      "UBER ONE"
+     ],
+     "category": "subscriptions"
+    }
+   ]
+  },
+  {
+   "id": "bolt",
+   "name": "Bolt",
+   "category": "transport",
+   "aliases": [
+    "BOLT.EU",
+    "BOLT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lner",
+   "name": "LNER",
+   "category": "transport",
+   "aliases": [
+    "LNER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "shell",
+   "name": "Shell",
+   "category": "car_fuel",
+   "aliases": [
+    "SHELL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bp",
+   "name": "BP",
+   "category": "car_fuel",
+   "aliases": [
+    "BP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "esso",
+   "name": "Esso",
+   "category": "car_fuel",
+   "aliases": [
+    "ESSO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "netflix",
+   "name": "Netflix",
+   "category": "subscriptions",
+   "aliases": [
+    "NETFLIX",
+    "NETFLIX.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "spotify",
+   "name": "Spotify",
+   "category": "subscriptions",
+   "aliases": [
+    "SPOTIFY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "disney_plus",
+   "name": "Disney+",
+   "category": "subscriptions",
+   "aliases": [
+    "DISNEY PLUS",
+    "DISNEYPLUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "youtube_premium",
+   "name": "YouTube Premium",
+   "category": "subscriptions",
+   "aliases": [
+    "YOUTUBEPREMIUM",
+    "YOUTUBE PREMIUM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "google_one",
+   "name": "Google One",
+   "category": "subscriptions",
+   "aliases": [
+    "GOOGLE ONE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "apple_bill",
+   "name": "Apple",
+   "category": "subscriptions",
+   "aliases": [
+    "APPLE.COM/BILL",
+    "APPLE.COM BILL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "amazon_prime",
+   "name": "Amazon Prime",
+   "category": "subscriptions",
+   "aliases": [
+    "AMAZON PRIME",
+    "PRIME VIDEO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "amazon",
+   "name": "Amazon",
+   "category": "shopping",
+   "aliases": [
+    "AMAZON",
+    "AMAZON.CO.UK",
+    "AMAZON CO UK",
+    "AMZNMKTPLACE",
+    "AMZN MKTP",
+    "AMZN",
+    "AMAZON MARKETPLACE"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "ebay",
+   "name": "eBay",
+   "category": "shopping",
+   "aliases": [
+    "EBAY"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "paypal",
+   "name": "PayPal",
+   "category": "shopping",
+   "aliases": [
+    "PAYPAL"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "klarna",
+   "name": "Klarna",
+   "category": "shopping",
+   "aliases": [
+    "KLARNA"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "clearpay",
+   "name": "Clearpay",
+   "category": "shopping",
+   "aliases": [
+    "CLEARPAY"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "etsy",
+   "name": "Etsy",
+   "category": "shopping",
+   "aliases": [
+    "ETSY",
+    "ETSY.COM"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "asos",
+   "name": "ASOS",
+   "category": "shopping",
+   "aliases": [
+    "ASOS",
+    "ASOS.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "uniqlo",
+   "name": "Uniqlo",
+   "category": "shopping",
+   "aliases": [
+    "UNIQLO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zara",
+   "name": "Zara",
+   "category": "shopping",
+   "aliases": [
+    "ZARA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "primark",
+   "name": "Primark",
+   "category": "shopping",
+   "aliases": [
+    "PRIMARK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "john_lewis",
+   "name": "John Lewis",
+   "category": "shopping",
+   "aliases": [
+    "JOHN LEWIS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "argos",
+   "name": "Argos",
+   "category": "shopping",
+   "aliases": [
+    "ARGOS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ikea",
+   "name": "IKEA",
+   "category": "household",
+   "aliases": [
+    "IKEA"
+   ],
+   "always_review": false,
+   "variants": [
+    {
+     "aliases": [
+      "IKEA RESTAURANT",
+      "IKEA BISTRO",
+      "IKEA SWEDISH FOOD"
+     ],
+     "category": "eating_out",
+     "name": "IKEA Restaurant"
+    }
+   ]
+  },
+  {
+   "id": "dunelm",
+   "name": "Dunelm",
+   "category": "household",
+   "aliases": [
+    "DUNELM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "b_and_q",
+   "name": "B&Q",
+   "category": "household",
+   "aliases": [
+    "B&Q",
+    "B & Q"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "boots",
+   "name": "Boots",
+   "category": "personal_care",
+   "aliases": [
+    "BOOTS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "superdrug",
+   "name": "Superdrug",
+   "category": "personal_care",
+   "aliases": [
+    "SUPERDRUG"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "waterstones",
+   "name": "Waterstones",
+   "category": "education",
+   "aliases": [
+    "WATERSTONES",
+    "WATERSTONE'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "vodafone",
+   "name": "Vodafone",
+   "category": "phone_internet",
+   "aliases": [
+    "VODAFONE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ee",
+   "name": "EE",
+   "category": "phone_internet",
+   "aliases": [
+    "EE",
+    "EE LIMITED"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "o2",
+   "name": "O2",
+   "category": "phone_internet",
+   "aliases": [
+    "O2 UK",
+    "TELEFONICA UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "three",
+   "name": "Three",
+   "category": "phone_internet",
+   "aliases": [
+    "THREE.CO.UK",
+    "HUTCHISON 3G",
+    "H3G"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bt",
+   "name": "BT",
+   "category": "phone_internet",
+   "aliases": [
+    "BT GROUP",
+    "BRITISH TELECOM",
+    "BT.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "virgin_media",
+   "name": "Virgin Media",
+   "category": "phone_internet",
+   "aliases": [
+    "VIRGIN MEDIA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "octopus_energy",
+   "name": "Octopus Energy",
+   "category": "bills",
+   "aliases": [
+    "OCTOPUS ENERGY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "british_gas",
+   "name": "British Gas",
+   "category": "bills",
+   "aliases": [
+    "BRITISH GAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "edf",
+   "name": "EDF",
+   "category": "bills",
+   "aliases": [
+    "EDF ENERGY",
+    "EDF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "thames_water",
+   "name": "Thames Water",
+   "category": "bills",
+   "aliases": [
+    "THAMES WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tv_licence",
+   "name": "TV Licence",
+   "category": "bills",
+   "aliases": [
+    "TV LICENCE",
+    "TV LICENSING",
+    "TVLICENSING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "odeon",
+   "name": "Odeon",
+   "category": "entertainment",
+   "aliases": [
+    "ODEON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "vue",
+   "name": "Vue",
+   "category": "entertainment",
+   "aliases": [
+    "VUE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cineworld",
+   "name": "Cineworld",
+   "category": "entertainment",
+   "aliases": [
+    "CINEWORLD",
+    "CINEWORLDCI",
+    "CINEWORLD CINEMAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "steam",
+   "name": "Steam",
+   "category": "entertainment",
+   "aliases": [
+    "STEAM GAMES",
+    "STEAMGAMES",
+    "STEAM GAME",
+    "STEAM PURCHASE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ticketmaster",
+   "name": "Ticketmaster",
+   "category": "entertainment",
+   "aliases": [
+    "TICKETMASTER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "puregym",
+   "name": "PureGym",
+   "category": "health",
+   "aliases": [
+    "PUREGYM",
+    "PURE GYM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "booking_com",
+   "name": "Booking.com",
+   "category": "travel",
+   "aliases": [
+    "BOOKING.COM",
+    "HOTEL ON BOOKING.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "airbnb",
+   "name": "Airbnb",
+   "category": "travel",
+   "aliases": [
+    "AIRBNB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "easyjet",
+   "name": "easyJet",
+   "category": "travel",
+   "aliases": [
+    "EASYJET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ryanair",
+   "name": "Ryanair",
+   "category": "travel",
+   "aliases": [
+    "RYANAIR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "british_airways",
+   "name": "British Airways",
+   "category": "travel",
+   "aliases": [
+    "BRITISH AIRWAYS",
+    "BRIT AIR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "premier_inn",
+   "name": "Premier Inn",
+   "category": "travel",
+   "aliases": [
+    "PREMIER INN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "itsu",
+   "name": "itsu",
+   "category": "eating_out",
+   "aliases": [
+    "ITSU"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kfc",
+   "name": "KFC",
+   "category": "takeaway",
+   "aliases": [
+    "KFC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "popeyes",
+   "name": "Popeyes",
+   "category": "takeaway",
+   "aliases": [
+    "POPEYES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_gym_group",
+   "name": "The Gym Group",
+   "category": "health",
+   "aliases": [
+    "THE GYM GROUP",
+    "THE GYM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "savers",
+   "name": "Savers",
+   "category": "personal_care",
+   "aliases": [
+    "SAVERS",
+    "SAVERS HEALTH & BEAUTY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "o2_arena",
+   "name": "The O2 arena",
+   "category": "entertainment",
+   "aliases": [
+    "O2 ARENA",
+    "THE O2 ARENA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "national_theatre",
+   "name": "National Theatre",
+   "category": "entertainment",
+   "aliases": [
+    "NATIONAL THEATRE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lw_theatres",
+   "name": "LW Theatres",
+   "category": "entertainment",
+   "aliases": [
+    "LW THEATRES",
+    "LW THEATRES GROUP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "spar",
+   "name": "Spar",
+   "category": "groceries",
+   "aliases": [
+    "SPAR",
+    "SPAR UK",
+    "EUROSPAR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nisa",
+   "name": "Nisa",
+   "category": "groceries",
+   "aliases": [
+    "NISA",
+    "NISA LOCAL",
+    "NISA EXTRA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "londis",
+   "name": "Londis",
+   "category": "groceries",
+   "aliases": [
+    "LONDIS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "budgens",
+   "name": "Budgens",
+   "category": "groceries",
+   "aliases": [
+    "BUDGENS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "costcutter",
+   "name": "Costcutter",
+   "category": "groceries",
+   "aliases": [
+    "COSTCUTTER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "one_stop",
+   "name": "One Stop",
+   "category": "groceries",
+   "aliases": [
+    "ONE STOP",
+    "ONE STOP STORES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "premier_stores",
+   "name": "Premier",
+   "category": "groceries",
+   "aliases": [
+    "PREMIER STORES",
+    "PREMIER CONVENIENCE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mccolls",
+   "name": "McColl's",
+   "category": "groceries",
+   "aliases": [
+    "MCCOLLS",
+    "MCCOLL'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "whole_foods",
+   "name": "Whole Foods Market",
+   "category": "groceries",
+   "aliases": [
+    "WHOLE FOODS",
+    "WHOLEFOODS",
+    "WHOLE FOODS MARKET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "planet_organic",
+   "name": "Planet Organic",
+   "category": "groceries",
+   "aliases": [
+    "PLANET ORGANIC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "as_nature_intended",
+   "name": "As Nature Intended",
+   "category": "groceries",
+   "aliases": [
+    "AS NATURE INTENDED"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "booths",
+   "name": "Booths",
+   "category": "groceries",
+   "aliases": [
+    "BOOTHS",
+    "E H BOOTH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "farmfoods",
+   "name": "Farmfoods",
+   "category": "groceries",
+   "aliases": [
+    "FARMFOODS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "heron_foods",
+   "name": "Heron Foods",
+   "category": "groceries",
+   "aliases": [
+    "HERON FOODS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "fultons_foods",
+   "name": "Fultons Foods",
+   "category": "groceries",
+   "aliases": [
+    "FULTONS FOODS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "getir",
+   "name": "Getir",
+   "category": "groceries",
+   "aliases": [
+    "GETIR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gorillas",
+   "name": "Gorillas",
+   "category": "groceries",
+   "aliases": [
+    "GORILLAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zapp",
+   "name": "Zapp",
+   "category": "groceries",
+   "aliases": [
+    "ZAPP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gopuff",
+   "name": "Gopuff",
+   "category": "groceries",
+   "aliases": [
+    "GOPUFF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "costco",
+   "name": "Costco",
+   "category": "groceries",
+   "aliases": [
+    "COSTCO",
+    "COSTCO WHOLESALE",
+    "COSTCO ONLINE"
+   ],
+   "always_review": false,
+   "variants": [
+    {
+     "aliases": [
+      "COSTCO PETROL",
+      "COSTCO FUEL"
+     ],
+     "category": "car_fuel"
+    }
+   ]
+  },
+  {
+   "id": "makro",
+   "name": "Makro",
+   "category": "groceries",
+   "aliases": [
+    "MAKRO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "booker",
+   "name": "Booker",
+   "category": "groceries",
+   "aliases": [
+    "BOOKER WHOLESALE",
+    "BOOKER LTD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "oddbins",
+   "name": "Oddbins",
+   "category": "groceries",
+   "aliases": [
+    "ODDBINS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "majestic_wine",
+   "name": "Majestic Wine",
+   "category": "groceries",
+   "aliases": [
+    "MAJESTIC WINE",
+    "MAJESTIC WINE WAREHOUSES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "virgin_wines",
+   "name": "Virgin Wines",
+   "category": "groceries",
+   "aliases": [
+    "VIRGIN WINES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "naked_wines",
+   "name": "Naked Wines",
+   "category": "groceries",
+   "aliases": [
+    "NAKED WINES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "laithwaites",
+   "name": "Laithwaites",
+   "category": "groceries",
+   "aliases": [
+    "LAITHWAITES",
+    "LAITHWAITE'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bargain_booze",
+   "name": "Bargain Booze",
+   "category": "groceries",
+   "aliases": [
+    "BARGAIN BOOZE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wine_rack",
+   "name": "Wine Rack",
+   "category": "groceries",
+   "aliases": [
+    "WINE RACK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hello_fresh",
+   "name": "HelloFresh",
+   "category": "groceries",
+   "aliases": [
+    "HELLOFRESH",
+    "HELLO FRESH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gousto",
+   "name": "Gousto",
+   "category": "groceries",
+   "aliases": [
+    "GOUSTO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mindful_chef",
+   "name": "Mindful Chef",
+   "category": "groceries",
+   "aliases": [
+    "MINDFUL CHEF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "abel_and_cole",
+   "name": "Abel & Cole",
+   "category": "groceries",
+   "aliases": [
+    "ABEL & COLE",
+    "ABEL AND COLE",
+    "ABEL&COLE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "riverford",
+   "name": "Riverford",
+   "category": "groceries",
+   "aliases": [
+    "RIVERFORD",
+    "RIVERFORD ORGANIC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "milk_and_more",
+   "name": "Milk & More",
+   "category": "groceries",
+   "aliases": [
+    "MILK & MORE",
+    "MILK AND MORE",
+    "MILKANDMORE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "eataly",
+   "name": "Eataly",
+   "category": "groceries",
+   "aliases": [
+    "EATALY",
+    "EATALY RETAIL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "fortnum",
+   "name": "Fortnum & Mason",
+   "category": "groceries",
+   "aliases": [
+    "FORTNUM & MASON",
+    "FORTNUM AND MASON",
+    "FORTNUMS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "harrods",
+   "name": "Harrods",
+   "category": "shopping",
+   "aliases": [
+    "HARRODS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "selfridges",
+   "name": "Selfridges",
+   "category": "shopping",
+   "aliases": [
+    "SELFRIDGES",
+    "SELFRIDGES & CO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "whittard",
+   "name": "Whittard of Chelsea",
+   "category": "groceries",
+   "aliases": [
+    "WHITTARD",
+    "WHITTARD OF CHELSEA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hotel_chocolat",
+   "name": "Hotel Chocolat",
+   "category": "groceries",
+   "aliases": [
+    "HOTEL CHOCOLAT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "thorntons",
+   "name": "Thorntons",
+   "category": "groceries",
+   "aliases": [
+    "THORNTONS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lindt",
+   "name": "Lindt",
+   "category": "groceries",
+   "aliases": [
+    "LINDT",
+    "LINDT & SPRUNGLI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "holland_and_barrett",
+   "name": "Holland & Barrett",
+   "category": "health",
+   "aliases": [
+    "HOLLAND & BARRETT",
+    "HOLLAND AND BARRETT",
+    "HOLLAND&BARRETT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "myprotein",
+   "name": "Myprotein",
+   "category": "health",
+   "aliases": [
+    "MYPROTEIN",
+    "MY PROTEIN",
+    "THG NUTRITION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gails",
+   "name": "Gail's",
+   "category": "coffee_snacks",
+   "aliases": [
+    "GAIL'S",
+    "GAILS",
+    "GAILS BAKERY",
+    "GAIL'S BAKERY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "paul_bakery",
+   "name": "Paul",
+   "category": "coffee_snacks",
+   "aliases": [
+    "PAUL UK",
+    "PAUL BAKERY",
+    "PAUL LTD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "le_pain_quotidien",
+   "name": "Le Pain Quotidien",
+   "category": "eating_out",
+   "aliases": [
+    "LE PAIN QUOTIDIEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "black_sheep_coffee",
+   "name": "Black Sheep Coffee",
+   "category": "coffee_snacks",
+   "aliases": [
+    "BLACK SHEEP COFFEE",
+    "BLACK SHEEP COF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "joe_and_the_juice",
+   "name": "Joe & the Juice",
+   "category": "coffee_snacks",
+   "aliases": [
+    "JOE & THE JUICE",
+    "JOE AND THE JUICE",
+    "JOE&THE JUICE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "grind_coffee",
+   "name": "Grind",
+   "category": "coffee_snacks",
+   "aliases": [
+    "GRIND COFFEE",
+    "GRIND & CO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "department_of_coffee",
+   "name": "Department of Coffee",
+   "category": "coffee_snacks",
+   "aliases": [
+    "DEPARTMENT OF COFFEE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "coffee_number_1",
+   "name": "Coffee#1",
+   "category": "coffee_snacks",
+   "aliases": [
+    "COFFEE#1",
+    "COFFEE 1",
+    "COFFEE NUMBER 1"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "harris_and_hoole",
+   "name": "Harris + Hoole",
+   "category": "coffee_snacks",
+   "aliases": [
+    "HARRIS + HOOLE",
+    "HARRIS AND HOOLE",
+    "HARRIS HOOLE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ole_and_steen",
+   "name": "Ole & Steen",
+   "category": "coffee_snacks",
+   "aliases": [
+    "OLE & STEEN",
+    "OLE AND STEEN",
+    "OLE&STEEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "konditor",
+   "name": "Konditor",
+   "category": "coffee_snacks",
+   "aliases": [
+    "KONDITOR",
+    "KONDITOR & COOK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "crosstown",
+   "name": "Crosstown",
+   "category": "coffee_snacks",
+   "aliases": [
+    "CROSSTOWN",
+    "CROSSTOWN DOUGHNUTS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "krispy_kreme",
+   "name": "Krispy Kreme",
+   "category": "coffee_snacks",
+   "aliases": [
+    "KRISPY KREME"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dunkin",
+   "name": "Dunkin'",
+   "category": "coffee_snacks",
+   "aliases": [
+    "DUNKIN",
+    "DUNKIN DONUTS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tim_hortons",
+   "name": "Tim Hortons",
+   "category": "coffee_snacks",
+   "aliases": [
+    "TIM HORTONS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "upper_crust",
+   "name": "Upper Crust",
+   "category": "coffee_snacks",
+   "aliases": [
+    "UPPER CRUST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ritazza",
+   "name": "Ritazza",
+   "category": "coffee_snacks",
+   "aliases": [
+    "RITAZZA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ssp",
+   "name": "SSP (station and airport food)",
+   "category": "coffee_snacks",
+   "aliases": [
+    "SSP",
+    "SSP UK",
+    "SSP GROUP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "whsmith",
+   "name": "WHSmith",
+   "category": "shopping",
+   "aliases": [
+    "WHSMITH",
+    "WH SMITH",
+    "W H SMITH",
+    "WHSMITHS",
+    "W H SMITH LIMITED"
+   ],
+   "always_review": false,
+   "variants": [
+    {
+     "aliases": [
+      "WH SMITH TRAVEL",
+      "W H SMITH TRAVEL",
+      "WHSMITH TRAVEL",
+      "W H SMITH EUROPE TRAVEL"
+     ],
+     "category": "coffee_snacks",
+     "name": "WHSmith Travel"
+    }
+   ]
+  },
+  {
+   "id": "millies_cookies",
+   "name": "Millie's Cookies",
+   "category": "coffee_snacks",
+   "aliases": [
+    "MILLIES COOKIES",
+    "MILLIE'S COOKIES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ben_and_jerrys",
+   "name": "Ben & Jerry's",
+   "category": "coffee_snacks",
+   "aliases": [
+    "BEN & JERRYS",
+    "BEN AND JERRYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "auntie_annes",
+   "name": "Auntie Anne's",
+   "category": "coffee_snacks",
+   "aliases": [
+    "AUNTIE ANNES",
+    "AUNTIE ANNE'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cinnabon",
+   "name": "Cinnabon",
+   "category": "coffee_snacks",
+   "aliases": [
+    "CINNABON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "caffe_concerto",
+   "name": "Caffè Concerto",
+   "category": "coffee_snacks",
+   "aliases": [
+    "CAFFE CONCERTO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "puccinos",
+   "name": "Puccino's",
+   "category": "coffee_snacks",
+   "aliases": [
+    "PUCCINOS",
+    "PUCCINO'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "taylor_st",
+   "name": "Taylor St Baristas",
+   "category": "coffee_snacks",
+   "aliases": [
+    "TAYLOR ST BARISTAS",
+    "TAYLOR STREET BARISTAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "watch_house",
+   "name": "WatchHouse",
+   "category": "coffee_snacks",
+   "aliases": [
+    "WATCHHOUSE",
+    "WATCH HOUSE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "notes_coffee",
+   "name": "Notes Coffee",
+   "category": "coffee_snacks",
+   "aliases": [
+    "NOTES COFFEE",
+    "NOTES COFFEE ROASTERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kaffeine",
+   "name": "Kaffeine",
+   "category": "coffee_snacks",
+   "aliases": [
+    "KAFFEINE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "change_please",
+   "name": "Change Please",
+   "category": "coffee_snacks",
+   "aliases": [
+    "CHANGE PLEASE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wenzels",
+   "name": "Wenzel's",
+   "category": "coffee_snacks",
+   "aliases": [
+    "WENZELS",
+    "WENZEL'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "birds_bakery",
+   "name": "Birds Bakery",
+   "category": "coffee_snacks",
+   "aliases": [
+    "BIRDS BAKERY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cooplands",
+   "name": "Cooplands",
+   "category": "coffee_snacks",
+   "aliases": [
+    "COOPLANDS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pophams",
+   "name": "Pophams",
+   "category": "coffee_snacks",
+   "aliases": [
+    "POPHAMS",
+    "POPHAMS BAKERY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bread_ahead",
+   "name": "Bread Ahead",
+   "category": "coffee_snacks",
+   "aliases": [
+    "BREAD AHEAD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "vending",
+   "name": "Vending machines",
+   "category": "coffee_snacks",
+   "aliases": [
+    "DECORUM VENDING",
+    "SELECTA",
+    "SELECTA UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zizzi",
+   "name": "Zizzi",
+   "category": "eating_out",
+   "aliases": [
+    "ZIZZI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ask_italian",
+   "name": "ASK Italian",
+   "category": "eating_out",
+   "aliases": [
+    "ASK ITALIAN",
+    "ASK RESTAURANT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "prezzo",
+   "name": "Prezzo",
+   "category": "eating_out",
+   "aliases": [
+    "PREZZO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bella_italia",
+   "name": "Bella Italia",
+   "category": "eating_out",
+   "aliases": [
+    "BELLA ITALIA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "carluccios",
+   "name": "Carluccio's",
+   "category": "eating_out",
+   "aliases": [
+    "CARLUCCIOS",
+    "CARLUCCIO'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "franco_manca",
+   "name": "Franco Manca",
+   "category": "eating_out",
+   "aliases": [
+    "FRANCO MANCA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "honest_burgers",
+   "name": "Honest Burgers",
+   "category": "eating_out",
+   "aliases": [
+    "HONEST BURGERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "byron",
+   "name": "Byron",
+   "category": "eating_out",
+   "aliases": [
+    "BYRON",
+    "BYRON HAMBURGERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gbk",
+   "name": "Gourmet Burger Kitchen",
+   "category": "eating_out",
+   "aliases": [
+    "GBK",
+    "GOURMET BURGER KITCHEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "five_guys",
+   "name": "Five Guys",
+   "category": "eating_out",
+   "aliases": [
+    "FIVE GUYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "shake_shack",
+   "name": "Shake Shack",
+   "category": "eating_out",
+   "aliases": [
+    "SHAKE SHACK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "patty_and_bun",
+   "name": "Patty & Bun",
+   "category": "eating_out",
+   "aliases": [
+    "PATTY & BUN",
+    "PATTY AND BUN",
+    "PATTY&BUN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bleecker",
+   "name": "Bleecker Burger",
+   "category": "eating_out",
+   "aliases": [
+    "BLEECKER",
+    "BLEECKER ST",
+    "BLEECKER BURGER",
+    "BLEECKER ST BURGER",
+    "BLEECKER ST. BURGER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "leon",
+   "name": "Leon",
+   "category": "eating_out",
+   "aliases": [
+    "LEON RESTAURANTS",
+    "LEON NATURALLY FAST",
+    "LEON FAST FOOD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tortilla",
+   "name": "Tortilla",
+   "category": "eating_out",
+   "aliases": [
+    "TORTILLA",
+    "TORTILLA MEXICAN GRILL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "chipotle",
+   "name": "Chipotle",
+   "category": "eating_out",
+   "aliases": [
+    "CHIPOTLE",
+    "CHIPOTLE MEXICAN GRILL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wahaca",
+   "name": "Wahaca",
+   "category": "eating_out",
+   "aliases": [
+    "WAHACA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "las_iguanas",
+   "name": "Las Iguanas",
+   "category": "eating_out",
+   "aliases": [
+    "LAS IGUANAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "chiquito",
+   "name": "Chiquito",
+   "category": "eating_out",
+   "aliases": [
+    "CHIQUITO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tgi_fridays",
+   "name": "TGI Fridays",
+   "category": "eating_out",
+   "aliases": [
+    "TGI FRIDAYS",
+    "TGI FRIDAY'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "frankie_and_bennys",
+   "name": "Frankie & Benny's",
+   "category": "eating_out",
+   "aliases": [
+    "FRANKIE & BENNYS",
+    "FRANKIE AND BENNYS",
+    "FRANKIE & BENNY'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "harvester",
+   "name": "Harvester",
+   "category": "eating_out",
+   "aliases": [
+    "HARVESTER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "toby_carvery",
+   "name": "Toby Carvery",
+   "category": "eating_out",
+   "aliases": [
+    "TOBY CARVERY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "beefeater",
+   "name": "Beefeater",
+   "category": "eating_out",
+   "aliases": [
+    "BEEFEATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "brewers_fayre",
+   "name": "Brewers Fayre",
+   "category": "eating_out",
+   "aliases": [
+    "BREWERS FAYRE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "miller_and_carter",
+   "name": "Miller & Carter",
+   "category": "eating_out",
+   "aliases": [
+    "MILLER & CARTER",
+    "MILLER AND CARTER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hawksmoor",
+   "name": "Hawksmoor",
+   "category": "eating_out",
+   "aliases": [
+    "HAWKSMOOR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gaucho",
+   "name": "Gaucho",
+   "category": "eating_out",
+   "aliases": [
+    "GAUCHO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "flat_iron",
+   "name": "Flat Iron",
+   "category": "eating_out",
+   "aliases": [
+    "FLAT IRON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dishoom",
+   "name": "Dishoom",
+   "category": "eating_out",
+   "aliases": [
+    "DISHOOM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mowgli",
+   "name": "Mowgli",
+   "category": "eating_out",
+   "aliases": [
+    "MOWGLI",
+    "MOWGLI STREET FOOD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bills_restaurant",
+   "name": "Bill's",
+   "category": "eating_out",
+   "aliases": [
+    "BILLS RESTAURANT",
+    "BILL'S RESTAURANT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cote",
+   "name": "Côte Brasserie",
+   "category": "eating_out",
+   "aliases": [
+    "COTE BRASSERIE",
+    "COTE RESTAURANTS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cafe_rouge",
+   "name": "Café Rouge",
+   "category": "eating_out",
+   "aliases": [
+    "CAFE ROUGE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_ivy",
+   "name": "The Ivy",
+   "category": "eating_out",
+   "aliases": [
+    "THE IVY",
+    "IVY COLLECTION",
+    "THE IVY COLLECTION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dirty_martini",
+   "name": "Dirty Martini",
+   "category": "pubs_bars",
+   "aliases": [
+    "DIRTY MARTINI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "yo_sushi",
+   "name": "YO! Sushi",
+   "category": "eating_out",
+   "aliases": [
+    "YO SUSHI",
+    "YO! SUSHI",
+    "YOSUSHI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wasabi",
+   "name": "Wasabi",
+   "category": "takeaway",
+   "aliases": [
+    "WASABI",
+    "WASABI SUSHI & BENTO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sushi_samba",
+   "name": "Sushisamba",
+   "category": "eating_out",
+   "aliases": [
+    "SUSHISAMBA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "busaba",
+   "name": "Busaba",
+   "category": "eating_out",
+   "aliases": [
+    "BUSABA",
+    "BUSABA EATHAI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rosas_thai",
+   "name": "Rosa's Thai",
+   "category": "eating_out",
+   "aliases": [
+    "ROSAS THAI",
+    "ROSA'S THAI",
+    "ROSAS THAI CAFE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "banana_tree",
+   "name": "Banana Tree",
+   "category": "eating_out",
+   "aliases": [
+    "BANANA TREE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "giraffe",
+   "name": "Giraffe",
+   "category": "eating_out",
+   "aliases": [
+    "GIRAFFE RESTAURANT",
+    "GIRAFFE WORLD KITCHEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pho",
+   "name": "Pho",
+   "category": "eating_out",
+   "aliases": [
+    "PHO RESTAURANT",
+    "PHO LTD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kricket",
+   "name": "Kricket",
+   "category": "eating_out",
+   "aliases": [
+    "KRICKET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bao",
+   "name": "Bao",
+   "category": "eating_out",
+   "aliases": [
+    "BAO LONDON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hoppers",
+   "name": "Hoppers",
+   "category": "eating_out",
+   "aliases": [
+    "HOPPERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "padella",
+   "name": "Padella",
+   "category": "eating_out",
+   "aliases": [
+    "PADELLA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pizza_pilgrims",
+   "name": "Pizza Pilgrims",
+   "category": "eating_out",
+   "aliases": [
+    "PIZZA PILGRIMS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rudys_pizza",
+   "name": "Rudy's Pizza",
+   "category": "eating_out",
+   "aliases": [
+    "RUDYS PIZZA",
+    "RUDY'S PIZZA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pizza_hut",
+   "name": "Pizza Hut",
+   "category": "eating_out",
+   "aliases": [
+    "PIZZA HUT",
+    "PIZZAHUT"
+   ],
+   "always_review": false,
+   "variants": [
+    {
+     "aliases": [
+      "PIZZA HUT DELIVERY",
+      "PIZZA HUT DELIVERY UK"
+     ],
+     "category": "takeaway",
+     "name": "Pizza Hut Delivery"
+    }
+   ]
+  },
+  {
+   "id": "brewdog",
+   "name": "BrewDog",
+   "category": "pubs_bars",
+   "aliases": [
+    "BREWDOG"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cosy_club",
+   "name": "Cosy Club",
+   "category": "eating_out",
+   "aliases": [
+    "COSY CLUB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "turtle_bay",
+   "name": "Turtle Bay",
+   "category": "eating_out",
+   "aliases": [
+    "TURTLE BAY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_breakfast_club",
+   "name": "The Breakfast Club",
+   "category": "eating_out",
+   "aliases": [
+    "THE BREAKFAST CLUB",
+    "BREAKFAST CLUB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "megans",
+   "name": "Megan's",
+   "category": "eating_out",
+   "aliases": [
+    "MEGANS",
+    "MEGAN'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "caravan",
+   "name": "Caravan",
+   "category": "eating_out",
+   "aliases": [
+    "CARAVAN RESTAURANTS",
+    "CARAVAN KINGS CROSS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gordon_ramsay",
+   "name": "Gordon Ramsay Restaurants",
+   "category": "eating_out",
+   "aliases": [
+    "GORDON RAMSAY",
+    "GORDON RAMSAY RESTAURANTS",
+    "BREAD STREET KITCHEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bone_daddies",
+   "name": "Bone Daddies",
+   "category": "eating_out",
+   "aliases": [
+    "BONE DADDIES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kanada_ya",
+   "name": "Kanada-Ya",
+   "category": "eating_out",
+   "aliases": [
+    "KANADA-YA",
+    "KANADA YA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tonkotsu",
+   "name": "Tonkotsu",
+   "category": "eating_out",
+   "aliases": [
+    "TONKOTSU"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pizza_union",
+   "name": "Pizza Union",
+   "category": "eating_out",
+   "aliases": [
+    "PIZZA UNION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "boxpark",
+   "name": "Boxpark",
+   "category": "eating_out",
+   "aliases": [
+    "BOXPARK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mercato_metropolitano",
+   "name": "Mercato Metropolitano",
+   "category": "eating_out",
+   "aliases": [
+    "MERCATO METROPOLITANO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "time_out_market",
+   "name": "Time Out Market",
+   "category": "eating_out",
+   "aliases": [
+    "TIME OUT MARKET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sticks_n_sushi",
+   "name": "Sticks'n'Sushi",
+   "category": "eating_out",
+   "aliases": [
+    "STICKS N SUSHI",
+    "STICKS'N'SUSHI",
+    "STICKSNSUSHI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "burger_king",
+   "name": "Burger King",
+   "category": "takeaway",
+   "aliases": [
+    "BURGER KING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "subway",
+   "name": "Subway",
+   "category": "takeaway",
+   "aliases": [
+    "SUBWAY",
+    "SUBWAY SANDWICHES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dominos",
+   "name": "Domino's",
+   "category": "takeaway",
+   "aliases": [
+    "DOMINOS",
+    "DOMINO'S",
+    "DOMINOS PIZZA",
+    "DOMINO'S PIZZA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "papa_johns",
+   "name": "Papa John's",
+   "category": "takeaway",
+   "aliases": [
+    "PAPA JOHNS",
+    "PAPA JOHN'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "taco_bell",
+   "name": "Taco Bell",
+   "category": "takeaway",
+   "aliases": [
+    "TACO BELL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wingstop",
+   "name": "Wingstop",
+   "category": "takeaway",
+   "aliases": [
+    "WINGSTOP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "chicken_cottage",
+   "name": "Chicken Cottage",
+   "category": "takeaway",
+   "aliases": [
+    "CHICKEN COTTAGE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "german_doner",
+   "name": "German Doner Kebab",
+   "category": "takeaway",
+   "aliases": [
+    "GERMAN DONER KEBAB",
+    "GDK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "crussh",
+   "name": "Crussh",
+   "category": "coffee_snacks",
+   "aliases": [
+    "CRUSSH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tossed",
+   "name": "Tossed",
+   "category": "takeaway",
+   "aliases": [
+    "TOSSED"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "chopstix",
+   "name": "Chopstix",
+   "category": "takeaway",
+   "aliases": [
+    "CHOPSTIX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "abokado",
+   "name": "Abokado",
+   "category": "takeaway",
+   "aliases": [
+    "ABOKADO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "farmer_j",
+   "name": "Farmer J",
+   "category": "takeaway",
+   "aliases": [
+    "FARMER J"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "salad_project",
+   "name": "The Salad Project",
+   "category": "takeaway",
+   "aliases": [
+    "THE SALAD PROJECT",
+    "THE SALAD PROJE",
+    "SALAD PROJECT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pod_food",
+   "name": "Pod",
+   "category": "takeaway",
+   "aliases": [
+    "POD FOOD",
+    "POD LONDON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "detox_kitchen",
+   "name": "Detox Kitchen",
+   "category": "takeaway",
+   "aliases": [
+    "DETOX KITCHEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ole_pasta",
+   "name": "Ole Pasta",
+   "category": "takeaway",
+   "aliases": [
+    "OLE PASTA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "chilango",
+   "name": "Chilango",
+   "category": "takeaway",
+   "aliases": [
+    "CHILANGO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "barburrito",
+   "name": "Barburrito",
+   "category": "takeaway",
+   "aliases": [
+    "BARBURRITO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "poke_house",
+   "name": "Pokē House",
+   "category": "takeaway",
+   "aliases": [
+    "POKE HOUSE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "island_poke",
+   "name": "Island Poké",
+   "category": "takeaway",
+   "aliases": [
+    "ISLAND POKE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "too_good_to_go",
+   "name": "Too Good To Go",
+   "category": "takeaway",
+   "aliases": [
+    "TOO GOOD TO GO",
+    "TOOGOODTOGO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dixy_chicken",
+   "name": "Dixy Chicken",
+   "category": "takeaway",
+   "aliases": [
+    "DIXY CHICKEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "morleys",
+   "name": "Morley's",
+   "category": "takeaway",
+   "aliases": [
+    "MORLEYS CHICKEN",
+    "MORLEY'S CHICKEN",
+    "MORLEYS FRIED CHICKEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sams_chicken",
+   "name": "Sam's Chicken",
+   "category": "takeaway",
+   "aliases": [
+    "SAMS CHICKEN",
+    "SAM'S CHICKEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "favorite_chicken",
+   "name": "Favorite Chicken",
+   "category": "takeaway",
+   "aliases": [
+    "FAVORITE CHICKEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "benitos_hat",
+   "name": "Benito's Hat",
+   "category": "takeaway",
+   "aliases": [
+    "BENITOS HAT",
+    "BENITO'S HAT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bagel_factory",
+   "name": "Bagel Factory",
+   "category": "coffee_snacks",
+   "aliases": [
+    "BAGEL FACTORY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pizza_go_go",
+   "name": "Pizza GoGo",
+   "category": "takeaway",
+   "aliases": [
+    "PIZZA GOGO",
+    "PIZZA GO GO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "little_caesars",
+   "name": "Little Caesars",
+   "category": "takeaway",
+   "aliases": [
+    "LITTLE CAESARS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wimpy",
+   "name": "Wimpy",
+   "category": "takeaway",
+   "aliases": [
+    "WIMPY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "slim_chickens",
+   "name": "Slim Chickens",
+   "category": "takeaway",
+   "aliases": [
+    "SLIM CHICKENS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ottolenghi",
+   "name": "Ottolenghi",
+   "category": "eating_out",
+   "aliases": [
+    "OTTOLENGHI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "greene_king",
+   "name": "Greene King",
+   "category": "pubs_bars",
+   "aliases": [
+    "GREENE KING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "fullers",
+   "name": "Fuller's",
+   "category": "pubs_bars",
+   "aliases": [
+    "FULLERS",
+    "FULLER'S",
+    "FULLER SMITH & TURNER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "youngs",
+   "name": "Young's",
+   "category": "pubs_bars",
+   "aliases": [
+    "YOUNGS PUB",
+    "YOUNG'S PUB",
+    "YOUNG & CO",
+    "YOUNGS & CO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nicholsons",
+   "name": "Nicholson's",
+   "category": "pubs_bars",
+   "aliases": [
+    "NICHOLSONS",
+    "NICHOLSON'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "samuel_smith",
+   "name": "Samuel Smith",
+   "category": "pubs_bars",
+   "aliases": [
+    "SAMUEL SMITH",
+    "SAM SMITHS",
+    "SAMUEL SMITHS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mitchells_and_butlers",
+   "name": "Mitchells & Butlers",
+   "category": "pubs_bars",
+   "aliases": [
+    "MITCHELLS & BUTLERS",
+    "MITCHELLS AND BUTLERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "all_bar_one",
+   "name": "All Bar One",
+   "category": "pubs_bars",
+   "aliases": [
+    "ALL BAR ONE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "slug_and_lettuce",
+   "name": "Slug & Lettuce",
+   "category": "pubs_bars",
+   "aliases": [
+    "SLUG & LETTUCE",
+    "SLUG AND LETTUCE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "be_at_one",
+   "name": "Be At One",
+   "category": "pubs_bars",
+   "aliases": [
+    "BE AT ONE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "revolution",
+   "name": "Revolution",
+   "category": "pubs_bars",
+   "aliases": [
+    "REVOLUTION BAR",
+    "REVOLUTION BARS",
+    "REVOLUCION DE CUBA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "walkabout",
+   "name": "Walkabout",
+   "category": "pubs_bars",
+   "aliases": [
+    "WALKABOUT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "o_neills",
+   "name": "O'Neill's",
+   "category": "pubs_bars",
+   "aliases": [
+    "O'NEILLS",
+    "ONEILLS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "browns",
+   "name": "Browns",
+   "category": "eating_out",
+   "aliases": [
+    "BROWNS BRASSERIE",
+    "BROWNS RESTAURANT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "stonegate",
+   "name": "Stonegate",
+   "category": "pubs_bars",
+   "aliases": [
+    "STONEGATE",
+    "STONEGATE PUB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "marstons",
+   "name": "Marston's",
+   "category": "pubs_bars",
+   "aliases": [
+    "MARSTONS",
+    "MARSTON'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "st_austell",
+   "name": "St Austell",
+   "category": "pubs_bars",
+   "aliases": [
+    "ST AUSTELL BREWERY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "shepherd_neame",
+   "name": "Shepherd Neame",
+   "category": "pubs_bars",
+   "aliases": [
+    "SHEPHERD NEAME"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "craft_beer_co",
+   "name": "The Craft Beer Co",
+   "category": "pubs_bars",
+   "aliases": [
+    "CRAFT BEER CO",
+    "THE CRAFT BEER CO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bounce_ping_pong",
+   "name": "Bounce",
+   "category": "entertainment",
+   "aliases": [
+    "BOUNCE PING PONG",
+    "BOUNCE LONDON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "flight_club",
+   "name": "Flight Club",
+   "category": "entertainment",
+   "aliases": [
+    "FLIGHT CLUB",
+    "FLIGHTCLUB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "puttshack",
+   "name": "Puttshack",
+   "category": "entertainment",
+   "aliases": [
+    "PUTTSHACK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "swingers",
+   "name": "Swingers",
+   "category": "entertainment",
+   "aliases": [
+    "SWINGERS",
+    "SWINGERS CRAZY GOLF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "electric_shuffle",
+   "name": "Electric Shuffle",
+   "category": "entertainment",
+   "aliases": [
+    "ELECTRIC SHUFFLE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "roxy_ball_room",
+   "name": "Roxy Ball Room",
+   "category": "entertainment",
+   "aliases": [
+    "ROXY BALL ROOM",
+    "ROXY LEISURE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hollywood_bowl",
+   "name": "Hollywood Bowl",
+   "category": "entertainment",
+   "aliases": [
+    "HOLLYWOOD BOWL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tenpin",
+   "name": "Tenpin",
+   "category": "entertainment",
+   "aliases": [
+    "TENPIN",
+    "TEN PIN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lane7",
+   "name": "Lane7",
+   "category": "entertainment",
+   "aliases": [
+    "LANE7",
+    "LANE 7"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "next_retail",
+   "name": "Next",
+   "category": "shopping",
+   "aliases": [
+    "NEXT RETAIL",
+    "NEXT PLC",
+    "NEXT DIRECTORY",
+    "NEXT ONLINE",
+    "NEXT STORES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "h_and_m",
+   "name": "H&M",
+   "category": "shopping",
+   "aliases": [
+    "H&M",
+    "H & M",
+    "H AND M",
+    "HENNES & MAURITZ",
+    "HENNES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cos",
+   "name": "COS",
+   "category": "shopping",
+   "aliases": [
+    "COS STORES",
+    "COS LTD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "arket",
+   "name": "Arket",
+   "category": "shopping",
+   "aliases": [
+    "ARKET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "weekday",
+   "name": "Weekday",
+   "category": "shopping",
+   "aliases": [
+    "WEEKDAY STORES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "massimo_dutti",
+   "name": "Massimo Dutti",
+   "category": "shopping",
+   "aliases": [
+    "MASSIMO DUTTI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pull_and_bear",
+   "name": "Pull&Bear",
+   "category": "shopping",
+   "aliases": [
+    "PULL&BEAR",
+    "PULL & BEAR",
+    "PULL AND BEAR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bershka",
+   "name": "Bershka",
+   "category": "shopping",
+   "aliases": [
+    "BERSHKA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mango",
+   "name": "Mango",
+   "category": "shopping",
+   "aliases": [
+    "MANGO UK",
+    "MANGO STORE",
+    "MANGO ONLINE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gap",
+   "name": "Gap",
+   "category": "shopping",
+   "aliases": [
+    "GAP STORES",
+    "GAP UK",
+    "GAP ONLINE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "river_island",
+   "name": "River Island",
+   "category": "shopping",
+   "aliases": [
+    "RIVER ISLAND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "new_look",
+   "name": "New Look",
+   "category": "shopping",
+   "aliases": [
+    "NEW LOOK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "topshop",
+   "name": "Topshop",
+   "category": "shopping",
+   "aliases": [
+    "TOPSHOP",
+    "TOPMAN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tk_maxx",
+   "name": "TK Maxx",
+   "category": "shopping",
+   "aliases": [
+    "TK MAXX",
+    "TKMAXX",
+    "TJX UK",
+    "TJX EUROPE"
+   ],
+   "always_review": false,
+   "variants": [
+    {
+     "aliases": [
+      "HOMESENSE"
+     ],
+     "category": "household",
+     "name": "Homesense"
+    }
+   ]
+  },
+  {
+   "id": "matalan",
+   "name": "Matalan",
+   "category": "shopping",
+   "aliases": [
+    "MATALAN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tu_clothing",
+   "name": "TU Clothing",
+   "category": "shopping",
+   "aliases": [
+    "TU CLOTHING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "fat_face",
+   "name": "FatFace",
+   "category": "shopping",
+   "aliases": [
+    "FAT FACE",
+    "FATFACE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "white_stuff",
+   "name": "White Stuff",
+   "category": "shopping",
+   "aliases": [
+    "WHITE STUFF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "seasalt",
+   "name": "Seasalt Cornwall",
+   "category": "shopping",
+   "aliases": [
+    "SEASALT",
+    "SEASALT CORNWALL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "joules",
+   "name": "Joules",
+   "category": "shopping",
+   "aliases": [
+    "JOULES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "boden",
+   "name": "Boden",
+   "category": "shopping",
+   "aliases": [
+    "BODEN",
+    "JP BODEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jigsaw",
+   "name": "Jigsaw",
+   "category": "shopping",
+   "aliases": [
+    "JIGSAW"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "reiss",
+   "name": "Reiss",
+   "category": "shopping",
+   "aliases": [
+    "REISS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ted_baker",
+   "name": "Ted Baker",
+   "category": "shopping",
+   "aliases": [
+    "TED BAKER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hobbs",
+   "name": "Hobbs",
+   "category": "shopping",
+   "aliases": [
+    "HOBBS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "whistles",
+   "name": "Whistles",
+   "category": "shopping",
+   "aliases": [
+    "WHISTLES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "phase_eight",
+   "name": "Phase Eight",
+   "category": "shopping",
+   "aliases": [
+    "PHASE EIGHT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "monsoon",
+   "name": "Monsoon",
+   "category": "shopping",
+   "aliases": [
+    "MONSOON",
+    "MONSOON ACCESSORIZE",
+    "ACCESSORIZE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "oasis",
+   "name": "Oasis",
+   "category": "shopping",
+   "aliases": [
+    "OASIS STORES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "superdry",
+   "name": "Superdry",
+   "category": "shopping",
+   "aliases": [
+    "SUPERDRY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jack_wills",
+   "name": "Jack Wills",
+   "category": "shopping",
+   "aliases": [
+    "JACK WILLS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hollister",
+   "name": "Hollister",
+   "category": "shopping",
+   "aliases": [
+    "HOLLISTER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "abercrombie",
+   "name": "Abercrombie & Fitch",
+   "category": "shopping",
+   "aliases": [
+    "ABERCROMBIE",
+    "ABERCROMBIE & FITCH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "levis",
+   "name": "Levi's",
+   "category": "shopping",
+   "aliases": [
+    "LEVIS",
+    "LEVI'S",
+    "LEVI STRAUSS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "urban_outfitters",
+   "name": "Urban Outfitters",
+   "category": "shopping",
+   "aliases": [
+    "URBAN OUTFITTERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "anthropologie",
+   "name": "Anthropologie",
+   "category": "shopping",
+   "aliases": [
+    "ANTHROPOLOGIE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "all_saints",
+   "name": "AllSaints",
+   "category": "shopping",
+   "aliases": [
+    "ALLSAINTS",
+    "ALL SAINTS RETAIL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "charles_tyrwhitt",
+   "name": "Charles Tyrwhitt",
+   "category": "shopping",
+   "aliases": [
+    "CHARLES TYRWHITT",
+    "CT SHIRTS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tm_lewin",
+   "name": "TM Lewin",
+   "category": "shopping",
+   "aliases": [
+    "TM LEWIN",
+    "T M LEWIN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "moss_bros",
+   "name": "Moss",
+   "category": "shopping",
+   "aliases": [
+    "MOSS BROS",
+    "MOSS LTD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sports_direct",
+   "name": "Sports Direct",
+   "category": "shopping",
+   "aliases": [
+    "SPORTS DIRECT",
+    "SPORTSDIRECT",
+    "SPORTS DIRECT.COM",
+    "SPORTS WORLD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jd_sports",
+   "name": "JD Sports",
+   "category": "shopping",
+   "aliases": [
+    "JD SPORTS",
+    "JD SPORTS FASHION",
+    "JOHN DAVID SPORTS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "footlocker",
+   "name": "Foot Locker",
+   "category": "shopping",
+   "aliases": [
+    "FOOT LOCKER",
+    "FOOTLOCKER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "schuh",
+   "name": "Schuh",
+   "category": "shopping",
+   "aliases": [
+    "SCHUH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "office_shoes",
+   "name": "Office",
+   "category": "shopping",
+   "aliases": [
+    "OFFICE SHOES",
+    "OFFICE LONDON",
+    "OFFICE HOLDINGS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "clarks",
+   "name": "Clarks",
+   "category": "shopping",
+   "aliases": [
+    "CLARKS",
+    "C&J CLARK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dr_martens",
+   "name": "Dr. Martens",
+   "category": "shopping",
+   "aliases": [
+    "DR MARTENS",
+    "DR. MARTENS",
+    "DOCTOR MARTENS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kurt_geiger",
+   "name": "Kurt Geiger",
+   "category": "shopping",
+   "aliases": [
+    "KURT GEIGER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nike",
+   "name": "Nike",
+   "category": "shopping",
+   "aliases": [
+    "NIKE",
+    "NIKE UK",
+    "NIKE.COM",
+    "NIKE STORE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "adidas",
+   "name": "Adidas",
+   "category": "shopping",
+   "aliases": [
+    "ADIDAS",
+    "ADIDAS UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "puma",
+   "name": "Puma",
+   "category": "shopping",
+   "aliases": [
+    "PUMA UK",
+    "PUMA STORE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "new_balance",
+   "name": "New Balance",
+   "category": "shopping",
+   "aliases": [
+    "NEW BALANCE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "on_running",
+   "name": "On",
+   "category": "shopping",
+   "aliases": [
+    "ON RUNNING",
+    "ON AG"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lululemon",
+   "name": "Lululemon",
+   "category": "shopping",
+   "aliases": [
+    "LULULEMON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gymshark",
+   "name": "Gymshark",
+   "category": "shopping",
+   "aliases": [
+    "GYMSHARK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sweaty_betty",
+   "name": "Sweaty Betty",
+   "category": "shopping",
+   "aliases": [
+    "SWEATY BETTY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "decathlon",
+   "name": "Decathlon",
+   "category": "shopping",
+   "aliases": [
+    "DECATHLON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "go_outdoors",
+   "name": "GO Outdoors",
+   "category": "shopping",
+   "aliases": [
+    "GO OUTDOORS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cotswold_outdoor",
+   "name": "Cotswold Outdoor",
+   "category": "shopping",
+   "aliases": [
+    "COTSWOLD OUTDOOR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "millets",
+   "name": "Millets",
+   "category": "shopping",
+   "aliases": [
+    "MILLETS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "blacks",
+   "name": "Blacks",
+   "category": "shopping",
+   "aliases": [
+    "BLACKS OUTDOOR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mountain_warehouse",
+   "name": "Mountain Warehouse",
+   "category": "shopping",
+   "aliases": [
+    "MOUNTAIN WAREHOUSE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "north_face",
+   "name": "The North Face",
+   "category": "shopping",
+   "aliases": [
+    "THE NORTH FACE",
+    "NORTH FACE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "patagonia",
+   "name": "Patagonia",
+   "category": "shopping",
+   "aliases": [
+    "PATAGONIA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rapha",
+   "name": "Rapha",
+   "category": "shopping",
+   "aliases": [
+    "RAPHA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "evans_cycles",
+   "name": "Evans Cycles",
+   "category": "shopping",
+   "aliases": [
+    "EVANS CYCLES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "halfords",
+   "name": "Halfords",
+   "category": "car_fuel",
+   "aliases": [
+    "HALFORDS",
+    "HALFORDS AUTOCENTRE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wiggle",
+   "name": "Wiggle",
+   "category": "shopping",
+   "aliases": [
+    "WIGGLE",
+    "CHAIN REACTION CYCLES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pandora",
+   "name": "Pandora",
+   "category": "shopping",
+   "aliases": [
+    "PANDORA JEWELLERY",
+    "PANDORA UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "h_samuel",
+   "name": "H.Samuel",
+   "category": "shopping",
+   "aliases": [
+    "H SAMUEL",
+    "H.SAMUEL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ernest_jones",
+   "name": "Ernest Jones",
+   "category": "shopping",
+   "aliases": [
+    "ERNEST JONES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "goldsmiths",
+   "name": "Goldsmiths",
+   "category": "shopping",
+   "aliases": [
+    "GOLDSMITHS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "claires",
+   "name": "Claire's",
+   "category": "shopping",
+   "aliases": [
+    "CLAIRES",
+    "CLAIRE'S",
+    "CLAIRES ACCESSORIES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "debenhams",
+   "name": "Debenhams",
+   "category": "shopping",
+   "aliases": [
+    "DEBENHAMS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "house_of_fraser",
+   "name": "House of Fraser",
+   "category": "shopping",
+   "aliases": [
+    "HOUSE OF FRASER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "fenwick",
+   "name": "Fenwick",
+   "category": "shopping",
+   "aliases": [
+    "FENWICK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "liberty",
+   "name": "Liberty London",
+   "category": "shopping",
+   "aliases": [
+    "LIBERTY LONDON",
+    "LIBERTY OF LONDON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "harvey_nichols",
+   "name": "Harvey Nichols",
+   "category": "shopping",
+   "aliases": [
+    "HARVEY NICHOLS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "flannels",
+   "name": "Flannels",
+   "category": "shopping",
+   "aliases": [
+    "FLANNELS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "end_clothing",
+   "name": "END. Clothing",
+   "category": "shopping",
+   "aliases": [
+    "END CLOTHING",
+    "END. CLOTHING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "boohoo",
+   "name": "boohoo",
+   "category": "shopping",
+   "aliases": [
+    "BOOHOO",
+    "BOOHOO.COM",
+    "BOOHOOMAN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pretty_little_thing",
+   "name": "PrettyLittleThing",
+   "category": "shopping",
+   "aliases": [
+    "PRETTYLITTLETHING",
+    "PRETTY LITTLE THING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "shein",
+   "name": "Shein",
+   "category": "shopping",
+   "aliases": [
+    "SHEIN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "temu",
+   "name": "Temu",
+   "category": "shopping",
+   "aliases": [
+    "TEMU",
+    "TEMU.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "aliexpress",
+   "name": "AliExpress",
+   "category": "shopping",
+   "aliases": [
+    "ALIEXPRESS",
+    "ALIEXPRESS.COM",
+    "ALIPAY ALIEXPRESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "vinted",
+   "name": "Vinted",
+   "category": "shopping",
+   "aliases": [
+    "VINTED"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "depop",
+   "name": "Depop",
+   "category": "shopping",
+   "aliases": [
+    "DEPOP"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "very",
+   "name": "Very",
+   "category": "shopping",
+   "aliases": [
+    "VERY.CO.UK",
+    "VERY CO UK",
+    "VERY GROUP",
+    "VERY ONLINE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "littlewoods",
+   "name": "Littlewoods",
+   "category": "shopping",
+   "aliases": [
+    "LITTLEWOODS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jd_williams",
+   "name": "JD Williams",
+   "category": "shopping",
+   "aliases": [
+    "JD WILLIAMS",
+    "N BROWN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zalando",
+   "name": "Zalando",
+   "category": "shopping",
+   "aliases": [
+    "ZALANDO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "farfetch",
+   "name": "Farfetch",
+   "category": "shopping",
+   "aliases": [
+    "FARFETCH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "net_a_porter",
+   "name": "Net-a-Porter",
+   "category": "shopping",
+   "aliases": [
+    "NET-A-PORTER",
+    "NET A PORTER",
+    "YOOX NET-A-PORTER",
+    "MR PORTER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mytheresa",
+   "name": "Mytheresa",
+   "category": "shopping",
+   "aliases": [
+    "MYTHERESA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "matches",
+   "name": "Matches",
+   "category": "shopping",
+   "aliases": [
+    "MATCHESFASHION",
+    "MATCHES FASHION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lands_end",
+   "name": "Lands' End",
+   "category": "shopping",
+   "aliases": [
+    "LANDS END",
+    "LANDS' END"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_range",
+   "name": "The Range",
+   "category": "household",
+   "aliases": [
+    "THE RANGE",
+    "RANGE (CDS)",
+    "CDS SUPERSTORES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "b_and_m",
+   "name": "B&M",
+   "category": "household",
+   "aliases": [
+    "B&M",
+    "B & M",
+    "B AND M",
+    "B&M RETAIL",
+    "B & M RETAIL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "home_bargains",
+   "name": "Home Bargains",
+   "category": "household",
+   "aliases": [
+    "HOME BARGAINS",
+    "TJ MORRIS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "poundland",
+   "name": "Poundland",
+   "category": "household",
+   "aliases": [
+    "POUNDLAND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "poundstretcher",
+   "name": "Poundstretcher",
+   "category": "household",
+   "aliases": [
+    "POUNDSTRETCHER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wilko",
+   "name": "Wilko",
+   "category": "household",
+   "aliases": [
+    "WILKO",
+    "WILKINSON",
+    "WILKINSONS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_works",
+   "name": "The Works",
+   "category": "shopping",
+   "aliases": [
+    "THE WORKS",
+    "THEWORKS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "robert_dyas",
+   "name": "Robert Dyas",
+   "category": "household",
+   "aliases": [
+    "ROBERT DYAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lakeland",
+   "name": "Lakeland",
+   "category": "household",
+   "aliases": [
+    "LAKELAND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "habitat",
+   "name": "Habitat",
+   "category": "household",
+   "aliases": [
+    "HABITAT RETAIL",
+    "HABITAT UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "heals",
+   "name": "Heal's",
+   "category": "household",
+   "aliases": [
+    "HEALS",
+    "HEAL'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "made_com",
+   "name": "Made.com",
+   "category": "household",
+   "aliases": [
+    "MADE.COM",
+    "MADE COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "loaf",
+   "name": "Loaf",
+   "category": "household",
+   "aliases": [
+    "LOAF.COM",
+    "LOAF CO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dfs",
+   "name": "DFS",
+   "category": "household",
+   "aliases": [
+    "DFS",
+    "DFS FURNITURE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sofology",
+   "name": "Sofology",
+   "category": "household",
+   "aliases": [
+    "SOFOLOGY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "furniture_village",
+   "name": "Furniture Village",
+   "category": "household",
+   "aliases": [
+    "FURNITURE VILLAGE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "oak_furnitureland",
+   "name": "Oak Furnitureland",
+   "category": "household",
+   "aliases": [
+    "OAK FURNITURELAND",
+    "OAK FURNITURE LAND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wayfair",
+   "name": "Wayfair",
+   "category": "household",
+   "aliases": [
+    "WAYFAIR",
+    "WAYFAIR.CO.UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dreams",
+   "name": "Dreams",
+   "category": "household",
+   "aliases": [
+    "DREAMS BEDS",
+    "DREAMS LTD",
+    "DREAMS LIMITED"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "simba",
+   "name": "Simba",
+   "category": "household",
+   "aliases": [
+    "SIMBA SLEEP",
+    "SIMBA HYBRID"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "emma_mattress",
+   "name": "Emma",
+   "category": "household",
+   "aliases": [
+    "EMMA SLEEP",
+    "EMMA MATTRESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "eve_sleep",
+   "name": "Eve Sleep",
+   "category": "household",
+   "aliases": [
+    "EVE SLEEP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "silentnight",
+   "name": "Silentnight",
+   "category": "household",
+   "aliases": [
+    "SILENTNIGHT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_white_company",
+   "name": "The White Company",
+   "category": "household",
+   "aliases": [
+    "THE WHITE COMPANY",
+    "WHITE COMPANY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "oliver_bonas",
+   "name": "Oliver Bonas",
+   "category": "shopping",
+   "aliases": [
+    "OLIVER BONAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cox_and_cox",
+   "name": "Cox & Cox",
+   "category": "household",
+   "aliases": [
+    "COX & COX",
+    "COX AND COX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "next_home",
+   "name": "Next Home",
+   "category": "household",
+   "aliases": [
+    "NEXT HOME"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "flying_tiger",
+   "name": "Flying Tiger",
+   "category": "household",
+   "aliases": [
+    "FLYING TIGER",
+    "TIGER STORES",
+    "FLYING TIGER COPENHAGEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "muji",
+   "name": "Muji",
+   "category": "household",
+   "aliases": [
+    "MUJI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sostrene_grene",
+   "name": "Søstrene Grene",
+   "category": "household",
+   "aliases": [
+    "SOSTRENE GRENE",
+    "SØSTRENE GRENE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hobbycraft",
+   "name": "Hobbycraft",
+   "category": "shopping",
+   "aliases": [
+    "HOBBYCRAFT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "homebase",
+   "name": "Homebase",
+   "category": "household",
+   "aliases": [
+    "HOMEBASE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wickes",
+   "name": "Wickes",
+   "category": "household",
+   "aliases": [
+    "WICKES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "screwfix",
+   "name": "Screwfix",
+   "category": "household",
+   "aliases": [
+    "SCREWFIX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "toolstation",
+   "name": "Toolstation",
+   "category": "household",
+   "aliases": [
+    "TOOLSTATION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "travis_perkins",
+   "name": "Travis Perkins",
+   "category": "household",
+   "aliases": [
+    "TRAVIS PERKINS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jewson",
+   "name": "Jewson",
+   "category": "household",
+   "aliases": [
+    "JEWSON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "topps_tiles",
+   "name": "Topps Tiles",
+   "category": "household",
+   "aliases": [
+    "TOPPS TILES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tile_giant",
+   "name": "Tile Giant",
+   "category": "household",
+   "aliases": [
+    "TILE GIANT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dulux",
+   "name": "Dulux Decorator Centre",
+   "category": "household",
+   "aliases": [
+    "DULUX",
+    "DULUX DECORATOR CENTRE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "carpetright",
+   "name": "Carpetright",
+   "category": "household",
+   "aliases": [
+    "CARPETRIGHT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dobbies",
+   "name": "Dobbies",
+   "category": "household",
+   "aliases": [
+    "DOBBIES",
+    "DOBBIES GARDEN CENTRE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wyevale",
+   "name": "Wyevale",
+   "category": "household",
+   "aliases": [
+    "WYEVALE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "blue_diamond",
+   "name": "Blue Diamond",
+   "category": "household",
+   "aliases": [
+    "BLUE DIAMOND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "notcutts",
+   "name": "Notcutts",
+   "category": "household",
+   "aliases": [
+    "NOTCUTTS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "smol",
+   "name": "Smol",
+   "category": "household",
+   "aliases": [
+    "SMOL",
+    "SMOL PRODUCTS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "who_gives_a_crap",
+   "name": "Who Gives A Crap",
+   "category": "household",
+   "aliases": [
+    "WHO GIVES A CRAP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pets_at_home",
+   "name": "Pets at Home",
+   "category": "household",
+   "aliases": [
+    "PETS AT HOME",
+    "PETSATHOME"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jollyes",
+   "name": "Jollyes",
+   "category": "household",
+   "aliases": [
+    "JOLLYES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zooplus",
+   "name": "Zooplus",
+   "category": "household",
+   "aliases": [
+    "ZOOPLUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tails_com",
+   "name": "Tails.com",
+   "category": "household",
+   "aliases": [
+    "TAILS.COM",
+    "TAILS COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "butternut_box",
+   "name": "Butternut Box",
+   "category": "household",
+   "aliases": [
+    "BUTTERNUT BOX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lily_s_kitchen",
+   "name": "Lily's Kitchen",
+   "category": "household",
+   "aliases": [
+    "LILYS KITCHEN",
+    "LILY'S KITCHEN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "johnsons_cleaners",
+   "name": "Johnsons",
+   "category": "household",
+   "aliases": [
+    "JOHNSONS THE CLEANERS",
+    "JOHNSONS CLEANERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "timpson",
+   "name": "Timpson",
+   "category": "household",
+   "aliases": [
+    "TIMPSON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mister_minit",
+   "name": "Mister Minit",
+   "category": "household",
+   "aliases": [
+    "MISTER MINIT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_entertainer",
+   "name": "The Entertainer",
+   "category": "gifts",
+   "aliases": [
+    "THE ENTERTAINER",
+    "TOYMASTER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "smyths",
+   "name": "Smyths Toys",
+   "category": "gifts",
+   "aliases": [
+    "SMYTHS",
+    "SMYTHS TOYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hamleys",
+   "name": "Hamleys",
+   "category": "gifts",
+   "aliases": [
+    "HAMLEYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lego",
+   "name": "LEGO",
+   "category": "shopping",
+   "aliases": [
+    "LEGO",
+    "LEGO STORE",
+    "LEGO.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "moonpig",
+   "name": "Moonpig",
+   "category": "gifts",
+   "aliases": [
+    "MOONPIG",
+    "MOONPIG.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "funky_pigeon",
+   "name": "Funky Pigeon",
+   "category": "gifts",
+   "aliases": [
+    "FUNKY PIGEON",
+    "FUNKYPIGEON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "card_factory",
+   "name": "Card Factory",
+   "category": "gifts",
+   "aliases": [
+    "CARD FACTORY",
+    "CARDFACTORY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "clintons",
+   "name": "Clintons",
+   "category": "gifts",
+   "aliases": [
+    "CLINTONS",
+    "CLINTON CARDS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "paperchase",
+   "name": "Paperchase",
+   "category": "shopping",
+   "aliases": [
+    "PAPERCHASE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "not_on_the_high_street",
+   "name": "Not On The High Street",
+   "category": "gifts",
+   "aliases": [
+    "NOTONTHEHIGHSTREET",
+    "NOT ON THE HIGH STREET",
+    "NOTHS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "interflora",
+   "name": "Interflora",
+   "category": "gifts",
+   "aliases": [
+    "INTERFLORA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bloom_and_wild",
+   "name": "Bloom & Wild",
+   "category": "gifts",
+   "aliases": [
+    "BLOOM & WILD",
+    "BLOOM AND WILD",
+    "BLOOMANDWILD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "serenata",
+   "name": "Serenata Flowers",
+   "category": "gifts",
+   "aliases": [
+    "SERENATA FLOWERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "virgin_experience",
+   "name": "Virgin Experience Days",
+   "category": "gifts",
+   "aliases": [
+    "VIRGIN EXPERIENCE DAYS",
+    "VIRGIN EXPERIENCES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "buyagift",
+   "name": "Buyagift",
+   "category": "gifts",
+   "aliases": [
+    "BUYAGIFT",
+    "BUY A GIFT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "red_letter_days",
+   "name": "Red Letter Days",
+   "category": "gifts",
+   "aliases": [
+    "RED LETTER DAYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "currys",
+   "name": "Currys",
+   "category": "shopping",
+   "aliases": [
+    "CURRYS",
+    "CURRYS PC WORLD",
+    "PC WORLD",
+    "DSG RETAIL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "apple_store",
+   "name": "Apple Store",
+   "category": "shopping",
+   "aliases": [
+    "APPLE STORE",
+    "APPLE RETAIL",
+    "APPLE.COM/UK",
+    "APPLE ONLINE STORE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ao_com",
+   "name": "AO.com",
+   "category": "shopping",
+   "aliases": [
+    "AO.COM",
+    "AO RETAIL",
+    "APPLIANCES ONLINE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "richer_sounds",
+   "name": "Richer Sounds",
+   "category": "shopping",
+   "aliases": [
+    "RICHER SOUNDS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jessops",
+   "name": "Jessops",
+   "category": "shopping",
+   "aliases": [
+    "JESSOPS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cex",
+   "name": "CeX",
+   "category": "shopping",
+   "aliases": [
+    "CEX",
+    "CEX LTD",
+    "COMPLETE ENTERTAINMENT EXCHANGE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "game_retail",
+   "name": "GAME",
+   "category": "entertainment",
+   "aliases": [
+    "GAME RETAIL",
+    "GAME STORES",
+    "GAME DIGITAL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hmv",
+   "name": "HMV",
+   "category": "entertainment",
+   "aliases": [
+    "HMV"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "foyles",
+   "name": "Foyles",
+   "category": "education",
+   "aliases": [
+    "FOYLES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "blackwells",
+   "name": "Blackwell's",
+   "category": "education",
+   "aliases": [
+    "BLACKWELLS",
+    "BLACKWELL'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "daunt_books",
+   "name": "Daunt Books",
+   "category": "education",
+   "aliases": [
+    "DAUNT BOOKS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "book_depository",
+   "name": "Book Depository",
+   "category": "education",
+   "aliases": [
+    "BOOK DEPOSITORY",
+    "BOOKDEPOSITORY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bookshop_org",
+   "name": "Bookshop.org",
+   "category": "education",
+   "aliases": [
+    "BOOKSHOP.ORG",
+    "BOOKSHOP ORG"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "world_of_books",
+   "name": "World of Books",
+   "category": "education",
+   "aliases": [
+    "WORLD OF BOOKS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ryman",
+   "name": "Ryman",
+   "category": "shopping",
+   "aliases": [
+    "RYMAN",
+    "RYMAN STATIONERY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "viking_direct",
+   "name": "Viking",
+   "category": "shopping",
+   "aliases": [
+    "VIKING DIRECT",
+    "VIKING OFFICE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ebuyer",
+   "name": "Ebuyer",
+   "category": "shopping",
+   "aliases": [
+    "EBUYER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "scan_computers",
+   "name": "Scan Computers",
+   "category": "shopping",
+   "aliases": [
+    "SCAN COMPUTERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "overclockers",
+   "name": "Overclockers UK",
+   "category": "shopping",
+   "aliases": [
+    "OVERCLOCKERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "backmarket",
+   "name": "Back Market",
+   "category": "shopping",
+   "aliases": [
+    "BACK MARKET",
+    "BACKMARKET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "music_magpie",
+   "name": "musicMagpie",
+   "category": "shopping",
+   "aliases": [
+    "MUSIC MAGPIE",
+    "MUSICMAGPIE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "samsung",
+   "name": "Samsung",
+   "category": "shopping",
+   "aliases": [
+    "SAMSUNG",
+    "SAMSUNG UK",
+    "SAMSUNG ELECTRONICS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dyson",
+   "name": "Dyson",
+   "category": "household",
+   "aliases": [
+    "DYSON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lenovo",
+   "name": "Lenovo",
+   "category": "shopping",
+   "aliases": [
+    "LENOVO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dell",
+   "name": "Dell",
+   "category": "shopping",
+   "aliases": [
+    "DELL COMPUTERS",
+    "DELL TECHNOLOGIES",
+    "DELL.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "microsoft_store",
+   "name": "Microsoft Store",
+   "category": "shopping",
+   "aliases": [
+    "MICROSOFT STORE",
+    "MSFT STORE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mediamarkt",
+   "name": "MediaMarkt",
+   "category": "shopping",
+   "aliases": [
+    "MEDIAMARKT",
+    "MEDIA MARKT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lush",
+   "name": "Lush",
+   "category": "personal_care",
+   "aliases": [
+    "LUSH",
+    "LUSH RETAIL",
+    "LUSH COSMETICS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_body_shop",
+   "name": "The Body Shop",
+   "category": "personal_care",
+   "aliases": [
+    "THE BODY SHOP",
+    "BODY SHOP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "space_nk",
+   "name": "Space NK",
+   "category": "personal_care",
+   "aliases": [
+    "SPACE NK",
+    "SPACENK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sephora",
+   "name": "Sephora",
+   "category": "personal_care",
+   "aliases": [
+    "SEPHORA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lookfantastic",
+   "name": "Lookfantastic",
+   "category": "personal_care",
+   "aliases": [
+    "LOOKFANTASTIC",
+    "LOOK FANTASTIC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cult_beauty",
+   "name": "Cult Beauty",
+   "category": "personal_care",
+   "aliases": [
+    "CULT BEAUTY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "feelunique",
+   "name": "Feelunique",
+   "category": "personal_care",
+   "aliases": [
+    "FEELUNIQUE",
+    "FEEL UNIQUE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "charlotte_tilbury",
+   "name": "Charlotte Tilbury",
+   "category": "personal_care",
+   "aliases": [
+    "CHARLOTTE TILBURY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mac_cosmetics",
+   "name": "MAC Cosmetics",
+   "category": "personal_care",
+   "aliases": [
+    "MAC COSMETICS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kiehls",
+   "name": "Kiehl's",
+   "category": "personal_care",
+   "aliases": [
+    "KIEHLS",
+    "KIEHL'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "loreal",
+   "name": "L'Oréal",
+   "category": "personal_care",
+   "aliases": [
+    "L'OREAL",
+    "LOREAL",
+    "L'OREAL (U.K.)"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_ordinary",
+   "name": "The Ordinary",
+   "category": "personal_care",
+   "aliases": [
+    "THE ORDINARY",
+    "DECIEM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "molton_brown",
+   "name": "Molton Brown",
+   "category": "personal_care",
+   "aliases": [
+    "MOLTON BROWN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jo_malone",
+   "name": "Jo Malone",
+   "category": "personal_care",
+   "aliases": [
+    "JO MALONE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "aesop",
+   "name": "Aesop",
+   "category": "personal_care",
+   "aliases": [
+    "AESOP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "neals_yard",
+   "name": "Neal's Yard Remedies",
+   "category": "personal_care",
+   "aliases": [
+    "NEALS YARD",
+    "NEAL'S YARD REMEDIES",
+    "NEALS YARD REMEDIES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_perfume_shop",
+   "name": "The Perfume Shop",
+   "category": "personal_care",
+   "aliases": [
+    "THE PERFUME SHOP",
+    "PERFUME SHOP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "fragrance_direct",
+   "name": "Fragrance Direct",
+   "category": "personal_care",
+   "aliases": [
+    "FRAGRANCE DIRECT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "toni_and_guy",
+   "name": "Toni & Guy",
+   "category": "personal_care",
+   "aliases": [
+    "TONI & GUY",
+    "TONI AND GUY",
+    "TONI&GUY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rush_hair",
+   "name": "Rush Hair",
+   "category": "personal_care",
+   "aliases": [
+    "RUSH HAIR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "headmasters",
+   "name": "Headmasters",
+   "category": "personal_care",
+   "aliases": [
+    "HEADMASTERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "supercuts",
+   "name": "Supercuts",
+   "category": "personal_care",
+   "aliases": [
+    "SUPERCUTS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "regis",
+   "name": "Regis",
+   "category": "personal_care",
+   "aliases": [
+    "REGIS SALON",
+    "REGIS SALONS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "blue_tit",
+   "name": "Blue Tit",
+   "category": "personal_care",
+   "aliases": [
+    "BLUE TIT",
+    "BLUE TIT LONDON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "treatwell",
+   "name": "Treatwell",
+   "category": "personal_care",
+   "aliases": [
+    "TREATWELL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "fresha",
+   "name": "Fresha",
+   "category": "personal_care",
+   "aliases": [
+    "FRESHA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "benefit_brow",
+   "name": "Benefit Brow Bar",
+   "category": "personal_care",
+   "aliases": [
+    "BENEFIT COSMETICS",
+    "BENEFIT BROW BAR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "strip_wax_bar",
+   "name": "Strip Wax Bar",
+   "category": "personal_care",
+   "aliases": [
+    "STRIP WAX BAR",
+    "STRIP WAX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "specsavers",
+   "name": "Specsavers",
+   "category": "health",
+   "aliases": [
+    "SPECSAVERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "vision_express",
+   "name": "Vision Express",
+   "category": "health",
+   "aliases": [
+    "VISION EXPRESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "boots_opticians",
+   "name": "Boots Opticians",
+   "category": "health",
+   "aliases": [
+    "BOOTS OPTICIANS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "optical_express",
+   "name": "Optical Express",
+   "category": "health",
+   "aliases": [
+    "OPTICAL EXPRESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "leightons",
+   "name": "Leightons",
+   "category": "health",
+   "aliases": [
+    "LEIGHTONS OPTICIANS",
+    "LEIGHTONS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lloyds_pharmacy",
+   "name": "LloydsPharmacy",
+   "category": "health",
+   "aliases": [
+    "LLOYDS PHARMACY",
+    "LLOYDSPHARMACY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "well_pharmacy",
+   "name": "Well Pharmacy",
+   "category": "health",
+   "aliases": [
+    "WELL PHARMACY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rowlands",
+   "name": "Rowlands Pharmacy",
+   "category": "health",
+   "aliases": [
+    "ROWLANDS PHARMACY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "day_lewis",
+   "name": "Day Lewis Pharmacy",
+   "category": "health",
+   "aliases": [
+    "DAY LEWIS",
+    "DAY LEWIS PHARMACY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pharmacy2u",
+   "name": "Pharmacy2U",
+   "category": "health",
+   "aliases": [
+    "PHARMACY2U",
+    "PHARMACY 2U"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nhs_prescriptions",
+   "name": "NHS prescriptions",
+   "category": "health",
+   "aliases": [
+    "NHS PRESCRIPTION",
+    "NHSBSA",
+    "NHS BSA",
+    "NHS PPC",
+    "NHS PRESCRIPTION PREPAYMENT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bupa",
+   "name": "Bupa",
+   "category": "health",
+   "aliases": [
+    "BUPA",
+    "BUPA DENTAL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mydentist",
+   "name": "mydentist",
+   "category": "health",
+   "aliases": [
+    "MYDENTIST",
+    "MY DENTIST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nuffield_health",
+   "name": "Nuffield Health",
+   "category": "health",
+   "aliases": [
+    "NUFFIELD HEALTH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "babylon",
+   "name": "Babylon / eMed",
+   "category": "health",
+   "aliases": [
+    "BABYLON HEALTH",
+    "EMED"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "push_doctor",
+   "name": "Push Doctor",
+   "category": "health",
+   "aliases": [
+    "PUSH DOCTOR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "livi",
+   "name": "Livi",
+   "category": "health",
+   "aliases": [
+    "LIVI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "numan",
+   "name": "Numan",
+   "category": "health",
+   "aliases": [
+    "NUMAN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "manual",
+   "name": "Manual",
+   "category": "health",
+   "aliases": [
+    "MANUAL.CO",
+    "MANUAL HEALTH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hims",
+   "name": "Hims & Hers",
+   "category": "health",
+   "aliases": [
+    "HIMS",
+    "HIMS & HERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zava",
+   "name": "Zava",
+   "category": "health",
+   "aliases": [
+    "ZAVA",
+    "ZAVAMED"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "superdrug_online_doctor",
+   "name": "Superdrug Online Doctor",
+   "category": "health",
+   "aliases": [
+    "SUPERDRUG ONLINE DOCTOR",
+    "SUPERDRUG HEALTH CLINIC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "vitabiotics",
+   "name": "Vitabiotics",
+   "category": "health",
+   "aliases": [
+    "VITABIOTICS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "huel",
+   "name": "Huel",
+   "category": "groceries",
+   "aliases": [
+    "HUEL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gwr",
+   "name": "Great Western Railway",
+   "category": "transport",
+   "aliases": [
+    "GWR",
+    "GREAT WESTERN RAILWAY",
+    "FIRST GREAT WESTERN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "avanti",
+   "name": "Avanti West Coast",
+   "category": "transport",
+   "aliases": [
+    "AVANTI WEST COAST",
+    "AVANTI WC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "southern",
+   "name": "Southern",
+   "category": "transport",
+   "aliases": [
+    "SOUTHERN RAILWAY",
+    "SOUTHERN RAIL",
+    "GOVIA THAMESLINK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "thameslink",
+   "name": "Thameslink",
+   "category": "transport",
+   "aliases": [
+    "THAMESLINK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "southeastern",
+   "name": "Southeastern",
+   "category": "transport",
+   "aliases": [
+    "SOUTHEASTERN",
+    "SOUTH EASTERN RAILWAY",
+    "SE TRAINS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "south_western",
+   "name": "South Western Railway",
+   "category": "transport",
+   "aliases": [
+    "SOUTH WESTERN RAILWAY",
+    "SWR",
+    "SOUTHWESTERN RAILWAY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "greater_anglia",
+   "name": "Greater Anglia",
+   "category": "transport",
+   "aliases": [
+    "GREATER ANGLIA",
+    "ABELLIO GREATER ANGLIA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "c2c",
+   "name": "c2c",
+   "category": "transport",
+   "aliases": [
+    "C2C",
+    "C2C RAIL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "chiltern",
+   "name": "Chiltern Railways",
+   "category": "transport",
+   "aliases": [
+    "CHILTERN RAILWAYS",
+    "CHILTERN RAILWAY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "crosscountry",
+   "name": "CrossCountry",
+   "category": "transport",
+   "aliases": [
+    "CROSSCOUNTRY",
+    "CROSS COUNTRY TRAINS",
+    "XC TRAINS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "east_midlands_railway",
+   "name": "East Midlands Railway",
+   "category": "transport",
+   "aliases": [
+    "EAST MIDLANDS RAILWAY",
+    "EMR TRAINS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "northern",
+   "name": "Northern",
+   "category": "transport",
+   "aliases": [
+    "NORTHERN RAIL",
+    "NORTHERN TRAINS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "transpennine",
+   "name": "TransPennine Express",
+   "category": "transport",
+   "aliases": [
+    "TRANSPENNINE",
+    "TRANSPENNINE EXPRESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "scotrail",
+   "name": "ScotRail",
+   "category": "transport",
+   "aliases": [
+    "SCOTRAIL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "transport_for_wales",
+   "name": "Transport for Wales",
+   "category": "transport",
+   "aliases": [
+    "TRANSPORT FOR WALES",
+    "TFW RAIL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "merseyrail",
+   "name": "Merseyrail",
+   "category": "transport",
+   "aliases": [
+    "MERSEYRAIL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "west_midlands_trains",
+   "name": "West Midlands Trains",
+   "category": "transport",
+   "aliases": [
+    "WEST MIDLANDS TRAINS",
+    "WEST MIDLANDS RAILWAY",
+    "LONDON NORTHWESTERN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "grand_central",
+   "name": "Grand Central",
+   "category": "transport",
+   "aliases": [
+    "GRAND CENTRAL RAIL",
+    "GRAND CENTRAL TRAINS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hull_trains",
+   "name": "Hull Trains",
+   "category": "transport",
+   "aliases": [
+    "HULL TRAINS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lumo",
+   "name": "Lumo",
+   "category": "transport",
+   "aliases": [
+    "LUMO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "caledonian_sleeper",
+   "name": "Caledonian Sleeper",
+   "category": "travel",
+   "aliases": [
+    "CALEDONIAN SLEEPER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "heathrow_express",
+   "name": "Heathrow Express",
+   "category": "transport",
+   "aliases": [
+    "HEATHROW EXPRESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gatwick_express",
+   "name": "Gatwick Express",
+   "category": "transport",
+   "aliases": [
+    "GATWICK EXPRESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "stansted_express",
+   "name": "Stansted Express",
+   "category": "transport",
+   "aliases": [
+    "STANSTED EXPRESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "eurostar",
+   "name": "Eurostar",
+   "category": "travel",
+   "aliases": [
+    "EUROSTAR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "national_rail",
+   "name": "National Rail",
+   "category": "transport",
+   "aliases": [
+    "NATIONAL RAIL",
+    "NATIONAL RAIL ENQUIRIES",
+    "RAIL DELIVERY GROUP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "railcard",
+   "name": "Railcard",
+   "category": "transport",
+   "aliases": [
+    "RAILCARD",
+    "RAILCARDS",
+    "RAILCARD.CO.UK",
+    "16-25 RAILCARD",
+    "TWO TOGETHER RAILCARD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "split_my_fare",
+   "name": "SplitMyFare",
+   "category": "transport",
+   "aliases": [
+    "SPLITMYFARE",
+    "SPLIT MY FARE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "seatfrog",
+   "name": "Seatfrog",
+   "category": "transport",
+   "aliases": [
+    "SEATFROG"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "london_overground",
+   "name": "London Overground",
+   "category": "transport",
+   "aliases": [
+    "LONDON OVERGROUND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "elizabeth_line",
+   "name": "Elizabeth line",
+   "category": "transport",
+   "aliases": [
+    "ELIZABETH LINE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dlr",
+   "name": "DLR",
+   "category": "transport",
+   "aliases": [
+    "DLR",
+    "DOCKLANDS LIGHT RAILWAY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ifs_cable_car",
+   "name": "IFS Cloud Cable Car",
+   "category": "entertainment",
+   "aliases": [
+    "IFS CLOUD CABLE CAR",
+    "EMIRATES AIR LINE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "uber_boat",
+   "name": "Uber Boat by Thames Clippers",
+   "category": "transport",
+   "aliases": [
+    "THAMES CLIPPERS",
+    "UBER BOAT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "metrolink",
+   "name": "Metrolink",
+   "category": "transport",
+   "aliases": [
+    "METROLINK",
+    "BEE NETWORK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tyne_and_wear_metro",
+   "name": "Tyne and Wear Metro",
+   "category": "transport",
+   "aliases": [
+    "NEXUS METRO",
+    "TYNE AND WEAR METRO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "west_midlands_metro",
+   "name": "West Midlands Metro",
+   "category": "transport",
+   "aliases": [
+    "WEST MIDLANDS METRO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nottingham_tram",
+   "name": "Nottingham Express Transit",
+   "category": "transport",
+   "aliases": [
+    "NET TRAM",
+    "NOTTINGHAM EXPRESS TRANSIT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "edinburgh_trams",
+   "name": "Edinburgh Trams",
+   "category": "transport",
+   "aliases": [
+    "EDINBURGH TRAMS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "spt_subway",
+   "name": "Glasgow Subway",
+   "category": "transport",
+   "aliases": [
+    "GLASGOW SUBWAY",
+    "SPT SUBWAY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "national_express",
+   "name": "National Express",
+   "category": "transport",
+   "aliases": [
+    "NATIONAL EXPRESS",
+    "NATIONALEXPRESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "megabus",
+   "name": "Megabus",
+   "category": "transport",
+   "aliases": [
+    "MEGABUS",
+    "MEGABUS.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "flixbus",
+   "name": "FlixBus",
+   "category": "transport",
+   "aliases": [
+    "FLIXBUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "stagecoach",
+   "name": "Stagecoach",
+   "category": "transport",
+   "aliases": [
+    "STAGECOACH",
+    "STAGECOACH BUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "first_bus",
+   "name": "First Bus",
+   "category": "transport",
+   "aliases": [
+    "FIRST BUS",
+    "FIRSTBUS",
+    "FIRST GROUP",
+    "FIRSTGROUP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "arriva",
+   "name": "Arriva",
+   "category": "transport",
+   "aliases": [
+    "ARRIVA",
+    "ARRIVA BUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "go_ahead",
+   "name": "Go-Ahead",
+   "category": "transport",
+   "aliases": [
+    "GO-AHEAD",
+    "GO AHEAD",
+    "GO NORTH EAST",
+    "GO SOUTH COAST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lothian_buses",
+   "name": "Lothian Buses",
+   "category": "transport",
+   "aliases": [
+    "LOTHIAN BUSES",
+    "LOTHIAN BUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "oxford_bus",
+   "name": "Oxford Bus Company",
+   "category": "transport",
+   "aliases": [
+    "OXFORD BUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "translink",
+   "name": "Translink",
+   "category": "transport",
+   "aliases": [
+    "TRANSLINK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "oxford_tube",
+   "name": "Oxford Tube",
+   "category": "transport",
+   "aliases": [
+    "OXFORD TUBE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "green_line",
+   "name": "Green Line",
+   "category": "transport",
+   "aliases": [
+    "GREEN LINE COACHES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "freenow",
+   "name": "FREENOW",
+   "category": "transport",
+   "aliases": [
+    "FREENOW",
+    "FREE NOW",
+    "MYTAXI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "addison_lee",
+   "name": "Addison Lee",
+   "category": "transport",
+   "aliases": [
+    "ADDISON LEE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gett",
+   "name": "Gett",
+   "category": "transport",
+   "aliases": [
+    "GETT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "curb",
+   "name": "Curb (black cabs)",
+   "category": "transport",
+   "aliases": [
+    "CURB MOBILITY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ola",
+   "name": "Ola",
+   "category": "transport",
+   "aliases": [
+    "OLA CABS",
+    "OLA UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "veezu",
+   "name": "Veezu",
+   "category": "transport",
+   "aliases": [
+    "VEEZU"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "delta_taxis",
+   "name": "Delta",
+   "category": "transport",
+   "aliases": [
+    "DELTA TAXIS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "santander_cycles",
+   "name": "Santander Cycles",
+   "category": "transport",
+   "aliases": [
+    "SANTANDER CYCLES",
+    "TFL CYCLE HIRE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lime_bikes",
+   "name": "Lime",
+   "category": "transport",
+   "aliases": [
+    "LIME RIDES",
+    "LIMEBIKE",
+    "LIME*RIDE",
+    "LIME RIDE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "forest_bikes",
+   "name": "Forest",
+   "category": "transport",
+   "aliases": [
+    "FOREST BIKES",
+    "HUMAN FOREST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tier",
+   "name": "Tier / Dott",
+   "category": "transport",
+   "aliases": [
+    "TIER MOBILITY",
+    "TIER SCOOTER",
+    "DOTT",
+    "RIDEDOTT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "voi",
+   "name": "Voi",
+   "category": "transport",
+   "aliases": [
+    "VOI TECHNOLOGY",
+    "VOI SCOOTERS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "brompton_bike_hire",
+   "name": "Brompton Bike Hire",
+   "category": "transport",
+   "aliases": [
+    "BROMPTON BIKE HIRE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "beryl",
+   "name": "Beryl",
+   "category": "transport",
+   "aliases": [
+    "BERYL BIKES",
+    "BERYL BIKE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zipcar",
+   "name": "Zipcar",
+   "category": "transport",
+   "aliases": [
+    "ZIPCAR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "enterprise_car_club",
+   "name": "Enterprise Car Club",
+   "category": "transport",
+   "aliases": [
+    "ENTERPRISE CAR CLUB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "co_wheels",
+   "name": "Co Wheels",
+   "category": "transport",
+   "aliases": [
+    "CO WHEELS",
+    "CO-WHEELS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "getaround",
+   "name": "Getaround",
+   "category": "transport",
+   "aliases": [
+    "GETAROUND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hiyacar",
+   "name": "Hiyacar",
+   "category": "transport",
+   "aliases": [
+    "HIYACAR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ringgo",
+   "name": "RingGo",
+   "category": "car_fuel",
+   "aliases": [
+    "RINGGO",
+    "RING GO",
+    "RINGGO PARKING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "paybyphone",
+   "name": "PayByPhone",
+   "category": "car_fuel",
+   "aliases": [
+    "PAYBYPHONE",
+    "PAY BY PHONE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "justpark",
+   "name": "JustPark",
+   "category": "car_fuel",
+   "aliases": [
+    "JUSTPARK",
+    "JUST PARK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ncp",
+   "name": "NCP",
+   "category": "car_fuel",
+   "aliases": [
+    "NCP",
+    "NCP LTD",
+    "NATIONAL CAR PARKS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "apcoa",
+   "name": "APCOA",
+   "category": "car_fuel",
+   "aliases": [
+    "APCOA",
+    "APCOA PARKING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "q_park",
+   "name": "Q-Park",
+   "category": "car_fuel",
+   "aliases": [
+    "Q-PARK",
+    "Q PARK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "euro_car_parks",
+   "name": "Euro Car Parks",
+   "category": "car_fuel",
+   "aliases": [
+    "EURO CAR PARKS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "parkingeye",
+   "name": "ParkingEye",
+   "category": "fees",
+   "aliases": [
+    "PARKINGEYE",
+    "PARKING EYE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dart_charge",
+   "name": "Dartford Crossing",
+   "category": "car_fuel",
+   "aliases": [
+    "DART CHARGE",
+    "DARTFORD CROSSING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "m6_toll",
+   "name": "M6 Toll",
+   "category": "car_fuel",
+   "aliases": [
+    "M6 TOLL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tfl_congestion",
+   "name": "Congestion & ULEZ charge",
+   "category": "car_fuel",
+   "aliases": [
+    "TFL CONGESTION",
+    "CONGESTION CHARGE",
+    "ULEZ",
+    "TFL ULEZ",
+    "TFL ROAD USER CHARGING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dvla",
+   "name": "DVLA",
+   "category": "car_fuel",
+   "aliases": [
+    "DVLA",
+    "DVLA VEHICLE TAX",
+    "DVLA-VEHICLE TAX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dvsa",
+   "name": "DVSA",
+   "category": "car_fuel",
+   "aliases": [
+    "DVSA",
+    "DVSA DRIVING TEST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "penalty_charge",
+   "name": "Penalty charge notices",
+   "category": "fees",
+   "aliases": [
+    "PENALTY CHARGE",
+    "PCN PAYMENT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "texaco",
+   "name": "Texaco",
+   "category": "car_fuel",
+   "aliases": [
+    "TEXACO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jet",
+   "name": "JET",
+   "category": "car_fuel",
+   "aliases": [
+    "JET PETROL",
+    "JET STATION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gulf",
+   "name": "Gulf",
+   "category": "car_fuel",
+   "aliases": [
+    "GULF PETROL",
+    "GULF OIL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "murco",
+   "name": "Murco",
+   "category": "car_fuel",
+   "aliases": [
+    "MURCO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mfg",
+   "name": "MFG",
+   "category": "car_fuel",
+   "aliases": [
+    "MFG",
+    "MOTOR FUEL GROUP",
+    "MFG EXPRESSWAY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "euro_garages",
+   "name": "EG Group",
+   "category": "car_fuel",
+   "aliases": [
+    "EURO GARAGES",
+    "EG GROUP",
+    "EG ON THE MOVE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rontec",
+   "name": "Rontec",
+   "category": "car_fuel",
+   "aliases": [
+    "RONTEC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "asda_petrol",
+   "name": "Asda Express Petrol",
+   "category": "car_fuel",
+   "aliases": [
+    "ASDA PETROL",
+    "ASDA EXPRESS PETROL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "morrisons_petrol",
+   "name": "Morrisons Petrol",
+   "category": "car_fuel",
+   "aliases": [
+    "MORRISONS PETROL",
+    "MORRISONS PFS",
+    "WM MORRISON PETROL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "moto",
+   "name": "Moto services",
+   "category": "car_fuel",
+   "aliases": [
+    "MOTO HOSPITALITY",
+    "MOTO SERVICES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "welcome_break",
+   "name": "Welcome Break",
+   "category": "car_fuel",
+   "aliases": [
+    "WELCOME BREAK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "roadchef",
+   "name": "Roadchef",
+   "category": "car_fuel",
+   "aliases": [
+    "ROADCHEF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "extra_msa",
+   "name": "Extra services",
+   "category": "car_fuel",
+   "aliases": [
+    "EXTRA MSA",
+    "EXTRA MOTORWAY SERVICES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pod_point",
+   "name": "Pod Point",
+   "category": "car_fuel",
+   "aliases": [
+    "POD POINT",
+    "POD-POINT",
+    "PODPOINT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bp_pulse",
+   "name": "bp pulse",
+   "category": "car_fuel",
+   "aliases": [
+    "BP PULSE",
+    "BP CHARGEMASTER",
+    "CHARGEMASTER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "shell_recharge",
+   "name": "Shell Recharge",
+   "category": "car_fuel",
+   "aliases": [
+    "SHELL RECHARGE",
+    "UBITRICITY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ionity",
+   "name": "Ionity",
+   "category": "car_fuel",
+   "aliases": [
+    "IONITY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "instavolt",
+   "name": "InstaVolt",
+   "category": "car_fuel",
+   "aliases": [
+    "INSTAVOLT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gridserve",
+   "name": "Gridserve",
+   "category": "car_fuel",
+   "aliases": [
+    "GRIDSERVE",
+    "GRIDSERVE ELECTRIC HIGHWAY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "osprey",
+   "name": "Osprey Charging",
+   "category": "car_fuel",
+   "aliases": [
+    "OSPREY CHARGING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tesla_supercharger",
+   "name": "Tesla",
+   "category": "car_fuel",
+   "aliases": [
+    "TESLA SUPERCHARGER",
+    "TESLA UK",
+    "TESLA MOTORS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zapmap",
+   "name": "Zapmap",
+   "category": "car_fuel",
+   "aliases": [
+    "ZAPMAP",
+    "ZAP-MAP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "source_london",
+   "name": "Source London",
+   "category": "car_fuel",
+   "aliases": [
+    "SOURCE LONDON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "char_gy",
+   "name": "char.gy",
+   "category": "car_fuel",
+   "aliases": [
+    "CHAR.GY",
+    "CHARGY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kwik_fit",
+   "name": "Kwik Fit",
+   "category": "car_fuel",
+   "aliases": [
+    "KWIK FIT",
+    "KWIK-FIT",
+    "KWIKFIT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "national_tyres",
+   "name": "National Tyres",
+   "category": "car_fuel",
+   "aliases": [
+    "NATIONAL TYRES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ats_euromaster",
+   "name": "ATS Euromaster",
+   "category": "car_fuel",
+   "aliases": [
+    "ATS EUROMASTER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mr_clutch",
+   "name": "Mr Clutch",
+   "category": "car_fuel",
+   "aliases": [
+    "MR CLUTCH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "euro_car_parts",
+   "name": "Euro Car Parts",
+   "category": "car_fuel",
+   "aliases": [
+    "EURO CAR PARTS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "autoglass",
+   "name": "Autoglass",
+   "category": "car_fuel",
+   "aliases": [
+    "AUTOGLASS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "aa",
+   "name": "The AA",
+   "category": "car_fuel",
+   "aliases": [
+    "AA MEMBERSHIP",
+    "THE AA",
+    "AUTOMOBILE ASSOCIATION",
+    "AA INSURANCE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rac",
+   "name": "RAC",
+   "category": "car_fuel",
+   "aliases": [
+    "RAC",
+    "RAC MOTORING",
+    "RAC INSURANCE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "green_flag",
+   "name": "Green Flag",
+   "category": "car_fuel",
+   "aliases": [
+    "GREEN FLAG"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "enterprise",
+   "name": "Enterprise Rent-A-Car",
+   "category": "travel",
+   "aliases": [
+    "ENTERPRISE RENT-A-CAR",
+    "ENTERPRISE RENT A CAR",
+    "ENTERPRISE HOLDINGS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hertz",
+   "name": "Hertz",
+   "category": "travel",
+   "aliases": [
+    "HERTZ"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "avis",
+   "name": "Avis",
+   "category": "travel",
+   "aliases": [
+    "AVIS",
+    "AVIS BUDGET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "europcar",
+   "name": "Europcar",
+   "category": "travel",
+   "aliases": [
+    "EUROPCAR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sixt",
+   "name": "Sixt",
+   "category": "travel",
+   "aliases": [
+    "SIXT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "budget_car",
+   "name": "Budget",
+   "category": "travel",
+   "aliases": [
+    "BUDGET RENT A CAR",
+    "BUDGET CAR RENTAL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rentalcars",
+   "name": "Rentalcars.com",
+   "category": "travel",
+   "aliases": [
+    "RENTALCARS",
+    "RENTALCARS.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "turo",
+   "name": "Turo",
+   "category": "travel",
+   "aliases": [
+    "TURO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jet2",
+   "name": "Jet2",
+   "category": "travel",
+   "aliases": [
+    "JET2",
+    "JET2.COM",
+    "JET2HOLIDAYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tui",
+   "name": "TUI",
+   "category": "travel",
+   "aliases": [
+    "TUI",
+    "TUI UK",
+    "TUI AIRWAYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "virgin_atlantic",
+   "name": "Virgin Atlantic",
+   "category": "travel",
+   "aliases": [
+    "VIRGIN ATLANTIC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wizz_air",
+   "name": "Wizz Air",
+   "category": "travel",
+   "aliases": [
+    "WIZZ AIR",
+    "WIZZAIR",
+    "WIZZ"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "loganair",
+   "name": "Loganair",
+   "category": "travel",
+   "aliases": [
+    "LOGANAIR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "aer_lingus",
+   "name": "Aer Lingus",
+   "category": "travel",
+   "aliases": [
+    "AER LINGUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "klm",
+   "name": "KLM",
+   "category": "travel",
+   "aliases": [
+    "KLM",
+    "KLM ROYAL DUTCH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "air_france",
+   "name": "Air France",
+   "category": "travel",
+   "aliases": [
+    "AIR FRANCE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lufthansa",
+   "name": "Lufthansa",
+   "category": "travel",
+   "aliases": [
+    "LUFTHANSA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "swiss",
+   "name": "Swiss",
+   "category": "travel",
+   "aliases": [
+    "SWISS INTERNATIONAL",
+    "SWISS AIR LINES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "iberia",
+   "name": "Iberia",
+   "category": "travel",
+   "aliases": [
+    "IBERIA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "vueling",
+   "name": "Vueling",
+   "category": "travel",
+   "aliases": [
+    "VUELING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "volotea",
+   "name": "Volotea",
+   "category": "travel",
+   "aliases": [
+    "VOLOTEA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "norwegian",
+   "name": "Norwegian",
+   "category": "travel",
+   "aliases": [
+    "NORWEGIAN AIR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sas",
+   "name": "SAS",
+   "category": "travel",
+   "aliases": [
+    "SAS SCANDINAVIAN",
+    "SCANDINAVIAN AIRLINES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tap",
+   "name": "TAP Air Portugal",
+   "category": "travel",
+   "aliases": [
+    "TAP AIR PORTUGAL",
+    "TAP PORTUGAL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ita_airways",
+   "name": "ITA Airways",
+   "category": "travel",
+   "aliases": [
+    "ITA AIRWAYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "turkish_airlines",
+   "name": "Turkish Airlines",
+   "category": "travel",
+   "aliases": [
+    "TURKISH AIRLINES",
+    "TURK HAVA YOLLARI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "emirates",
+   "name": "Emirates",
+   "category": "travel",
+   "aliases": [
+    "EMIRATES AIRLINE",
+    "EMIRATES AIRLINES",
+    "EMIRATES.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "qatar_airways",
+   "name": "Qatar Airways",
+   "category": "travel",
+   "aliases": [
+    "QATAR AIRWAYS",
+    "QATAR AIR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "etihad",
+   "name": "Etihad",
+   "category": "travel",
+   "aliases": [
+    "ETIHAD",
+    "ETIHAD AIRWAYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "delta",
+   "name": "Delta Air Lines",
+   "category": "travel",
+   "aliases": [
+    "DELTA AIR LINES",
+    "DELTA AIRLINES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "united",
+   "name": "United Airlines",
+   "category": "travel",
+   "aliases": [
+    "UNITED AIRLINES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "american_airlines",
+   "name": "American Airlines",
+   "category": "travel",
+   "aliases": [
+    "AMERICAN AIRLINES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "air_canada",
+   "name": "Air Canada",
+   "category": "travel",
+   "aliases": [
+    "AIR CANADA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "singapore_airlines",
+   "name": "Singapore Airlines",
+   "category": "travel",
+   "aliases": [
+    "SINGAPORE AIRLINES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cathay",
+   "name": "Cathay Pacific",
+   "category": "travel",
+   "aliases": [
+    "CATHAY PACIFIC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "eurowings",
+   "name": "Eurowings",
+   "category": "travel",
+   "aliases": [
+    "EUROWINGS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "heathrow",
+   "name": "Heathrow Airport",
+   "category": "travel",
+   "aliases": [
+    "HEATHROW AIRPORT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gatwick",
+   "name": "Gatwick Airport",
+   "category": "travel",
+   "aliases": [
+    "GATWICK AIRPORT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "stansted",
+   "name": "Stansted Airport",
+   "category": "travel",
+   "aliases": [
+    "STANSTED AIRPORT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "luton_airport",
+   "name": "Luton Airport",
+   "category": "travel",
+   "aliases": [
+    "LONDON LUTON AIRPORT",
+    "LUTON AIRPORT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "manchester_airport",
+   "name": "Manchester Airport",
+   "category": "travel",
+   "aliases": [
+    "MANCHESTER AIRPORT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "holiday_extras",
+   "name": "Holiday Extras",
+   "category": "travel",
+   "aliases": [
+    "HOLIDAY EXTRAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "no1_lounges",
+   "name": "No1 Lounges",
+   "category": "travel",
+   "aliases": [
+    "NO1 LOUNGES",
+    "NO1 LOUNGE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "plaza_premium",
+   "name": "Plaza Premium Lounge",
+   "category": "travel",
+   "aliases": [
+    "PLAZA PREMIUM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "priority_pass",
+   "name": "Priority Pass",
+   "category": "travel",
+   "aliases": [
+    "PRIORITY PASS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "world_duty_free",
+   "name": "World Duty Free",
+   "category": "shopping",
+   "aliases": [
+    "WORLD DUTY FREE",
+    "WDF",
+    "AVOLTA",
+    "DUFRY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dixons_travel",
+   "name": "Dixons Travel",
+   "category": "shopping",
+   "aliases": [
+    "DIXONS TRAVEL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "inmotion",
+   "name": "InMotion",
+   "category": "shopping",
+   "aliases": [
+    "INMOTION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "p_and_o_ferries",
+   "name": "P&O Ferries",
+   "category": "travel",
+   "aliases": [
+    "P&O FERRIES",
+    "P & O FERRIES",
+    "POFERRIES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dfds",
+   "name": "DFDS",
+   "category": "travel",
+   "aliases": [
+    "DFDS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "brittany_ferries",
+   "name": "Brittany Ferries",
+   "category": "travel",
+   "aliases": [
+    "BRITTANY FERRIES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "stena_line",
+   "name": "Stena Line",
+   "category": "travel",
+   "aliases": [
+    "STENA LINE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "calmac",
+   "name": "CalMac",
+   "category": "travel",
+   "aliases": [
+    "CALMAC",
+    "CALEDONIAN MACBRAYNE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "red_funnel",
+   "name": "Red Funnel",
+   "category": "travel",
+   "aliases": [
+    "RED FUNNEL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wightlink",
+   "name": "Wightlink",
+   "category": "travel",
+   "aliases": [
+    "WIGHTLINK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "eurotunnel",
+   "name": "LeShuttle",
+   "category": "travel",
+   "aliases": [
+    "EUROTUNNEL",
+    "LE SHUTTLE",
+    "LESHUTTLE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gov_eta",
+   "name": "UK ETA / visas",
+   "category": "travel",
+   "aliases": [
+    "GOV.UK ETA",
+    "HOME OFFICE VISA",
+    "UKVI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "esta",
+   "name": "US ESTA",
+   "category": "travel",
+   "aliases": [
+    "ESTA APPLICATION",
+    "CBP ESTA",
+    "ESTA OFFICIAL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hm_passport",
+   "name": "HM Passport Office",
+   "category": "travel",
+   "aliases": [
+    "HM PASSPORT OFFICE",
+    "HMPO",
+    "PASSPORT OFFICE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "travelodge",
+   "name": "Travelodge",
+   "category": "travel",
+   "aliases": [
+    "TRAVELODGE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ihg",
+   "name": "IHG Hotels",
+   "category": "travel",
+   "aliases": [
+    "HOLIDAY INN",
+    "IHG",
+    "INTERCONTINENTAL HOTELS",
+    "CROWNE PLAZA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hilton",
+   "name": "Hilton",
+   "category": "travel",
+   "aliases": [
+    "HILTON",
+    "HILTON HOTELS",
+    "HAMPTON BY HILTON",
+    "DOUBLETREE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "marriott",
+   "name": "Marriott",
+   "category": "travel",
+   "aliases": [
+    "MARRIOTT",
+    "COURTYARD BY MARRIOTT",
+    "MOXY HOTEL",
+    "SHERATON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "accor",
+   "name": "Accor Hotels",
+   "category": "travel",
+   "aliases": [
+    "ACCOR",
+    "IBIS",
+    "NOVOTEL",
+    "MERCURE",
+    "SOFITEL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "radisson",
+   "name": "Radisson",
+   "category": "travel",
+   "aliases": [
+    "RADISSON",
+    "PARK INN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "best_western",
+   "name": "Best Western",
+   "category": "travel",
+   "aliases": [
+    "BEST WESTERN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hyatt",
+   "name": "Hyatt",
+   "category": "travel",
+   "aliases": [
+    "HYATT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "motel_one",
+   "name": "Motel One",
+   "category": "travel",
+   "aliases": [
+    "MOTEL ONE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "citizenm",
+   "name": "citizenM",
+   "category": "travel",
+   "aliases": [
+    "CITIZENM",
+    "CITIZEN M"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hub_by_premier_inn",
+   "name": "hub by Premier Inn",
+   "category": "travel",
+   "aliases": [
+    "HUB BY PREMIER INN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "yha",
+   "name": "YHA",
+   "category": "travel",
+   "aliases": [
+    "YHA",
+    "YOUTH HOSTEL ASSOCIATION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "generator",
+   "name": "Generator Hostels",
+   "category": "travel",
+   "aliases": [
+    "GENERATOR HOSTEL",
+    "GENERATOR HOSTELS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hostelworld",
+   "name": "Hostelworld",
+   "category": "travel",
+   "aliases": [
+    "HOSTELWORLD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "expedia",
+   "name": "Expedia",
+   "category": "travel",
+   "aliases": [
+    "EXPEDIA",
+    "EXPEDIA.CO.UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hotels_com",
+   "name": "Hotels.com",
+   "category": "travel",
+   "aliases": [
+    "HOTELS.COM",
+    "HOTELS COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "agoda",
+   "name": "Agoda",
+   "category": "travel",
+   "aliases": [
+    "AGODA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "trip_com",
+   "name": "Trip.com",
+   "category": "travel",
+   "aliases": [
+    "TRIP.COM",
+    "TRIPCOM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lastminute",
+   "name": "lastminute.com",
+   "category": "travel",
+   "aliases": [
+    "LASTMINUTE.COM",
+    "LASTMINUTE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "on_the_beach",
+   "name": "On the Beach",
+   "category": "travel",
+   "aliases": [
+    "ON THE BEACH",
+    "ONTHEBEACH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "love_holidays",
+   "name": "loveholidays",
+   "category": "travel",
+   "aliases": [
+    "LOVEHOLIDAYS",
+    "LOVE HOLIDAYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "skyscanner",
+   "name": "Skyscanner",
+   "category": "travel",
+   "aliases": [
+    "SKYSCANNER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kayak",
+   "name": "Kayak",
+   "category": "travel",
+   "aliases": [
+    "KAYAK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "opodo",
+   "name": "Opodo",
+   "category": "travel",
+   "aliases": [
+    "OPODO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "edreams",
+   "name": "eDreams",
+   "category": "travel",
+   "aliases": [
+    "EDREAMS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kiwi_com",
+   "name": "Kiwi.com",
+   "category": "travel",
+   "aliases": [
+    "KIWI.COM",
+    "KIWICOM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "vrbo",
+   "name": "Vrbo",
+   "category": "travel",
+   "aliases": [
+    "VRBO",
+    "HOMEAWAY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sykes",
+   "name": "Sykes Cottages",
+   "category": "travel",
+   "aliases": [
+    "SYKES COTTAGES",
+    "SYKES HOLIDAY COTTAGES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hoseasons",
+   "name": "Hoseasons",
+   "category": "travel",
+   "aliases": [
+    "HOSEASONS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "center_parcs",
+   "name": "Center Parcs",
+   "category": "travel",
+   "aliases": [
+    "CENTER PARCS",
+    "CENTERPARCS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "haven",
+   "name": "Haven",
+   "category": "travel",
+   "aliases": [
+    "HAVEN HOLIDAYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "butlins",
+   "name": "Butlin's",
+   "category": "travel",
+   "aliases": [
+    "BUTLINS",
+    "BUTLIN'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "pitchup",
+   "name": "Pitchup",
+   "category": "travel",
+   "aliases": [
+    "PITCHUP",
+    "PITCHUP.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "canopy_and_stars",
+   "name": "Canopy & Stars",
+   "category": "travel",
+   "aliases": [
+    "CANOPY & STARS",
+    "CANOPY AND STARS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "get_your_guide",
+   "name": "GetYourGuide",
+   "category": "travel",
+   "aliases": [
+    "GETYOURGUIDE",
+    "GET YOUR GUIDE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "viator",
+   "name": "Viator",
+   "category": "travel",
+   "aliases": [
+    "VIATOR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "klook",
+   "name": "Klook",
+   "category": "travel",
+   "aliases": [
+    "KLOOK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "travelex",
+   "name": "Travelex",
+   "category": "travel",
+   "aliases": [
+    "TRAVELEX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "post_office_travel",
+   "name": "Post Office",
+   "category": "other",
+   "aliases": [
+    "POST OFFICE",
+    "POST OFFICE COUNTERS",
+    "POST OFFICE LTD"
+   ],
+   "always_review": false,
+   "variants": [
+    {
+     "aliases": [
+      "POST OFFICE TRAVEL MONEY",
+      "POST OFFICE TRAVEL INSURANCE"
+     ],
+     "category": "travel",
+     "name": "Post Office travel"
+    }
+   ]
+  },
+  {
+   "id": "royal_mail",
+   "name": "Royal Mail",
+   "category": "other",
+   "aliases": [
+    "ROYAL MAIL",
+    "ROYALMAIL",
+    "ROYAL MAIL GROUP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "evri",
+   "name": "Evri",
+   "category": "other",
+   "aliases": [
+    "EVRI",
+    "HERMES PARCELNET",
+    "MYHERMES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dpd",
+   "name": "DPD",
+   "category": "other",
+   "aliases": [
+    "DPD",
+    "DPD LOCAL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "parcelforce",
+   "name": "Parcelforce",
+   "category": "other",
+   "aliases": [
+    "PARCELFORCE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "inpost",
+   "name": "InPost",
+   "category": "other",
+   "aliases": [
+    "INPOST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "parcel2go",
+   "name": "Parcel2Go",
+   "category": "other",
+   "aliases": [
+    "PARCEL2GO",
+    "PARCEL 2 GO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ovo",
+   "name": "OVO Energy",
+   "category": "bills",
+   "aliases": [
+    "OVO ENERGY",
+    "OVO",
+    "SSE ENERGY SERVICES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "eon",
+   "name": "E.ON Next",
+   "category": "bills",
+   "aliases": [
+    "E.ON",
+    "EON",
+    "E.ON NEXT",
+    "EON NEXT",
+    "E ON NEXT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "scottish_power",
+   "name": "ScottishPower",
+   "category": "bills",
+   "aliases": [
+    "SCOTTISH POWER",
+    "SCOTTISHPOWER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "so_energy",
+   "name": "So Energy",
+   "category": "bills",
+   "aliases": [
+    "SO ENERGY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "utility_warehouse",
+   "name": "Utility Warehouse",
+   "category": "bills",
+   "aliases": [
+    "UTILITY WAREHOUSE",
+    "TELECOM PLUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "good_energy",
+   "name": "Good Energy",
+   "category": "bills",
+   "aliases": [
+    "GOOD ENERGY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ecotricity",
+   "name": "Ecotricity",
+   "category": "bills",
+   "aliases": [
+    "ECOTRICITY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "outfox",
+   "name": "Outfox the Market",
+   "category": "bills",
+   "aliases": [
+    "OUTFOX THE MARKET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sse_airtricity",
+   "name": "SSE Airtricity",
+   "category": "bills",
+   "aliases": [
+    "SSE AIRTRICITY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "calor",
+   "name": "Calor Gas",
+   "category": "bills",
+   "aliases": [
+    "CALOR GAS",
+    "CALOR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "affinity_water",
+   "name": "Affinity Water",
+   "category": "bills",
+   "aliases": [
+    "AFFINITY WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "anglian_water",
+   "name": "Anglian Water",
+   "category": "bills",
+   "aliases": [
+    "ANGLIAN WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "severn_trent",
+   "name": "Severn Trent",
+   "category": "bills",
+   "aliases": [
+    "SEVERN TRENT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "southern_water",
+   "name": "Southern Water",
+   "category": "bills",
+   "aliases": [
+    "SOUTHERN WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "south_east_water",
+   "name": "South East Water",
+   "category": "bills",
+   "aliases": [
+    "SOUTH EAST WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "south_west_water",
+   "name": "South West Water",
+   "category": "bills",
+   "aliases": [
+    "SOUTH WEST WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "united_utilities",
+   "name": "United Utilities",
+   "category": "bills",
+   "aliases": [
+    "UNITED UTILITIES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "yorkshire_water",
+   "name": "Yorkshire Water",
+   "category": "bills",
+   "aliases": [
+    "YORKSHIRE WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "northumbrian_water",
+   "name": "Northumbrian Water",
+   "category": "bills",
+   "aliases": [
+    "NORTHUMBRIAN WATER",
+    "ESSEX & SUFFOLK WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "welsh_water",
+   "name": "Welsh Water",
+   "category": "bills",
+   "aliases": [
+    "WELSH WATER",
+    "DWR CYMRU"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wessex_water",
+   "name": "Wessex Water",
+   "category": "bills",
+   "aliases": [
+    "WESSEX WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "scottish_water",
+   "name": "Scottish Water",
+   "category": "bills",
+   "aliases": [
+    "SCOTTISH WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sutton_east_surrey",
+   "name": "SES Water",
+   "category": "bills",
+   "aliases": [
+    "SES WATER",
+    "SUTTON AND EAST SURREY WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "portsmouth_water",
+   "name": "Portsmouth Water",
+   "category": "bills",
+   "aliases": [
+    "PORTSMOUTH WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bristol_water",
+   "name": "Bristol Water",
+   "category": "bills",
+   "aliases": [
+    "BRISTOL WATER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "council_tax",
+   "name": "Council tax",
+   "category": "bills",
+   "aliases": [
+    "COUNCIL TAX",
+    "CTAX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sky",
+   "name": "Sky",
+   "category": "phone_internet",
+   "aliases": [
+    "SKY UK",
+    "SKY DIGITAL",
+    "SKY SUBSCRIPTION",
+    "SKY SUBSCRIPTIONS",
+    "SKY BROADBAND"
+   ],
+   "always_review": false,
+   "variants": [
+    {
+     "aliases": [
+      "SKY TV",
+      "SKY GO",
+      "NOW TV",
+      "NOWTV",
+      "NOW TV SUBSCRIPTION"
+     ],
+     "category": "subscriptions",
+     "name": "NOW / Sky TV"
+    },
+    {
+     "aliases": [
+      "SKY MOBILE"
+     ],
+     "category": "phone_internet",
+     "name": "Sky Mobile"
+    }
+   ]
+  },
+  {
+   "id": "plusnet",
+   "name": "Plusnet",
+   "category": "phone_internet",
+   "aliases": [
+    "PLUSNET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "talktalk",
+   "name": "TalkTalk",
+   "category": "phone_internet",
+   "aliases": [
+    "TALKTALK",
+    "TALK TALK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hyperoptic",
+   "name": "Hyperoptic",
+   "category": "phone_internet",
+   "aliases": [
+    "HYPEROPTIC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "community_fibre",
+   "name": "Community Fibre",
+   "category": "phone_internet",
+   "aliases": [
+    "COMMUNITY FIBRE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "shell_energy_broadband",
+   "name": "Shell Energy Broadband",
+   "category": "phone_internet",
+   "aliases": [
+    "SHELL ENERGY BROADBAND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zen_internet",
+   "name": "Zen Internet",
+   "category": "phone_internet",
+   "aliases": [
+    "ZEN INTERNET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "giffgaff",
+   "name": "giffgaff",
+   "category": "phone_internet",
+   "aliases": [
+    "GIFFGAFF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lebara",
+   "name": "Lebara",
+   "category": "phone_internet",
+   "aliases": [
+    "LEBARA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lyca",
+   "name": "Lycamobile",
+   "category": "phone_internet",
+   "aliases": [
+    "LYCAMOBILE",
+    "LYCA MOBILE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "smarty",
+   "name": "SMARTY",
+   "category": "phone_internet",
+   "aliases": [
+    "SMARTY",
+    "SMARTY MOBILE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "voxi",
+   "name": "VOXI",
+   "category": "phone_internet",
+   "aliases": [
+    "VOXI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "id_mobile",
+   "name": "iD Mobile",
+   "category": "phone_internet",
+   "aliases": [
+    "ID MOBILE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "honest_mobile",
+   "name": "Honest Mobile",
+   "category": "phone_internet",
+   "aliases": [
+    "HONEST MOBILE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "airalo",
+   "name": "Airalo",
+   "category": "phone_internet",
+   "aliases": [
+    "AIRALO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "holafly",
+   "name": "Holafly",
+   "category": "phone_internet",
+   "aliases": [
+    "HOLAFLY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "google_fi",
+   "name": "Google Fi",
+   "category": "phone_internet",
+   "aliases": [
+    "GOOGLE FI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "amazon_music",
+   "name": "Amazon Music",
+   "category": "subscriptions",
+   "aliases": [
+    "AMAZON MUSIC",
+    "AMAZON MUSIC UNLIMITED"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "audible",
+   "name": "Audible",
+   "category": "subscriptions",
+   "aliases": [
+    "AUDIBLE",
+    "AUDIBLE UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kindle_unlimited",
+   "name": "Kindle",
+   "category": "education",
+   "aliases": [
+    "KINDLE UNLIMITED",
+    "KINDLE SVCS",
+    "KINDLE STORE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "apple_music",
+   "name": "Apple Music",
+   "category": "subscriptions",
+   "aliases": [
+    "APPLE MUSIC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "apple_tv",
+   "name": "Apple TV+",
+   "category": "subscriptions",
+   "aliases": [
+    "APPLE TV"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "icloud",
+   "name": "iCloud",
+   "category": "subscriptions",
+   "aliases": [
+    "ICLOUD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "google_play",
+   "name": "Google Play",
+   "category": "subscriptions",
+   "aliases": [
+    "GOOGLE PLAY",
+    "GOOGLE *PLAY",
+    "GOOGLE PLAY APPS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "google_workspace",
+   "name": "Google Workspace",
+   "category": "subscriptions",
+   "aliases": [
+    "GOOGLE WORKSPACE",
+    "GOOGLE GSUITE",
+    "G SUITE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tidal",
+   "name": "Tidal",
+   "category": "subscriptions",
+   "aliases": [
+    "TIDAL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "deezer",
+   "name": "Deezer",
+   "category": "subscriptions",
+   "aliases": [
+    "DEEZER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "soundcloud",
+   "name": "SoundCloud",
+   "category": "subscriptions",
+   "aliases": [
+    "SOUNDCLOUD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "paramount_plus",
+   "name": "Paramount+",
+   "category": "subscriptions",
+   "aliases": [
+    "PARAMOUNT+",
+    "PARAMOUNT PLUS",
+    "PARAMOUNTPLUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "discovery_plus",
+   "name": "discovery+",
+   "category": "subscriptions",
+   "aliases": [
+    "DISCOVERY+",
+    "DISCOVERY PLUS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "britbox",
+   "name": "BritBox",
+   "category": "subscriptions",
+   "aliases": [
+    "BRITBOX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "itvx",
+   "name": "ITVX",
+   "category": "subscriptions",
+   "aliases": [
+    "ITVX",
+    "ITV PREMIUM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mubi",
+   "name": "MUBI",
+   "category": "subscriptions",
+   "aliases": [
+    "MUBI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "crunchyroll",
+   "name": "Crunchyroll",
+   "category": "subscriptions",
+   "aliases": [
+    "CRUNCHYROLL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dazn",
+   "name": "DAZN",
+   "category": "subscriptions",
+   "aliases": [
+    "DAZN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tnt_sports",
+   "name": "TNT Sports",
+   "category": "subscriptions",
+   "aliases": [
+    "TNT SPORTS",
+    "BT SPORT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "twitch",
+   "name": "Twitch",
+   "category": "subscriptions",
+   "aliases": [
+    "TWITCH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "patreon",
+   "name": "Patreon",
+   "category": "subscriptions",
+   "aliases": [
+    "PATREON"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "substack",
+   "name": "Substack",
+   "category": "subscriptions",
+   "aliases": [
+    "SUBSTACK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "medium",
+   "name": "Medium",
+   "category": "subscriptions",
+   "aliases": [
+    "MEDIUM.COM",
+    "MEDIUM CORPORATION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_times",
+   "name": "The Times",
+   "category": "subscriptions",
+   "aliases": [
+    "THE TIMES",
+    "TIMES NEWSPAPERS",
+    "NEWS UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_guardian",
+   "name": "The Guardian",
+   "category": "subscriptions",
+   "aliases": [
+    "THE GUARDIAN",
+    "GUARDIAN NEWS",
+    "GUARDIAN MEDIA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_telegraph",
+   "name": "The Telegraph",
+   "category": "subscriptions",
+   "aliases": [
+    "THE TELEGRAPH",
+    "TELEGRAPH MEDIA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "financial_times",
+   "name": "Financial Times",
+   "category": "subscriptions",
+   "aliases": [
+    "FINANCIAL TIMES",
+    "FT.COM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "the_economist",
+   "name": "The Economist",
+   "category": "subscriptions",
+   "aliases": [
+    "THE ECONOMIST",
+    "ECONOMIST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "new_york_times",
+   "name": "New York Times",
+   "category": "subscriptions",
+   "aliases": [
+    "NEW YORK TIMES",
+    "NYTIMES",
+    "NYT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "private_eye",
+   "name": "Private Eye",
+   "category": "subscriptions",
+   "aliases": [
+    "PRIVATE EYE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "readly",
+   "name": "Readly",
+   "category": "subscriptions",
+   "aliases": [
+    "READLY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "microsoft_365",
+   "name": "Microsoft 365",
+   "category": "subscriptions",
+   "aliases": [
+    "MICROSOFT 365",
+    "MICROSOFT*365",
+    "MICROSOFT OFFICE 365",
+    "MSFT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "xbox",
+   "name": "Xbox",
+   "category": "entertainment",
+   "aliases": [
+    "XBOX",
+    "XBOX LIVE",
+    "XBOX GAME PASS",
+    "MICROSOFT XBOX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "playstation",
+   "name": "PlayStation",
+   "category": "entertainment",
+   "aliases": [
+    "PLAYSTATION",
+    "PLAYSTATION NETWORK",
+    "SONY PLAYSTATION",
+    "PSN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nintendo",
+   "name": "Nintendo",
+   "category": "entertainment",
+   "aliases": [
+    "NINTENDO",
+    "NINTENDO ESHOP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "epic_games",
+   "name": "Epic Games",
+   "category": "entertainment",
+   "aliases": [
+    "EPIC GAMES",
+    "EPICGAMES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "roblox",
+   "name": "Roblox",
+   "category": "entertainment",
+   "aliases": [
+    "ROBLOX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ea",
+   "name": "EA",
+   "category": "entertainment",
+   "aliases": [
+    "ELECTRONIC ARTS",
+    "EA GAMES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "adobe",
+   "name": "Adobe",
+   "category": "subscriptions",
+   "aliases": [
+    "ADOBE",
+    "ADOBE SYSTEMS",
+    "ADOBE CREATIVE CLOUD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "canva",
+   "name": "Canva",
+   "category": "subscriptions",
+   "aliases": [
+    "CANVA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dropbox",
+   "name": "Dropbox",
+   "category": "subscriptions",
+   "aliases": [
+    "DROPBOX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "notion",
+   "name": "Notion",
+   "category": "subscriptions",
+   "aliases": [
+    "NOTION LABS",
+    "NOTION.SO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "openai",
+   "name": "ChatGPT",
+   "category": "subscriptions",
+   "aliases": [
+    "OPENAI",
+    "CHATGPT",
+    "OPENAI CHATGPT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "anthropic",
+   "name": "Claude",
+   "category": "subscriptions",
+   "aliases": [
+    "ANTHROPIC",
+    "CLAUDE.AI",
+    "CLAUDE.AI SUBSCRIPTION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "github",
+   "name": "GitHub",
+   "category": "subscriptions",
+   "aliases": [
+    "GITHUB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jetbrains",
+   "name": "JetBrains",
+   "category": "subscriptions",
+   "aliases": [
+    "JETBRAINS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "onepassword",
+   "name": "1Password",
+   "category": "subscriptions",
+   "aliases": [
+    "1PASSWORD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "lastpass",
+   "name": "LastPass",
+   "category": "subscriptions",
+   "aliases": [
+    "LASTPASS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nordvpn",
+   "name": "NordVPN",
+   "category": "subscriptions",
+   "aliases": [
+    "NORDVPN",
+    "NORD VPN",
+    "NORDSEC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "expressvpn",
+   "name": "ExpressVPN",
+   "category": "subscriptions",
+   "aliases": [
+    "EXPRESSVPN",
+    "EXPRESS VPN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "proton",
+   "name": "Proton",
+   "category": "subscriptions",
+   "aliases": [
+    "PROTON AG",
+    "PROTONMAIL",
+    "PROTON MAIL",
+    "PROTON VPN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "squarespace",
+   "name": "Squarespace",
+   "category": "subscriptions",
+   "aliases": [
+    "SQUARESPACE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wix",
+   "name": "Wix",
+   "category": "subscriptions",
+   "aliases": [
+    "WIX.COM",
+    "WIX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "godaddy",
+   "name": "GoDaddy",
+   "category": "subscriptions",
+   "aliases": [
+    "GODADDY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "namecheap",
+   "name": "Namecheap",
+   "category": "subscriptions",
+   "aliases": [
+    "NAMECHEAP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "duolingo",
+   "name": "Duolingo",
+   "category": "education",
+   "aliases": [
+    "DUOLINGO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "babbel",
+   "name": "Babbel",
+   "category": "education",
+   "aliases": [
+    "BABBEL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "headspace",
+   "name": "Headspace",
+   "category": "health",
+   "aliases": [
+    "HEADSPACE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "calm_app",
+   "name": "Calm",
+   "category": "health",
+   "aliases": [
+    "CALM.COM",
+    "CALM APP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "strava",
+   "name": "Strava",
+   "category": "health",
+   "aliases": [
+    "STRAVA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "peloton",
+   "name": "Peloton",
+   "category": "health",
+   "aliases": [
+    "PELOTON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zwift",
+   "name": "Zwift",
+   "category": "health",
+   "aliases": [
+    "ZWIFT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "fitbit",
+   "name": "Fitbit",
+   "category": "health",
+   "aliases": [
+    "FITBIT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "whoop",
+   "name": "Whoop",
+   "category": "health",
+   "aliases": [
+    "WHOOP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tinder",
+   "name": "Tinder",
+   "category": "subscriptions",
+   "aliases": [
+    "TINDER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "hinge",
+   "name": "Hinge",
+   "category": "subscriptions",
+   "aliases": [
+    "HINGE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bumble",
+   "name": "Bumble",
+   "category": "subscriptions",
+   "aliases": [
+    "BUMBLE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "linkedin",
+   "name": "LinkedIn",
+   "category": "subscriptions",
+   "aliases": [
+    "LINKEDIN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "amazon_web_services",
+   "name": "AWS",
+   "category": "subscriptions",
+   "aliases": [
+    "AWS",
+    "AMAZON WEB SERVICES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tastecard",
+   "name": "Tastecard",
+   "category": "subscriptions",
+   "aliases": [
+    "TASTECARD"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "costco_membership",
+   "name": "Costco membership",
+   "category": "subscriptions",
+   "aliases": [
+    "COSTCO MEMBERSHIP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "national_trust",
+   "name": "National Trust",
+   "category": "entertainment",
+   "aliases": [
+    "NATIONAL TRUST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "english_heritage",
+   "name": "English Heritage",
+   "category": "entertainment",
+   "aliases": [
+    "ENGLISH HERITAGE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "historic_royal_palaces",
+   "name": "Historic Royal Palaces",
+   "category": "entertainment",
+   "aliases": [
+    "HISTORIC ROYAL PALACES",
+    "TOWER OF LONDON",
+    "HAMPTON COURT PALACE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "royal_collection",
+   "name": "Royal Collection Trust",
+   "category": "entertainment",
+   "aliases": [
+    "ROYAL COLLECTION TRUST",
+    "PALACE OF HOLYROODHOUSE",
+    "BUCKINGHAM PALACE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rhs",
+   "name": "RHS",
+   "category": "entertainment",
+   "aliases": [
+    "RHS",
+    "ROYAL HORTICULTURAL SOCIETY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "national_trust_scotland",
+   "name": "National Trust for Scotland",
+   "category": "entertainment",
+   "aliases": [
+    "NATIONAL TRUST FOR SCOTLAND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cadw",
+   "name": "Cadw",
+   "category": "entertainment",
+   "aliases": [
+    "CADW"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "historic_environment_scotland",
+   "name": "Historic Environment Scotland",
+   "category": "entertainment",
+   "aliases": [
+    "HISTORIC ENVIRONMENT SCOTLAND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "merlin",
+   "name": "Merlin attractions",
+   "category": "entertainment",
+   "aliases": [
+    "MERLIN ENTERTAINMENTS",
+    "MERLIN ANNUAL PASS",
+    "LONDON EYE",
+    "MADAME TUSSAUDS",
+    "SEA LIFE",
+    "LEGOLAND",
+    "ALTON TOWERS",
+    "THORPE PARK",
+    "CHESSINGTON"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kew_gardens",
+   "name": "Kew Gardens",
+   "category": "entertainment",
+   "aliases": [
+    "KEW GARDENS",
+    "ROYAL BOTANIC GARDENS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "zsl",
+   "name": "ZSL London Zoo",
+   "category": "entertainment",
+   "aliases": [
+    "ZSL",
+    "LONDON ZOO",
+    "WHIPSNADE ZOO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "science_museum",
+   "name": "Science Museum Group",
+   "category": "entertainment",
+   "aliases": [
+    "SCIENCE MUSEUM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "natural_history_museum",
+   "name": "Natural History Museum",
+   "category": "entertainment",
+   "aliases": [
+    "NATURAL HISTORY MUSEUM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "british_museum",
+   "name": "British Museum",
+   "category": "entertainment",
+   "aliases": [
+    "BRITISH MUSEUM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "tate",
+   "name": "Tate",
+   "category": "entertainment",
+   "aliases": [
+    "TATE",
+    "TATE MODERN",
+    "TATE BRITAIN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "v_and_a",
+   "name": "V&A",
+   "category": "entertainment",
+   "aliases": [
+    "V&A",
+    "VICTORIA AND ALBERT MUSEUM",
+    "V AND A"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "national_gallery",
+   "name": "National Gallery",
+   "category": "entertainment",
+   "aliases": [
+    "NATIONAL GALLERY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "barbican",
+   "name": "Barbican",
+   "category": "entertainment",
+   "aliases": [
+    "BARBICAN",
+    "BARBICAN CENTRE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "southbank_centre",
+   "name": "Southbank Centre",
+   "category": "entertainment",
+   "aliases": [
+    "SOUTHBANK CENTRE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "royal_albert_hall",
+   "name": "Royal Albert Hall",
+   "category": "entertainment",
+   "aliases": [
+    "ROYAL ALBERT HALL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "royal_opera_house",
+   "name": "Royal Opera House",
+   "category": "entertainment",
+   "aliases": [
+    "ROYAL OPERA HOUSE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "shakespeares_globe",
+   "name": "Shakespeare's Globe",
+   "category": "entertainment",
+   "aliases": [
+    "SHAKESPEARES GLOBE",
+    "SHAKESPEARE'S GLOBE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "atg",
+   "name": "ATG Tickets",
+   "category": "entertainment",
+   "aliases": [
+    "ATG TICKETS",
+    "AMBASSADOR THEATRE GROUP",
+    "ATG"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nimax",
+   "name": "Nimax Theatres",
+   "category": "entertainment",
+   "aliases": [
+    "NIMAX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "delfont_mackintosh",
+   "name": "Delfont Mackintosh",
+   "category": "entertainment",
+   "aliases": [
+    "DELFONT MACKINTOSH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "todaytix",
+   "name": "TodayTix",
+   "category": "entertainment",
+   "aliases": [
+    "TODAYTIX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "see_tickets",
+   "name": "See Tickets",
+   "category": "entertainment",
+   "aliases": [
+    "SEE TICKETS",
+    "SEETICKETS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "eventbrite",
+   "name": "Eventbrite",
+   "category": "entertainment",
+   "aliases": [
+    "EVENTBRITE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dice_fm",
+   "name": "DICE",
+   "category": "entertainment",
+   "aliases": [
+    "DICE.FM",
+    "DICE FM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "skiddle",
+   "name": "Skiddle",
+   "category": "entertainment",
+   "aliases": [
+    "SKIDDLE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "fatsoma",
+   "name": "Fatsoma",
+   "category": "entertainment",
+   "aliases": [
+    "FATSOMA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gigantic",
+   "name": "Gigantic",
+   "category": "entertainment",
+   "aliases": [
+    "GIGANTIC TICKETS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "axs",
+   "name": "AXS",
+   "category": "entertainment",
+   "aliases": [
+    "AXS",
+    "AXS EUROPE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "stubhub",
+   "name": "StubHub",
+   "category": "entertainment",
+   "aliases": [
+    "STUBHUB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "viagogo",
+   "name": "Viagogo",
+   "category": "entertainment",
+   "aliases": [
+    "VIAGOGO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "twickets",
+   "name": "Twickets",
+   "category": "entertainment",
+   "aliases": [
+    "TWICKETS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ents24",
+   "name": "Ents24",
+   "category": "entertainment",
+   "aliases": [
+    "ENTS24"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "picturehouse",
+   "name": "Picturehouse",
+   "category": "entertainment",
+   "aliases": [
+    "PICTUREHOUSE",
+    "PICTURE HOUSE CINEMAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "everyman",
+   "name": "Everyman Cinema",
+   "category": "entertainment",
+   "aliases": [
+    "EVERYMAN CINEMA",
+    "EVERYMAN MEDIA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "curzon",
+   "name": "Curzon",
+   "category": "entertainment",
+   "aliases": [
+    "CURZON",
+    "CURZON CINEMAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "showcase",
+   "name": "Showcase Cinemas",
+   "category": "entertainment",
+   "aliases": [
+    "SHOWCASE CINEMAS",
+    "SHOWCASE CINEMA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "empire_cinemas",
+   "name": "Empire Cinemas",
+   "category": "entertainment",
+   "aliases": [
+    "EMPIRE CINEMAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bfi",
+   "name": "BFI",
+   "category": "entertainment",
+   "aliases": [
+    "BFI",
+    "BFI SOUTHBANK",
+    "BRITISH FILM INSTITUTE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "prince_charles_cinema",
+   "name": "Prince Charles Cinema",
+   "category": "entertainment",
+   "aliases": [
+    "PRINCE CHARLES CINEMA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "comedy_store",
+   "name": "The Comedy Store",
+   "category": "entertainment",
+   "aliases": [
+    "THE COMEDY STORE",
+    "COMEDY STORE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "top_golf",
+   "name": "Topgolf",
+   "category": "entertainment",
+   "aliases": [
+    "TOPGOLF",
+    "TOP GOLF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "go_ape",
+   "name": "Go Ape",
+   "category": "entertainment",
+   "aliases": [
+    "GO APE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "clip_n_climb",
+   "name": "Clip 'n Climb",
+   "category": "entertainment",
+   "aliases": [
+    "CLIP N CLIMB",
+    "CLIP 'N CLIMB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "trampoline_parks",
+   "name": "Trampoline parks",
+   "category": "entertainment",
+   "aliases": [
+    "GRAVITY ACTIVE",
+    "OXYGEN FREEJUMPING",
+    "JUMP IN TRAMPOLINE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cluequest",
+   "name": "clueQuest",
+   "category": "entertainment",
+   "aliases": [
+    "CLUEQUEST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "national_lottery",
+   "name": "National Lottery",
+   "category": "entertainment",
+   "aliases": [
+    "NATIONAL LOTTERY",
+    "CAMELOT",
+    "ALLWYN",
+    "NATLOTTERY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "william_hill",
+   "name": "William Hill",
+   "category": "entertainment",
+   "aliases": [
+    "WILLIAM HILL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ladbrokes",
+   "name": "Ladbrokes",
+   "category": "entertainment",
+   "aliases": [
+    "LADBROKES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "coral",
+   "name": "Coral",
+   "category": "entertainment",
+   "aliases": [
+    "CORAL RACING",
+    "CORAL BETTING",
+    "CORAL.CO.UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "paddy_power",
+   "name": "Paddy Power",
+   "category": "entertainment",
+   "aliases": [
+    "PADDY POWER",
+    "PADDYPOWER"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bet365",
+   "name": "bet365",
+   "category": "entertainment",
+   "aliases": [
+    "BET365"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "sky_bet",
+   "name": "Sky Bet",
+   "category": "entertainment",
+   "aliases": [
+    "SKY BET",
+    "SKYBET"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "betfair",
+   "name": "Betfair",
+   "category": "entertainment",
+   "aliases": [
+    "BETFAIR"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "david_lloyd",
+   "name": "David Lloyd",
+   "category": "health",
+   "aliases": [
+    "DAVID LLOYD",
+    "DAVID LLOYD LEISURE",
+    "DAVID LLOYD CLUBS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "virgin_active",
+   "name": "Virgin Active",
+   "category": "health",
+   "aliases": [
+    "VIRGIN ACTIVE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "fitness_first",
+   "name": "Fitness First",
+   "category": "health",
+   "aliases": [
+    "FITNESS FIRST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "anytime_fitness",
+   "name": "Anytime Fitness",
+   "category": "health",
+   "aliases": [
+    "ANYTIME FITNESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "snap_fitness",
+   "name": "Snap Fitness",
+   "category": "health",
+   "aliases": [
+    "SNAP FITNESS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "jd_gyms",
+   "name": "JD Gyms",
+   "category": "health",
+   "aliases": [
+    "JD GYMS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bannatyne",
+   "name": "Bannatyne",
+   "category": "health",
+   "aliases": [
+    "BANNATYNE",
+    "BANNATYNES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "everyone_active",
+   "name": "Everyone Active",
+   "category": "health",
+   "aliases": [
+    "EVERYONE ACTIVE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "better_gym",
+   "name": "Better (GLL)",
+   "category": "health",
+   "aliases": [
+    "BETTER LEISURE",
+    "GLL",
+    "BETTER GYM",
+    "GREENWICH LEISURE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "third_space",
+   "name": "Third Space",
+   "category": "health",
+   "aliases": [
+    "THIRD SPACE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gymbox",
+   "name": "Gymbox",
+   "category": "health",
+   "aliases": [
+    "GYMBOX"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "f45",
+   "name": "F45",
+   "category": "health",
+   "aliases": [
+    "F45",
+    "F45 TRAINING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "barrys",
+   "name": "Barry's",
+   "category": "health",
+   "aliases": [
+    "BARRYS",
+    "BARRY'S",
+    "BARRYS BOOTCAMP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "frame",
+   "name": "Frame",
+   "category": "health",
+   "aliases": [
+    "FRAME FITNESS",
+    "MOVEYOURFRAME"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "psycle",
+   "name": "Psycle",
+   "category": "health",
+   "aliases": [
+    "PSYCLE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "1rebel",
+   "name": "1Rebel",
+   "category": "health",
+   "aliases": [
+    "1REBEL"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "classpass",
+   "name": "ClassPass",
+   "category": "health",
+   "aliases": [
+    "CLASSPASS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mindbody",
+   "name": "Mindbody",
+   "category": "health",
+   "aliases": [
+    "MINDBODY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "climbing_walls",
+   "name": "Climbing walls",
+   "category": "health",
+   "aliases": [
+    "THE CLIMBING HANGAR",
+    "CLIMBING HANGAR",
+    "BLOC CLIMBING",
+    "THE CASTLE CLIMBING",
+    "VAUXWALL CLIMBING",
+    "THE ARCH CLIMBING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "racket_courts",
+   "name": "Padel and tennis courts",
+   "category": "health",
+   "aliases": [
+    "PADEL4ALL",
+    "GAME4PADEL",
+    "PLAYTOMIC",
+    "CLUBSPARK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "leisure_centres",
+   "name": "Places Leisure",
+   "category": "health",
+   "aliases": [
+    "PLACES LEISURE",
+    "FUSION LIFESTYLE",
+    "FREEDOM LEISURE",
+    "SERCO LEISURE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "champneys",
+   "name": "Champneys",
+   "category": "personal_care",
+   "aliases": [
+    "CHAMPNEYS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rituals",
+   "name": "Rituals",
+   "category": "personal_care",
+   "aliases": [
+    "RITUALS",
+    "RITUALS COSMETICS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "urban",
+   "name": "Urban (massage at home)",
+   "category": "personal_care",
+   "aliases": [
+    "URBAN MASSAGE",
+    "URBAN.CO"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "open_university",
+   "name": "Open University",
+   "category": "education",
+   "aliases": [
+    "OPEN UNIVERSITY",
+    "THE OPEN UNIVERSITY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "udemy",
+   "name": "Udemy",
+   "category": "education",
+   "aliases": [
+    "UDEMY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "coursera",
+   "name": "Coursera",
+   "category": "education",
+   "aliases": [
+    "COURSERA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "skillshare",
+   "name": "Skillshare",
+   "category": "education",
+   "aliases": [
+    "SKILLSHARE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "masterclass",
+   "name": "MasterClass",
+   "category": "education",
+   "aliases": [
+    "MASTERCLASS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "linkedin_learning",
+   "name": "LinkedIn Learning",
+   "category": "education",
+   "aliases": [
+    "LINKEDIN LEARNING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "brilliant",
+   "name": "Brilliant",
+   "category": "education",
+   "aliases": [
+    "BRILLIANT.ORG"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "student_loans",
+   "name": "Student Loans Company",
+   "category": "education",
+   "aliases": [
+    "STUDENT LOANS COMPANY",
+    "SLC STUDENT LOAN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "ucas",
+   "name": "UCAS",
+   "category": "education",
+   "aliases": [
+    "UCAS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "bright_horizons",
+   "name": "Bright Horizons",
+   "category": "education",
+   "aliases": [
+    "BRIGHT HORIZONS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "busy_bees",
+   "name": "Busy Bees",
+   "category": "education",
+   "aliases": [
+    "BUSY BEES",
+    "BUSY BEES NURSERIES"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "kidzania",
+   "name": "KidZania",
+   "category": "entertainment",
+   "aliases": [
+    "KIDZANIA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "justgiving",
+   "name": "JustGiving",
+   "category": "gifts",
+   "aliases": [
+    "JUSTGIVING",
+    "JUST GIVING"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "gofundme",
+   "name": "GoFundMe",
+   "category": "gifts",
+   "aliases": [
+    "GOFUNDME",
+    "GO FUND ME"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cancer_research",
+   "name": "Cancer Research UK",
+   "category": "gifts",
+   "aliases": [
+    "CANCER RESEARCH",
+    "CANCER RESEARCH UK",
+    "CRUK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "british_heart_foundation",
+   "name": "British Heart Foundation",
+   "category": "gifts",
+   "aliases": [
+    "BRITISH HEART FOUNDATION",
+    "BHF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "oxfam",
+   "name": "Oxfam",
+   "category": "gifts",
+   "aliases": [
+    "OXFAM"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "british_red_cross",
+   "name": "British Red Cross",
+   "category": "gifts",
+   "aliases": [
+    "BRITISH RED CROSS",
+    "RED CROSS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "save_the_children",
+   "name": "Save the Children",
+   "category": "gifts",
+   "aliases": [
+    "SAVE THE CHILDREN"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "unicef",
+   "name": "UNICEF",
+   "category": "gifts",
+   "aliases": [
+    "UNICEF",
+    "UNICEF UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "macmillan",
+   "name": "Macmillan",
+   "category": "gifts",
+   "aliases": [
+    "MACMILLAN CANCER",
+    "MACMILLAN CANCER SUPPORT"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "marie_curie",
+   "name": "Marie Curie",
+   "category": "gifts",
+   "aliases": [
+    "MARIE CURIE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "mind_charity",
+   "name": "Mind",
+   "category": "gifts",
+   "aliases": [
+    "MIND CHARITY",
+    "MIND THE MENTAL HEALTH"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "samaritans",
+   "name": "Samaritans",
+   "category": "gifts",
+   "aliases": [
+    "SAMARITANS"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "shelter_charity",
+   "name": "Shelter",
+   "category": "gifts",
+   "aliases": [
+    "SHELTER CHARITY",
+    "SHELTER ENGLAND"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "crisis_charity",
+   "name": "Crisis",
+   "category": "gifts",
+   "aliases": [
+    "CRISIS UK",
+    "CRISIS CHARITY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rnli",
+   "name": "RNLI",
+   "category": "gifts",
+   "aliases": [
+    "RNLI"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rspca",
+   "name": "RSPCA",
+   "category": "gifts",
+   "aliases": [
+    "RSPCA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "rspb",
+   "name": "RSPB",
+   "category": "gifts",
+   "aliases": [
+    "RSPB"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wwf",
+   "name": "WWF",
+   "category": "gifts",
+   "aliases": [
+    "WWF",
+    "WWF-UK",
+    "WWF UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "greenpeace",
+   "name": "Greenpeace",
+   "category": "gifts",
+   "aliases": [
+    "GREENPEACE"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "amnesty",
+   "name": "Amnesty International",
+   "category": "gifts",
+   "aliases": [
+    "AMNESTY INTERNATIONAL",
+    "AMNESTY"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "msf",
+   "name": "Médecins Sans Frontières",
+   "category": "gifts",
+   "aliases": [
+    "MEDECINS SANS FRONTIERES",
+    "MSF UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "barnardos",
+   "name": "Barnardo's",
+   "category": "gifts",
+   "aliases": [
+    "BARNARDOS",
+    "BARNARDO'S"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "nspcc",
+   "name": "NSPCC",
+   "category": "gifts",
+   "aliases": [
+    "NSPCC"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "age_uk",
+   "name": "Age UK",
+   "category": "gifts",
+   "aliases": [
+    "AGE UK"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "dogs_trust",
+   "name": "Dogs Trust",
+   "category": "gifts",
+   "aliases": [
+    "DOGS TRUST"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "battersea",
+   "name": "Battersea",
+   "category": "gifts",
+   "aliases": [
+    "BATTERSEA DOGS",
+    "BATTERSEA DOGS & CATS HOME"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "cats_protection",
+   "name": "Cats Protection",
+   "category": "gifts",
+   "aliases": [
+    "CATS PROTECTION"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "comic_relief",
+   "name": "Comic Relief",
+   "category": "gifts",
+   "aliases": [
+    "COMIC RELIEF"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "children_in_need",
+   "name": "Children in Need",
+   "category": "gifts",
+   "aliases": [
+    "CHILDREN IN NEED",
+    "BBC CHILDREN IN NEED"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "wikimedia",
+   "name": "Wikimedia",
+   "category": "gifts",
+   "aliases": [
+    "WIKIMEDIA",
+    "WIKIPEDIA"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "charity_shops",
+   "name": "Charity shops",
+   "category": "shopping",
+   "aliases": [
+    "BRITISH HEART FOUNDATION SHOP",
+    "OXFAM SHOP",
+    "SUE RYDER",
+    "TRAID",
+    "SCOPE SHOP"
+   ],
+   "always_review": false
+  },
+  {
+   "id": "card_readers",
+   "name": "Square / SumUp / Zettle sellers",
+   "category": "other",
+   "aliases": [
+    "SQUARE UK",
+    "SUMUP",
+    "SUMUP UK",
+    "ZETTLE",
+    "IZETTLE"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "stripe",
+   "name": "Stripe",
+   "category": "other",
+   "aliases": [
+    "STRIPE",
+    "STRIPE PAYMENTS"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "google_pay",
+   "name": "Google Pay",
+   "category": "other",
+   "aliases": [
+    "GOOGLE PAY",
+    "GOOGLE PAYMENT"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "wise_payments",
+   "name": "Wise",
+   "category": "other",
+   "aliases": [
+    "WISE PAYMENTS",
+    "TRANSFERWISE"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "revolut_pay",
+   "name": "Revolut",
+   "category": "other",
+   "aliases": [
+    "REVOLUT PAY",
+    "REVOLUT LTD"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "facebook_marketplace",
+   "name": "Facebook / Meta",
+   "category": "other",
+   "aliases": [
+    "FACEBOOK",
+    "FACEBK",
+    "META PLATFORMS"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "gumtree",
+   "name": "Gumtree",
+   "category": "shopping",
+   "aliases": [
+    "GUMTREE"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "onbuy",
+   "name": "OnBuy",
+   "category": "shopping",
+   "aliases": [
+    "ONBUY"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "fruugo",
+   "name": "Fruugo",
+   "category": "shopping",
+   "aliases": [
+    "FRUUGO"
+   ],
+   "always_review": true
+  },
+  {
+   "id": "wish",
+   "name": "Wish",
+   "category": "shopping",
+   "aliases": [
+    "WISH.COM"
+   ],
+   "always_review": true
+  }
+ ]
+}

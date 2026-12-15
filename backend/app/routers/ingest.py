@@ -7,6 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
+from app.labelling.present import name_of
+from app.routers.transactions import _lookups, txn_out
 from app.models.statement import Statement
 from app.models.transaction import Transaction
 from app.schemas.statement import StatementOut
@@ -14,16 +16,17 @@ from app.schemas.transaction import (
     DuplicateItem,
     IngestResult,
     ResolveRequest,
-    TransactionOut,
     TransactionPreview,
 )
-from app.services.categoriser import categorise, update_match_stats
+from app.labelling.live import relabel
 from app.services.deduplication import check_duplicates
 from app.services.pdf_parser.amex import AmexParser
+from app.services.pdf_parser.barclaycard import BarclaycardParser
 from app.services.pdf_parser.base import ParsedTransaction
 from app.services.pdf_parser.chase import ChaseParser
-from app.services.pots import apply_income_rules
 from app.services.sources import first_live_day
+
+PARSERS = {"amex": AmexParser, "chase": ChaseParser, "barclaycard": BarclaycardParser}
 
 # Statement sources that come from live bank sync rather than a PDF upload.
 LIVE_SOURCES = ("lunchflow",)
@@ -38,21 +41,24 @@ def _first_pages_text(pdf_bytes: bytes) -> str:
 
 
 def _detect_source(pdf_bytes: bytes) -> str:
-    """Auto-detect statement source (amex/chase) from PDF text content."""
+    """Auto-detect statement source (amex/chase/barclaycard) from PDF text content."""
     text = _first_pages_text(pdf_bytes)
 
     if "AMERICAN EXPRESS" in text or "AMEXBANK" in text:
         return "amex"
     # Check before Chase: "PURCHASE" contains "CHASE".
-    if "BARCLAYCARD" in text or "BARCLAYS" in text:
+    if "BARCLAYCARD" in text:
+        return "barclaycard"
+    if "BARCLAYS" in text:
         raise HTTPException(
-            422, "Barclays and Barclaycard statements can't be imported yet."
+            422, "Barclays current account statements can't be imported yet."
         )
     if "CHASE" in text or "JPMORGAN" in text:
         return "chase"
     raise HTTPException(
         422,
-        "Could not detect statement source. Ensure the PDF is an AMEX or Chase statement.",
+        "Could not detect statement source. Ensure the PDF is an Amex, Chase or "
+        "Barclaycard statement.",
     )
 
 
@@ -74,22 +80,30 @@ async def drop_lines_covered_by_live_sync(
 router = APIRouter(prefix="/api/ingest", tags=["ingest"])
 
 
+def _shown_name(txn: Transaction, cats) -> str | None:
+    """The category, or the suggestion followed by "?"."""
+    if txn.label_state == "confirmed":
+        return name_of(cats, txn.category_id)
+    suggestion = name_of(cats, txn.suggested_category_id)
+    return f"{suggestion}?" if suggestion else None
+
+
 @router.post("/statement", response_model=IngestResult)
 async def ingest_statement(
     file: UploadFile = File(...),
     source: str | None = Form(default=None),
     session: AsyncSession = Depends(get_session),
 ) -> IngestResult:
-    """Upload a PDF bank statement (AMEX or Chase), parse it, check for duplicates.
+    """Upload a PDF statement (Amex, Chase or Barclaycard), parse it, check for duplicates.
 
     The `source` field is optional — if omitted, the source is auto-detected from the PDF.
     """
     pdf_bytes = await file.read()
 
     if source:
-        if source not in ("amex", "chase"):
+        if source not in PARSERS:
             raise HTTPException(
-                400, f"Unsupported source: {source}. Use 'amex' or 'chase'."
+                400, f"Unsupported source: {source}. Use 'amex', 'chase' or 'barclaycard'."
             )
     else:
         source = _detect_source(pdf_bytes)
@@ -104,7 +118,7 @@ async def ingest_statement(
         raise HTTPException(409, "This PDF has already been imported.")
 
     # Parse
-    parser = AmexParser() if source == "amex" else ChaseParser()
+    parser = PARSERS[source]()
     parsed_txns = parser.parse(pdf_bytes)
     period_start, period_end = parser.detect_period(pdf_bytes)
 
@@ -129,12 +143,8 @@ async def ingest_statement(
     dedup_result = await check_duplicates(session, parsed_txns)
 
     # Insert new (non-duplicate) transactions
-    matched_rule_ids: list[int] = []
     new_rows: list[Transaction] = []
     for txn in dedup_result.new:
-        category, rule_id = categorise(txn.description, txn.is_credit)
-        if rule_id is not None:
-            matched_rule_ids.append(rule_id)
         db_txn = Transaction(
             statement_id=stmt.id,
             date=txn.date,
@@ -142,18 +152,16 @@ async def ingest_statement(
             merchant=txn.merchant,
             amount=txn.amount,
             is_credit=txn.is_credit,
-            category=category,
             category_source="rule",
             dedup_hash=dedup_result.hash_of[id(txn)],
         )
         session.add(db_txn)
         new_rows.append(db_txn)
 
-    # Money in goes to a pot by the same income rules as live bank data.
-    await apply_income_rules(session, new_rows)
-
-    await update_match_stats(session, matched_rule_ids)
     await session.commit()
+    # Label the new payments (and pair them with your other accounts).
+    await relabel(session)
+    cats, merchants, rules = await _lookups(session)
 
     # Build response
     new_previews = [
@@ -163,22 +171,22 @@ async def ingest_statement(
             merchant=t.merchant,
             amount=t.amount,
             is_credit=t.is_credit,
-            category=categorise(t.description, t.is_credit)[0],
+            category=_shown_name(row, cats),
             dedup_hash=dedup_result.hash_of[id(t)],
         )
-        for t in dedup_result.new
+        for t, row in zip(dedup_result.new, new_rows)
     ]
 
     dup_items = [
         DuplicateItem(
-            existing=TransactionOut.model_validate(existing_txn),
+            existing=txn_out(existing_txn, cats, merchants, rules),
             incoming=TransactionPreview(
                 date=incoming.date,
                 description=incoming.description,
                 merchant=incoming.merchant,
                 amount=incoming.amount,
                 is_credit=incoming.is_credit,
-                category=categorise(incoming.description, incoming.is_credit)[0],
+                category=None,
                 dedup_hash=dedup_result.hash_of[id(incoming)],
             ),
         )

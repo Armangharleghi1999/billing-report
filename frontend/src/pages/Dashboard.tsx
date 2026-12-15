@@ -28,10 +28,13 @@ const cardStyle: React.CSSProperties = {
   minWidth: 180,
 };
 
-function threeMonthsAgo(): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() - 3);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+/** First day of the last 3 months of the range (its end month and the two
+ *  before), not before the range starts. No end date means up to today. */
+function lastThreeMonthsStart(startDate: string, endDate: string): string {
+  const end = endDate ? new Date(`${endDate}T00:00:00`) : new Date();
+  const d = new Date(end.getFullYear(), end.getMonth() - 2, 1);
+  const first = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
+  return startDate && startDate > first ? startDate : first;
 }
 
 /** Compute the default date range from imported statement date ranges.
@@ -103,7 +106,10 @@ export default function Dashboard() {
   const [clearing, setClearing] = useState(false);
   const [recategorising, setRecategorising] = useState(false);
 
-  const categoryTableStart = useMemo(() => threeMonthsAgo(), []);
+  const categoryTableStart = useMemo(
+    () => lastThreeMonthsStart(startDate, endDate),
+    [startDate, endDate]
+  );
 
   // Fetch import history to compute smart default date range
   useEffect(() => {
@@ -125,15 +131,18 @@ export default function Dashboard() {
     () => fetchMonthlySpend(startDate || undefined, endDate || undefined),
     [startDate, endDate]
   );
-  const { data: incomeVsExp } = useFetch(fetchIncomeVsExpenses);
+  const { data: incomeVsExp } = useFetch(
+    () => fetchIncomeVsExpenses(startDate || undefined, endDate || undefined),
+    [startDate, endDate]
+  );
   const { data: merchants } = useFetch(
     () =>
       fetchMerchantBreakdown(startDate || undefined, endDate || undefined),
     [startDate, endDate]
   );
   const { data: categoryTableData, refetch: refetchCategoryTable } = useFetch(
-    () => fetchMonthlySpend(categoryTableStart, undefined, true),
-    [categoryTableStart]
+    () => fetchMonthlySpend(categoryTableStart, endDate || undefined, true),
+    [categoryTableStart, endDate]
   );
   const { data: spendingFlow } = useFetch(
     () => fetchSpendingFlow(startDate || undefined, endDate || undefined),

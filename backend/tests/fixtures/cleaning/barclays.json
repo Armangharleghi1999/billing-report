@@ -1,0 +1,23 @@
+{
+  "source": "lunchflow",
+  "institution": "Barclaycard UK",
+  "note": "Made-up lines in the shape Lunch Flow sends for Barclays and Barclaycard: 'Name, Town' for cards, 'NAME  REFERENCE CODE' for bank movements.",
+  "cases": [
+    {"description": "Bread Co, London", "merchant": "BREAD CO", "expect": {"txn_type": "card", "counterparty": "BREAD CO"}},
+    {"description": "Corner Shop, London, 12345.26 null UNITED KINGDOM", "expect": {"txn_type": "card", "counterparty": "CORNER SHOP"}},
+    {"description": "Sumup A/C *bread Co, London", "expect": {"txn_type": "card", "counterparty": "BREAD CO", "processor": "sumup"}},
+    {"description": "Zettle_*small Trains Ltd, London", "expect": {"txn_type": "card", "counterparty": "SMALL TRAINS LTD", "processor": "zettle"}},
+    {"description": "Boots 1234, Christchurch", "merchant": "BOOTS 1234", "expect": {"txn_type": "card", "counterparty": "BOOTS"}},
+    {"description": "1396 - Corner Cafe, London", "expect": {"txn_type": "card", "counterparty": "CORNER CAFE"}},
+    {"description": "Fishmonger, Bishop's sto", "expect": {"txn_type": "card", "counterparty": "FISHMONGER"}},
+    {"description": "J SMITH  CHASE BGC", "is_credit": true, "expect": {"txn_type": "transfer_in", "counterparty": "J SMITH", "reference": "CHASE"}},
+    {"description": "A N OTHER  family support BGC", "is_credit": true, "expect": {"txn_type": "transfer_in", "counterparty": "A N OTHER", "reference": "FAMILY SUPPORT"}},
+    {"description": "SAVINGS ISA  ID555-001 FT", "expect": {"txn_type": "transfer_out", "counterparty": "SAVINGS ISA", "reference": "ID555-001"}},
+    {"description": "MR SAM TAYLOR  CHASE STO", "expect": {"txn_type": "standing_order", "counterparty": "SAM TAYLOR", "reference": "CHASE"}},
+    {"description": "B/CARD PLAT VISA  1234567890123456 DDR", "expect": {"txn_type": "card_repayment", "counterparty": "B/CARD PLAT VISA"}},
+    {"description": "BIG ENERGY LTD  REF555 DDR", "expect": {"txn_type": "direct_debit", "counterparty": "BIG ENERGY LTD", "reference": "REF555"}},
+    {"description": "BIG BANK PLC  ID12345678 FIRST DDR PAYME", "expect": {"txn_type": "direct_debit", "counterparty": "BIG BANK PLC", "reference": "ID12345678 FIRST"}},
+    {"description": "AMERICAN EXP 1234  PB0001 FT", "expect": {"txn_type": "card_repayment", "counterparty": "AMERICAN EXP 1234", "reference": "PB0001"}},
+    {"description": "Payment By Direct Debit", "is_credit": true, "expect": {"txn_type": "card_repayment", "counterparty": "CARD REPAYMENT"}}
+  ]
+}

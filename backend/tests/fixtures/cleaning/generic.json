@@ -1,0 +1,12 @@
+{
+  "source": "lunchflow",
+  "institution": "Some Other Bank",
+  "note": "Made-up lines for a bank without its own cleaner: the fallback handles the common shapes.",
+  "cases": [
+    {"description": "SQ *BREAD CO, London", "expect": {"txn_type": "card", "counterparty": "BREAD CO", "processor": "square"}},
+    {"description": "BREAD CO          LONDON", "expect": {"txn_type": "card", "counterparty": "BREAD CO"}},
+    {"description": "To J Smith - Rent", "expect": {"txn_type": "transfer_out", "counterparty": "J SMITH", "reference": "RENT"}},
+    {"description": "CASH WITHDRAWAL HIGH ST", "expect": {"txn_type": "cash", "counterparty": "CASH WITHDRAWAL"}},
+    {"description": "NON-STERLING TRANSACTION FEE", "expect": {"txn_type": "fee", "counterparty": "NON-STERLING TRANSACTION FEE"}}
+  ]
+}

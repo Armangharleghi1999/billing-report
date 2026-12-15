@@ -10,7 +10,15 @@ import {
   type Item,
   type PotsResponse,
 } from "../../api/pots";
-import { ErrorPanel, ItemRow, MovePotModal, PotRow } from "../../components/pots/PotsUI";
+import {
+  ErrorPanel,
+  ItemRow,
+  MovePotModal,
+  PotRow,
+  RemoveTapModal,
+  skipTapRemoveConfirm,
+} from "../../components/pots/PotsUI";
+import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 
 export default function PotDetail() {
   const potId = Number(useParams().potId);
@@ -22,6 +30,7 @@ export default function PotDetail() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [moving, setMoving] = useState<Item | null>(null);
+  const [removing, setRemoving] = useState<Item | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -38,11 +47,13 @@ export default function PotDetail() {
     load();
   }, [load]);
 
+  useLiveRefresh(load, moving !== null || removing !== null);
+
   const pot = pots?.pots.find((p) => p.id === potId);
   const back = `/pots${isCurrent ? "" : `?month=${month}`}`;
 
   const remove = async (item: Item) => {
-    if (!confirm(`Remove the Apple Pay tap at ${item.merchant || item.description}?`)) return;
+    setRemoving(null);
     try {
       await deleteTap(item.id);
       load();
@@ -88,7 +99,11 @@ export default function PotDetail() {
             onClick={() => setMoving(item)}
             actions={
               item.kind === "tap" && (
-                <button className="lp-btn lp-btn-small lp-btn-danger" onClick={() => remove(item)}>
+                <button className="lp-btn lp-btn-small lp-btn-danger" onClick={(e) => {
+                    e.stopPropagation();
+                    if (skipTapRemoveConfirm()) remove(item);
+                    else setRemoving(item);
+                  }}>
                   Remove
                 </button>
               )
@@ -109,6 +124,13 @@ export default function PotDetail() {
         until the bank books them.
       </p>
 
+      {removing && (
+        <RemoveTapModal
+          item={removing}
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => remove(removing)}
+        />
+      )}
       {moving && (
         <MovePotModal
           item={moving}

@@ -61,14 +61,132 @@ async def test_edit_pots_returns_the_month_being_viewed(client, seeded: AsyncSes
 
     # Act
     resp = await client.put(
-        "/api/app/pots?month=2026-01",
+        "/api/app/pots?month=2027-01",
         json={"budgets": [{"pot_id": first["id"], "monthly_budget": "50"}]},
         headers=headers,
     )
 
     # Assert
     assert resp.status_code == 200, resp.text
-    assert resp.json()["month"] == "2026-01"
+    assert resp.json()["month"] == "2027-01"
+
+
+# -- Budgets by month (today is 15 Dec 2026 in these tests) --------------------
+
+
+async def _budget(client, headers: dict, name: str, month: str | None = None) -> Decimal:
+    url = "/api/app/pots" + (f"?month={month}" if month else "")
+    pots = (await client.get(url, headers=headers)).json()["pots"]
+    return Decimal(next(p for p in pots if p["name"] == name)["budget"])
+
+
+async def _save(client, headers: dict, pot_id: int, amount: str, month: str | None = None):
+    url = "/api/app/pots" + (f"?month={month}" if month else "")
+    return await client.put(
+        url, json={"budgets": [{"pot_id": pot_id, "monthly_budget": amount}]}, headers=headers
+    )
+
+
+@pytest.mark.asyncio
+async def test_next_months_budget_leaves_this_month_alone_and_carries_on(
+    client, seeded: AsyncSession
+) -> None:
+    # Arrange
+    headers, pots = await _headers_and_pots(client, seeded)
+    groceries = pots["Groceries"]["id"]
+
+    # Act
+    resp = await _save(client, headers, groceries, "365", month="2027-01")
+
+    # Assert
+    assert resp.status_code == 200, resp.text
+    assert await _budget(client, headers, "Groceries") == Decimal("400")
+    assert await _budget(client, headers, "Groceries", "2027-01") == Decimal("365")
+    assert await _budget(client, headers, "Groceries", "2027-02") == Decimal("365")
+
+
+@pytest.mark.asyncio
+async def test_this_months_budget_leaves_past_months_alone(client, seeded: AsyncSession) -> None:
+    # Arrange
+    headers, pots = await _headers_and_pots(client, seeded)
+    groceries = pots["Groceries"]["id"]
+
+    # Act
+    resp = await _save(client, headers, groceries, "210")
+
+    # Assert
+    assert resp.status_code == 200, resp.text
+    assert await _budget(client, headers, "Groceries", "2026-11") == Decimal("400")
+    assert await _budget(client, headers, "Groceries") == Decimal("210")
+    assert await _budget(client, headers, "Groceries", "2027-01") == Decimal("210")
+
+
+@pytest.mark.asyncio
+async def test_this_months_budget_keeps_a_next_month_already_set(
+    client, seeded: AsyncSession
+) -> None:
+    # Arrange
+    headers, pots = await _headers_and_pots(client, seeded)
+    groceries = pots["Groceries"]["id"]
+    await _save(client, headers, groceries, "365", month="2027-01")
+
+    # Act
+    resp = await _save(client, headers, groceries, "210")
+
+    # Assert
+    assert resp.status_code == 200, resp.text
+    assert await _budget(client, headers, "Groceries") == Decimal("210")
+    assert await _budget(client, headers, "Groceries", "2027-01") == Decimal("365")
+
+
+@pytest.mark.asyncio
+async def test_saving_a_month_again_replaces_its_budget(client, seeded: AsyncSession) -> None:
+    # Arrange
+    headers, pots = await _headers_and_pots(client, seeded)
+    groceries = pots["Groceries"]["id"]
+    await _save(client, headers, groceries, "300", month="2027-01")
+
+    # Act
+    resp = await _save(client, headers, groceries, "365", month="2027-01")
+
+    # Assert
+    assert resp.status_code == 200, resp.text
+    assert await _budget(client, headers, "Groceries", "2027-01") == Decimal("365")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("month", ["2026-11", "2027-02"], ids=["past month", "two months ahead"])
+async def test_budgets_cannot_be_saved_for_other_months(
+    client, seeded: AsyncSession, month: str
+) -> None:
+    # Arrange
+    headers, pots = await _headers_and_pots(client, seeded)
+    groceries = pots["Groceries"]["id"]
+
+    # Act
+    resp = await _save(client, headers, groceries, "1", month=month)
+
+    # Assert
+    assert resp.status_code == 422
+    for m in (None, "2026-11", "2027-02"):
+        assert await _budget(client, headers, "Groceries", m) == Decimal("400")
+
+
+@pytest.mark.asyncio
+async def test_one_pot_budget_change_starts_this_month(client, seeded: AsyncSession) -> None:
+    # Arrange
+    headers, pots = await _headers_and_pots(client, seeded)
+    groceries = pots["Groceries"]["id"]
+
+    # Act
+    resp = await client.put(
+        f"/api/app/pots/{groceries}", json={"monthly_budget": "250"}, headers=headers
+    )
+
+    # Assert
+    assert resp.status_code == 200, resp.text
+    assert await _budget(client, headers, "Groceries") == Decimal("250")
+    assert await _budget(client, headers, "Groceries", "2026-11") == Decimal("400")
 
 
 @pytest.mark.asyncio

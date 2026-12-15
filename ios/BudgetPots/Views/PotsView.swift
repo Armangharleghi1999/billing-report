@@ -40,9 +40,9 @@ struct PotsView: View {
         } else {
             ToolbarItem(placement: .topBarLeading) {
                 NavigationLink {
-                    ToSortView()
+                    reviewScreen
                 } label: {
-                    Label(toSortLabel, systemImage: model.toSort.isEmpty ? "tray" : "tray.full")
+                    Label(toSortLabel, systemImage: model.toReviewCount == 0 ? "tray" : "tray.full")
                         .labelStyle(.titleAndIcon)
                 }
             }
@@ -114,8 +114,19 @@ struct PotsView: View {
         )
     }
 
+    /// To review on a rules v2 server; To sort on an older one.
     private var toSortLabel: String {
-        model.toSort.isEmpty ? "To sort" : "To sort (\(model.toSort.count))"
+        let name = model.review != nil ? "To review" : "To sort"
+        return model.toReviewCount == 0 ? name : "\(name) (\(model.toReviewCount))"
+    }
+
+    @ViewBuilder
+    private var reviewScreen: some View {
+        if model.review != nil {
+            ToReviewView()
+        } else {
+            ToSortView()
+        }
     }
 
     @ViewBuilder
@@ -169,7 +180,7 @@ struct PotsView: View {
                 if pots.unallocatedCount > 0 && !editing {
                     Section {
                         NavigationLink {
-                            ToSortView()
+                            reviewScreen
                         } label: {
                             Label(
                                 "\(pots.unallocatedIncome.formatted) received with no pot",

@@ -5,8 +5,8 @@ Per account:
 2. Upsert by the provider's transaction id.
 3. Pending rows the provider no longer returns are removed; a user's manual
    category or pot carries over to the booked row that replaced them.
-4. New rows are categorised by the existing rules and income rules.
-Then Apple Pay taps are matched against the new bank rows.
+Then Apple Pay taps are matched against the new bank rows, and every payment
+is labelled again by the rules v2 pipeline (app/labelling/live.py).
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from app.models.sync_run import SyncRun
 from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
 from app.models.transaction_split import TransactionSplit
-from app.services.categoriser import categorisation_text, categorise
+from app.services import changes
 from app.services.clock import local_now, local_today
 from app.services.lunchflow import (
     AccountDataProvider,
@@ -35,8 +35,8 @@ from app.services.lunchflow import (
     ProviderAccount,
     ProviderTransaction,
 )
-from app.services.pots import apply_income_rules
 from app.services.taps import match_taps
+from app.labelling.live import relabel
 
 logger = logging.getLogger(__name__)
 
@@ -59,10 +59,6 @@ class AccountSyncResult:
     updated: int = 0
     removed_pending: int = 0
     error: str | None = None
-
-
-def _categorise_text(pt: ProviderTransaction) -> str:
-    return categorisation_text(pt.description, pt.merchant)
 
 
 async def _upsert_account(
@@ -136,8 +132,6 @@ def _apply(row: Transaction, pt: ProviderTransaction) -> bool:
         if not same:
             setattr(row, key, value)
             changed = True
-    if changed and row.category_source == "rule":
-        row.category, _ = categorise(_categorise_text(pt), pt.is_credit)
     return changed
 
 
@@ -179,7 +173,6 @@ async def sync_account(
             if _apply(row, pt):
                 result.updated += 1
             continue
-        category, _ = categorise(_categorise_text(pt), pt.is_credit)
         row = Transaction(
             statement_id=account.statement_id,
             account_id=account.id,
@@ -191,7 +184,6 @@ async def sync_account(
             currency=pt.currency,
             is_credit=pt.is_credit,
             status="pending" if pt.pending else "booked",
-            category=category,
             category_source="rule",
         )
         session.add(row)
@@ -221,9 +213,10 @@ async def sync_account(
         )
         if twin is not None:
             replacements.remove(twin)
-            if old.category_source == "manual":
-                twin.category = old.category
-                twin.category_source = "manual"
+            if old.label_source in ("manual", "kept") and old.category_id is not None:
+                twin.category_id = old.category_id
+                twin.label_source = old.label_source
+                twin.label_state = "confirmed"
             if old.pot_source == "manual":
                 twin.pot_id = old.pot_id
                 twin.pot_source = "manual"
@@ -253,8 +246,6 @@ async def sync_account(
         await session.delete(old)
     result.removed_pending = len(stale)
     await session.flush()
-
-    await apply_income_rules(session, new_rows)
 
     try:
         balance = await provider.get_balance(pa.id)
@@ -327,7 +318,10 @@ async def sync_all(
                 )
         await match_taps(session)
         await session.commit()
+        await relabel(session)
         _last_sync_finished = local_now()
+        if any(r.inserted or r.updated or r.removed_pending for r in results):
+            changes.bump()
         return results
 
 

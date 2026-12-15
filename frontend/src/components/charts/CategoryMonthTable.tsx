@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  applyRuleChanges,
   bulkUpdateTransactions,
   fetchMerchantNotes,
   fetchTransactions,
-  previewRuleChanges,
   saveMerchantNotes,
   type MonthlySpend,
-  type RulePreviewItem,
-  type RulePatch,
   type TransactionOut,
 } from "../../api/client";
 import { useCategories } from "../../hooks/useCategories";
@@ -24,12 +20,6 @@ interface DrillKey {
 }
 
 type PendingChange = { txn: TransactionOut; newCategory: string };
-
-interface RulePatchUI {
-  item: RulePreviewItem;
-  pattern: string;
-  skip: boolean;
-}
 
 interface NoteConflict {
   merchant: string;
@@ -81,11 +71,7 @@ export default function CategoryMonthTable({ data, onDataChanged }: Props) {
   const [showConflictPanel, setShowConflictPanel] = useState(false);
   const [conflictResolutions, setConflictResolutions] = useState<Record<string, string>>({});
 
-  // Rules panel
-  const [rulePatchUI, setRulePatchUI] = useState<RulePatchUI[]>([]);
-  const [showRulesPanel, setShowRulesPanel] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [applyingRules, setApplyingRules] = useState(false);
 
   useEffect(() => {
     fetchMerchantNotes().then(setExistingNotes);
@@ -213,25 +199,13 @@ export default function CategoryMonthTable({ data, onDataChanged }: Props) {
   const doSave = async (overrideResolutions?: Record<string, string>) => {
     setSaving(true);
     try {
-      // Save categories
+      // Save categories: each change is for that payment only. To change a
+      // merchant's usual category, use To review or a payment's Change.
       if (pendingChanges.size > 0) {
         const changes = [...pendingChanges.values()];
         await bulkUpdateTransactions(
           changes.map((c) => ({ id: c.txn.id, category: c.newCategory }))
         );
-        const preview = await previewRuleChanges(
-          changes.map((c) => ({
-            description: c.txn.description,
-            new_category: c.newCategory,
-          }))
-        );
-        const uiItems: RulePatchUI[] = preview.items.map((item) => ({
-          item,
-          pattern: item.suggested_pattern,
-          skip: item.existing_rule_category === item.new_category,
-        }));
-        setRulePatchUI(uiItems);
-        setShowRulesPanel(true);
       }
 
       // Save merchant notes (apply conflict resolutions)
@@ -254,25 +228,6 @@ export default function CategoryMonthTable({ data, onDataChanged }: Props) {
       onDataChanged?.();
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleApplyRules = async () => {
-    setApplyingRules(true);
-    try {
-      const patches: RulePatch[] = rulePatchUI
-        .filter((r) => !r.skip)
-        .map((r) => ({
-          pattern: r.pattern,
-          category: r.item.new_category,
-          existing_rule_id: r.item.existing_rule_id,
-        }));
-      if (patches.length > 0) {
-        await applyRuleChanges(patches);
-      }
-      setShowRulesPanel(false);
-    } finally {
-      setApplyingRules(false);
     }
   };
 
@@ -670,185 +625,6 @@ export default function CategoryMonthTable({ data, onDataChanged }: Props) {
             </button>
             <button onClick={() => setShowConflictPanel(false)} style={closeBtnStyle}>
               Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Rules confirmation panel */}
-      {showRulesPanel && (
-        <div
-          style={{
-            marginTop: 24,
-            padding: "20px 24px",
-            background: "var(--bg-card)",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--radius)",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16,
-            }}
-          >
-            <h4 style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>
-              Save categorisation rules?
-            </h4>
-            <button
-              onClick={() => setShowRulesPanel(false)}
-              style={closeBtnStyle}
-            >
-              ✕
-            </button>
-          </div>
-          <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>
-            These rules will be saved so future transactions are auto-categorised.
-            Edit patterns or uncheck to skip.
-          </p>
-
-          <table style={{ ...tableStyle, fontSize: 12, marginBottom: 16 }}>
-            <thead>
-              <tr>
-                <th style={{ ...thStyle, textAlign: "left", width: 24 }}></th>
-                <th style={{ ...thStyle, textAlign: "left" }}>Description</th>
-                <th style={{ ...thStyle, textAlign: "left" }}>Pattern</th>
-                <th style={{ ...thStyle, textAlign: "left" }}>Category</th>
-                <th style={{ ...thStyle, textAlign: "left" }}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rulePatchUI.map((row, i) => (
-                <tr
-                  key={i}
-                  style={{
-                    opacity: row.skip ? 0.4 : 1,
-                    background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)",
-                  }}
-                >
-                  <td style={tdStyle}>
-                    <input
-                      type="checkbox"
-                      checked={!row.skip}
-                      onChange={(e) =>
-                        setRulePatchUI((prev) =>
-                          prev.map((r, j) =>
-                            j === i ? { ...r, skip: !e.target.checked } : r
-                          )
-                        )
-                      }
-                    />
-                  </td>
-                  <td
-                    style={{
-                      ...tdStyle,
-                      textAlign: "left",
-                      maxWidth: 260,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                    title={row.item.description}
-                  >
-                    {row.item.description}
-                  </td>
-                  <td style={{ ...tdStyle, textAlign: "left" }}>
-                    <input
-                      type="text"
-                      value={row.pattern}
-                      onChange={(e) =>
-                        setRulePatchUI((prev) =>
-                          prev.map((r, j) =>
-                            j === i ? { ...r, pattern: e.target.value } : r
-                          )
-                        )
-                      }
-                      disabled={row.skip}
-                      style={{
-                        background: "var(--bg)",
-                        border: "1px solid var(--border)",
-                        borderRadius: 4,
-                        color: "var(--text)",
-                        fontSize: 12,
-                        padding: "3px 6px",
-                        width: 180,
-                        fontFamily: "monospace",
-                      }}
-                    />
-                  </td>
-                  <td style={{ ...tdStyle, textAlign: "left", color: "#22c55e", fontWeight: 600 }}>
-                    {row.item.new_category}
-                  </td>
-                  <td style={{ ...tdStyle, textAlign: "left" }}>
-                    {row.item.existing_rule_id !== null ? (
-                      <span
-                        style={{
-                          fontSize: 10,
-                          padding: "2px 6px",
-                          borderRadius: 4,
-                          background: "rgba(234,179,8,0.15)",
-                          color: "#eab308",
-                          fontWeight: 600,
-                        }}
-                      >
-                        UPDATE
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          fontSize: 10,
-                          padding: "2px 6px",
-                          borderRadius: 4,
-                          background: "rgba(34,197,94,0.15)",
-                          color: "#22c55e",
-                          fontWeight: 600,
-                        }}
-                      >
-                        ADD NEW
-                      </span>
-                    )}
-                    {row.item.existing_rule_category === row.item.new_category && (
-                      <span
-                        style={{
-                          marginLeft: 6,
-                          fontSize: 10,
-                          color: "var(--text-muted)",
-                        }}
-                      >
-                        (already correct)
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              onClick={handleApplyRules}
-              disabled={applyingRules || rulePatchUI.every((r) => r.skip)}
-              style={{
-                padding: "7px 18px",
-                borderRadius: "var(--radius)",
-                border: "none",
-                background: "#22c55e",
-                color: "#fff",
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: applyingRules ? "not-allowed" : "pointer",
-                opacity: applyingRules || rulePatchUI.every((r) => r.skip) ? 0.5 : 1,
-              }}
-            >
-              {applyingRules ? "Saving\u2026" : "Save Rules"}
-            </button>
-            <button
-              onClick={() => setShowRulesPanel(false)}
-              style={closeBtnStyle}
-            >
-              Dismiss
             </button>
           </div>
         </div>

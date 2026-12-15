@@ -1,11 +1,12 @@
 from decimal import Decimal
 
-from sqlalchemy import extract, func, or_, select
+from sqlalchemy import case, extract, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.bank_account import BankAccount
 from app.models.statement import Statement
 from app.models.transaction import Transaction
+from app.services.sources import not_replaced_by_live_sync
 from app.schemas.analytics import (
     CategoryDrilldownItem,
     IncomeVsExpenses,
@@ -17,19 +18,22 @@ from app.schemas.analytics import (
     SummaryKPIs,
 )
 
-from app.services.pots import INTERNAL_CATEGORIES
+from app.labelling.sql import (
+    CATEGORY_NAME,
+    IS_FROM_PEOPLE,
+    IS_INTERNAL,
+    IS_SPENDING,
+    with_category,
+)
 
-# Money moving between your own accounts: card repayments (Chase -> Amex shows
-# as "Transfers"; Amex's "payment received" as "Payment"), savings, investments.
-# The card purchases themselves are already counted, so these never are.
-_INTERNAL = tuple(sorted(INTERNAL_CATEGORIES))
+# Payments are grouped by their rules v2 label (app/labelling/sql.py).
+# Money moving between your own accounts (card repayments, savings,
+# investments) is never spending: the card purchases are already counted.
+# Spending that isn't confirmed yet is shown as its own "To review" category.
 
-# Categories excluded from expense calculations
-_NON_SPEND_CATS = ("Income", "Money From Friends", *_INTERNAL)
-
-# Categories excluded from Chase-credit income fallback
-# (own money coming back; Money From Friends = counted separately)
-_CHASE_INCOME_EXCLUDE = ("Money From Friends", *_INTERNAL)
+# Money in to the Chase account that counts as income: not your own money
+# coming back, and not money from people (counted separately).
+_CHASE_INCOME = ~IS_INTERNAL & ~IS_FROM_PEOPLE
 
 # Money in to the Chase current account: from uploaded Chase statements, and
 # from live bank sync (Lunch Flow) of a Chase account, which takes over from
@@ -57,29 +61,17 @@ async def monthly_spend_by_category(
     month_col = extract("month", Transaction.date)
     month_label = func.printf("%04d-%02d", year_col, month_col)
 
-    spending = (Transaction.is_credit == False) & Transaction.category.not_in(  # noqa: E712
-        _NON_SPEND_CATS
-    )
-    if include_money_from_friends:
-        category_filter = or_(
-            spending,
-            (Transaction.is_credit == True)  # noqa: E712
-            & (Transaction.category == "Money From Friends"),
-        )
-    else:
-        category_filter = spending
+    category_filter = or_(IS_SPENDING, IS_FROM_PEOPLE) if include_money_from_friends else IS_SPENDING
+    # The breakdown table names money from people as it always has.
+    name = case((IS_FROM_PEOPLE, "Money From Friends"), else_=CATEGORY_NAME)
 
-    query = (
+    query = with_category(
         select(
             month_label.label("month"),
-            Transaction.category.label("category"),
+            name.label("category"),
             func.sum(Transaction.amount).label("total"),
         )
-        .where(category_filter)
-        .where(Transaction.category.is_not(None))
-        .group_by(month_label, Transaction.category)
-        .order_by(month_label)
-    )
+    ).where(category_filter, await not_replaced_by_live_sync(session)).group_by(month_label, name).order_by(month_label)
 
     if start_date:
         query = query.where(Transaction.date >= start_date)
@@ -95,57 +87,63 @@ async def monthly_spend_by_category(
     ]
 
 
+def _in_range(query, start_date: str | None, end_date: str | None):
+    if start_date:
+        query = query.where(Transaction.date >= start_date)
+    if end_date:
+        query = query.where(Transaction.date <= end_date)
+    return query
+
+
 async def income_vs_expenses(
     session: AsyncSession,
+    start_date: str | None = None,
+    end_date: str | None = None,
 ) -> list[IncomeVsExpenses]:
-    """Calculate income vs expenses per month."""
+    """Calculate income vs expenses per month, optionally between two dates."""
+    counted = await not_replaced_by_live_sync(session)
     year_col = extract("year", Transaction.date)
     month_col = extract("month", Transaction.date)
     month_label = func.printf("%04d-%02d", year_col, month_col)
 
     # Expenses: debit transactions excluding savings/investments transfers
-    expenses_q = (
+    expenses_q = with_category(
         select(
             month_label.label("month"),
             func.sum(Transaction.amount).label("expenses"),
         )
-        .where(Transaction.is_credit == False)  # noqa: E712
-        .where(Transaction.category.not_in(_NON_SPEND_CATS))
-        .group_by(month_label)
-    )
-    expenses_result = await session.execute(expenses_q)
+    ).where(IS_SPENDING, counted).group_by(month_label)
+    expenses_result = await session.execute(_in_range(expenses_q, start_date, end_date))
     expenses_map = {
         row.month: Decimal(str(row.expenses)) for row in expenses_result.all()
     }
 
     # Income: Chase account credits, excluding savings/investments/friends
     chase_income_q = (
-        select(
-            month_label.label("month"),
-            func.sum(Transaction.amount).label("income"),
+        with_category(
+            select(
+                month_label.label("month"),
+                func.sum(Transaction.amount).label("income"),
+            ).join(Statement, Transaction.statement_id == Statement.id)
         )
-        .join(Statement, Transaction.statement_id == Statement.id)
         .where(Transaction.is_credit == True)  # noqa: E712
         .where(_FROM_CHASE)
-        .where(Transaction.category.not_in(_CHASE_INCOME_EXCLUDE))
+        .where(_CHASE_INCOME, counted)
         .group_by(month_label)
     )
-    chase_income_result = await session.execute(chase_income_q)
+    chase_income_result = await session.execute(_in_range(chase_income_q, start_date, end_date))
     income_map = {
         row.month: Decimal(str(row.income)) for row in chase_income_result.all()
     }
 
     # Money From Friends credits — always tracked separately per month
-    friends_q = (
+    friends_q = with_category(
         select(
             month_label.label("month"),
             func.sum(Transaction.amount).label("amount"),
         )
-        .where(Transaction.is_credit == True)  # noqa: E712
-        .where(Transaction.category == "Money From Friends")
-        .group_by(month_label)
-    )
-    friends_result = await session.execute(friends_q)
+    ).where(IS_FROM_PEOPLE, counted).group_by(month_label)
+    friends_result = await session.execute(_in_range(friends_q, start_date, end_date))
     friends_map = {row.month: Decimal(str(row.amount)) for row in friends_result.all()}
 
     all_months = sorted(
@@ -176,13 +174,14 @@ async def merchant_breakdown(
 ) -> list[MerchantBreakdownItem]:
     """Top N merchants by total spend."""
     query = (
-        select(
-            Transaction.merchant.label("merchant"),
-            func.sum(Transaction.amount).label("total"),
-            func.count(Transaction.id).label("count"),
+        with_category(
+            select(
+                Transaction.merchant.label("merchant"),
+                func.sum(Transaction.amount).label("total"),
+                func.count(Transaction.id).label("count"),
+            )
         )
-        .where(Transaction.is_credit == False)  # noqa: E712
-        .where(Transaction.category.not_in(_NON_SPEND_CATS))
+        .where(IS_SPENDING, await not_replaced_by_live_sync(session))
         .where(Transaction.merchant.is_not(None))
         .group_by(Transaction.merchant)
         .order_by(func.sum(Transaction.amount).desc())
@@ -209,14 +208,18 @@ async def spending_flow(
     end_date: str | None = None,
 ) -> SpendingFlow:
     """Flow of income → categories → top merchants."""
+    counted = await not_replaced_by_live_sync(session)
     # --- Income ---
     # Chase account credits, excluding savings/investments/friends
     chase_income_q = (
-        select(func.sum(Transaction.amount))
-        .join(Statement, Transaction.statement_id == Statement.id)
+        with_category(
+            select(func.sum(Transaction.amount)).join(
+                Statement, Transaction.statement_id == Statement.id
+            )
+        )
         .where(Transaction.is_credit == True)  # noqa: E712
         .where(_FROM_CHASE)
-        .where(Transaction.category.not_in(_CHASE_INCOME_EXCLUDE))
+        .where(_CHASE_INCOME, counted)
     )
     if start_date:
         chase_income_q = chase_income_q.where(Transaction.date >= start_date)
@@ -225,10 +228,8 @@ async def spending_flow(
     total_income = Decimal(str((await session.execute(chase_income_q)).scalar() or 0))
 
     # Add Money From Friends to total income
-    friends_flow_q = (
-        select(func.sum(Transaction.amount))
-        .where(Transaction.is_credit == True)  # noqa: E712
-        .where(Transaction.category == "Money From Friends")
+    friends_flow_q = with_category(select(func.sum(Transaction.amount))).where(
+        IS_FROM_PEOPLE, counted
     )
     if start_date:
         friends_flow_q = friends_flow_q.where(Transaction.date >= start_date)
@@ -238,14 +239,14 @@ async def spending_flow(
 
     # --- Spend by category (excluding savings/investments) ---
     cat_q = (
-        select(
-            Transaction.category.label("category"),
-            func.sum(Transaction.amount).label("total"),
+        with_category(
+            select(
+                CATEGORY_NAME.label("category"),
+                func.sum(Transaction.amount).label("total"),
+            )
         )
-        .where(Transaction.is_credit == False)  # noqa: E712
-        .where(Transaction.category.not_in(_NON_SPEND_CATS))
-        .where(Transaction.category.is_not(None))
-        .group_by(Transaction.category)
+        .where(IS_SPENDING, counted)
+        .group_by(CATEGORY_NAME)
         .order_by(func.sum(Transaction.amount).desc())
     )
     if start_date:
@@ -262,12 +263,14 @@ async def spending_flow(
 
         # Top 5 merchants for this category
         merch_q = (
-            select(
-                Transaction.merchant.label("merchant"),
-                func.sum(Transaction.amount).label("total"),
+            with_category(
+                select(
+                    Transaction.merchant.label("merchant"),
+                    func.sum(Transaction.amount).label("total"),
+                )
             )
-            .where(Transaction.is_credit == False)  # noqa: E712
-            .where(Transaction.category == row.category)
+            .where(IS_SPENDING, counted)
+            .where(CATEGORY_NAME == row.category)
             .where(Transaction.merchant.is_not(None))
             .group_by(Transaction.merchant)
             .order_by(func.sum(Transaction.amount).desc())
@@ -303,13 +306,16 @@ async def category_drilldown(
     month_col = extract("month", Transaction.date)
     month_label = func.printf("%04d-%02d", year_col, month_col)
 
+    name = case((IS_FROM_PEOPLE, "Money From Friends"), else_=CATEGORY_NAME)
     query = (
-        select(
-            month_label.label("month"),
-            Transaction.description.label("description"),
-            func.sum(Transaction.amount).label("total"),
+        with_category(
+            select(
+                month_label.label("month"),
+                Transaction.description.label("description"),
+                func.sum(Transaction.amount).label("total"),
+            )
         )
-        .where(Transaction.category == category)
+        .where(name == category, await not_replaced_by_live_sync(session))
         .where(Transaction.description.is_not(None))
         .group_by(month_label, Transaction.description)
         .order_by(month_label, Transaction.description)
@@ -333,8 +339,10 @@ async def category_drilldown(
 
 async def summary_kpis(session: AsyncSession) -> SummaryKPIs:
     """Calculate summary KPIs: avg monthly spend, total income, savings rate, top category."""
+    counted = await not_replaced_by_live_sync(session)
+
     # Total transactions
-    count_q = select(func.count(Transaction.id))
+    count_q = select(func.count(Transaction.id)).where(counted)
     total_txn = (await session.execute(count_q)).scalar() or 0
 
     # Monthly spend totals (excluding savings/investments)
@@ -343,9 +351,8 @@ async def summary_kpis(session: AsyncSession) -> SummaryKPIs:
     month_label = func.printf("%04d-%02d", year_col, month_col)
 
     monthly_totals_q = (
-        select(func.sum(Transaction.amount).label("total"))
-        .where(Transaction.is_credit == False)  # noqa: E712
-        .where(Transaction.category.not_in(_NON_SPEND_CATS))
+        with_category(select(func.sum(Transaction.amount).label("total")))
+        .where(IS_SPENDING, counted)
         .group_by(month_label)
     )
     monthly_result = await session.execute(monthly_totals_q)
@@ -356,20 +363,19 @@ async def summary_kpis(session: AsyncSession) -> SummaryKPIs:
 
     # Total income: Chase account credits, excluding savings/investments/friends
     chase_income_q = (
-        select(func.sum(Transaction.amount))
-        .join(Statement, Transaction.statement_id == Statement.id)
+        with_category(
+            select(func.sum(Transaction.amount)).join(
+                Statement, Transaction.statement_id == Statement.id
+            )
+        )
         .where(Transaction.is_credit == True)  # noqa: E712
         .where(_FROM_CHASE)
-        .where(Transaction.category.not_in(_CHASE_INCOME_EXCLUDE))
+        .where(_CHASE_INCOME, counted)
     )
     total_income = Decimal(str((await session.execute(chase_income_q)).scalar() or 0))
 
     # Money From Friends — counted separately, included in savings rate
-    friends_q = (
-        select(func.sum(Transaction.amount))
-        .where(Transaction.is_credit == True)  # noqa: E712
-        .where(Transaction.category == "Money From Friends")
-    )
+    friends_q = with_category(select(func.sum(Transaction.amount))).where(IS_FROM_PEOPLE, counted)
     total_friends = Decimal(str((await session.execute(friends_q)).scalar() or 0))
 
     total_money_in = total_income + total_friends
@@ -382,11 +388,11 @@ async def summary_kpis(session: AsyncSession) -> SummaryKPIs:
 
     # Top category by total spend (excluding savings/investments)
     top_cat_q = (
-        select(Transaction.category, func.sum(Transaction.amount).label("total"))
-        .where(Transaction.is_credit == False)  # noqa: E712
-        .where(Transaction.category.not_in(_NON_SPEND_CATS))
-        .where(Transaction.category.is_not(None))
-        .group_by(Transaction.category)
+        with_category(
+            select(CATEGORY_NAME.label("category"), func.sum(Transaction.amount).label("total"))
+        )
+        .where(IS_SPENDING, counted)
+        .group_by(CATEGORY_NAME)
         .order_by(func.sum(Transaction.amount).desc())
         .limit(1)
     )

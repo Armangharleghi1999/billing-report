@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { fetchFullCategories, type Category } from "../api/labelling";
+import CorrectionSheet from "../components/labelling/CorrectionSheet";
 import {
   bulkUpdateTransactions,
   deleteTransaction,
@@ -9,6 +11,7 @@ import {
 } from "../api/client";
 import { useFetch } from "../hooks/useFetch";
 import { useCategories } from "../hooks/useCategories";
+import { useLiveRefresh } from "../hooks/useLiveRefresh";
 
 type SortBy = "date" | "description" | "merchant" | "amount" | "category";
 type SortOrder = "asc" | "desc";
@@ -42,9 +45,17 @@ export default function Transactions() {
   const [saving, setSaving] = useState(false);
 
   const { data: categoriesData } = useCategories();
-  const categories = categoriesData ?? [];
+  const categories = categoriesData ?? []; // A–Z from the server
+  // The correction sheet (wider scopes than the quick per-row choice).
+  const [fullCategories, setFullCategories] = useState<Category[]>([]);
+  const [correcting, setCorrecting] = useState<TransactionOut | null>(null);
+  useEffect(() => {
+    fetchFullCategories()
+      .then(setFullCategories)
+      .catch(() => setFullCategories([]));
+  }, []);
 
-  const { data, loading, refetch } = useFetch(
+  const { data, loading, refetch, reload } = useFetch(
     () =>
       fetchTransactions({
         page,
@@ -57,6 +68,15 @@ export default function Transactions() {
         sort_order: sortOrder,
       }),
     [page, category, search, startDate, endDate, sortBy, sortOrder]
+  );
+  // Changes from the phone or a sync show up here, but not over unsaved edits.
+  useLiveRefresh(
+    reload,
+    pendingCategories.size > 0 ||
+      pendingMerchantNotes.size > 0 ||
+      correcting !== null ||
+      saving ||
+      showConflictPanel
   );
 
   useEffect(() => {
@@ -89,7 +109,7 @@ export default function Transactions() {
       const next = new Map(prev);
       const existing = next.get(txn.id);
       const original = existing ? existing.txn : txn;
-      if (newCat === original.category) {
+      if (newCat === (original.category ?? "")) {
         next.delete(txn.id);
       } else {
         next.set(txn.id, { txn: original, newCategory: newCat });
@@ -213,6 +233,7 @@ export default function Transactions() {
           style={inputStyle}
         >
           <option value="">All Categories</option>
+          <option value="To review">To review (unconfirmed)</option>
           {categories.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -472,7 +493,8 @@ export default function Transactions() {
               <tbody>
                 {data.items.map((txn) => {
                   const pendingCat = pendingCategories.get(txn.id);
-                  const displayCategory = pendingCat?.newCategory ?? txn.category ?? "Other";
+                  const displayCategory = pendingCat?.newCategory ?? txn.category ?? "";
+                  const unconfirmed = txn.category == null;
                   const isCatPending = pendingCategories.has(txn.id);
                   const note = effectiveNote(txn.merchant);
                   const isNotePending =
@@ -503,24 +525,44 @@ export default function Transactions() {
                         {txn.is_credit ? "+" : "-"}£
                         {Number(txn.amount).toFixed(2)}
                       </td>
-                      <td style={tdStyle}>
+                      <td style={tdStyle} title={txn.why ?? undefined}>
                         <select
+                          aria-label={`Category for ${txn.description}`}
                           value={displayCategory}
                           onChange={(e) => handleCategoryChange(txn, e.target.value)}
                           style={{
                             ...inputStyle,
                             padding: "4px 8px",
                             fontSize: 12,
-                            color: isCatPending ? "#22c55e" : "var(--text)",
+                            color: isCatPending
+                              ? "#22c55e"
+                              : unconfirmed
+                                ? "var(--primary-hover)"
+                                : "var(--text)",
                             fontWeight: isCatPending ? 600 : 400,
+                            borderStyle: unconfirmed && !isCatPending ? "dashed" : "solid",
                           }}
                         >
+                          {unconfirmed && (
+                            <option value="">
+                              {txn.suggested_category ? `${txn.suggested_category}?` : "To review"}
+                            </option>
+                          )}
                           {categories.map((c) => (
                             <option key={c} value={c}>
                               {c}
                             </option>
                           ))}
                         </select>
+                        {fullCategories.length > 0 && (
+                          <button
+                            className="lb-link"
+                            title="Change this and other payments from the same merchant"
+                            onClick={() => setCorrecting(txn)}
+                          >
+                            More…
+                          </button>
+                        )}
                       </td>
                       <td style={tdStyle}>
                         {txn.merchant ? (
@@ -600,6 +642,18 @@ export default function Transactions() {
             </div>
           </div>
         </>
+      )}
+      {correcting && (
+        <CorrectionSheet
+          payment={{
+            ...correcting,
+            merchant: correcting.merchant_name ?? correcting.merchant,
+            suggested_category_id: fullCategories.find((c) => c.name === correcting.suggested_category)?.id,
+          }}
+          categories={fullCategories}
+          onClose={() => setCorrecting(null)}
+          onSaved={() => refetch()}
+        />
       )}
     </div>
   );

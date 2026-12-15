@@ -1,7 +1,10 @@
-"""Loads pots, income rules and account settings from a JSON file.
+"""Loads pots, labelling choices and account settings from a JSON file.
 
 The file holds personal details (payee names, budgets), so keep it out of
-git: see backend/seed.example.json for the shape.
+git: see backend/seed.example.json for the shape. Besides `pots` and
+`wallet_cards` it takes the same sections as the decisions file
+(app/labelling/decisions.py): `owner_names`, `categories`, `merchants` and
+`rules`, where a rule or split part can name a pot by `"pot": "Groceries"`.
 """
 
 from __future__ import annotations
@@ -14,19 +17,43 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.labelling.categories import ensure_categories, load_category_index
+from app.labelling.decisions import apply_decisions
+from app.labelling.live import relabel
+from app.labelling.merchant_list import bundled_list
+from app.labelling.resolve import MerchantResolver
 from app.models.bank_account import BankAccount
-from app.models.categorization_rule import CategorizationRule
-from app.models.category_name import CategoryName
-from app.models.income_rule import IncomeRule
 from app.models.pot import Pot, PotCategory
-from app.models.transaction import Transaction
-from app.services.categoriser import recategorise_all, reload_rules
-from app.services.pots import apply_income_rules
 from app.services.taps import match_taps
+
+_OLD_KEYS = ("income_rules", "categorisation_rules")
+
+
+def _pot_ids(spec: dict, pots: dict[str, Pot]) -> dict:
+    """{"pot": "Groceries"} -> {"pot_id": 3}, in a rule and its split parts."""
+    def fix(d: dict) -> dict:
+        d = dict(d)
+        if "pot" in d:
+            pot = pots.get(d.pop("pot"))
+            if pot is None:
+                raise ValueError(f"A rule points at unknown pot {spec.get('pot')!r}")
+            d["pot_id"] = pot.id
+        return d
+    out = fix(spec)
+    if out.get("split"):
+        out["split"] = [fix(p) for p in out["split"]]
+    return out
 
 
 async def apply_seed(session: AsyncSession, data: dict[str, Any]) -> dict[str, int]:
-    counts = {"pots": 0, "categories": 0, "income_rules": 0, "rules": 0, "cards": 0}
+    old = [k for k in _OLD_KEYS if data.get(k)]
+    if old:
+        raise ValueError(
+            f"{', '.join(old)} are from the old rules: use 'merchants' and 'rules' "
+            "instead (see seed.example.json)")
+    counts = {"pots": 0, "categories": 0, "merchants": 0, "rules": 0, "cards": 0}
+    await ensure_categories(session)
+    cats = await load_category_index(session)
 
     pots_by_name: dict[str, Pot] = {
         p.name: p for p in (await session.execute(select(Pot))).scalars().all()
@@ -42,68 +69,26 @@ async def apply_seed(session: AsyncSession, data: dict[str, Any]) -> dict[str, i
         pot.sort_order = order
         pot.is_default = bool(spec.get("default", False))
         await session.flush()
-        for category in spec.get("categories", []):
-            existing = (
-                await session.execute(
-                    select(PotCategory).where(PotCategory.category == category)
-                )
-            ).scalar_one_or_none()
+        for name in spec.get("categories", []):
+            cat = cats.by_name.get(name) or cats.for_legacy(name)
+            if cat is None:
+                raise ValueError(f"Pot {spec['name']!r}: unknown category {name!r}")
+            existing = (await session.execute(
+                select(PotCategory).where(PotCategory.category == cat.name)
+            )).scalar_one_or_none()
             if existing is None:
-                session.add(PotCategory(pot_id=pot.id, category=category))
+                session.add(PotCategory(pot_id=pot.id, category=cat.name))
                 counts["categories"] += 1
             else:
                 existing.pot_id = pot.id
-            if await session.get(CategoryName, category) is None:
-                session.add(CategoryName(name=category))
     await session.flush()
 
-    for spec in data.get("income_rules", []):
-        pot = pots_by_name.get(spec["pot"])
-        if pot is None:
-            raise ValueError(f"Income rule points at unknown pot {spec['pot']!r}")
-        amount = (
-            Decimal(str(spec["amount"])) if spec.get("amount") is not None else None
-        )
-        exists = (
-            await session.execute(
-                select(IncomeRule).where(
-                    IncomeRule.pattern == spec["pattern"], IncomeRule.amount == amount
-                )
-            )
-        ).scalar_one_or_none()
-        if exists is None:
-            session.add(
-                IncomeRule(
-                    pattern=spec["pattern"],
-                    amount=amount,
-                    pot_id=pot.id,
-                    priority=int(spec.get("priority", 10 if amount is not None else 0)),
-                )
-            )
-            counts["income_rules"] += 1
-        else:
-            exists.pot_id = pot.id
-
-    for spec in data.get("categorisation_rules", []):
-        exists = (
-            await session.execute(
-                select(CategorizationRule).where(
-                    CategorizationRule.pattern == spec["pattern"]
-                )
-            )
-        ).scalar_one_or_none()
-        if exists is None:
-            session.add(
-                CategorizationRule(
-                    pattern=spec["pattern"],
-                    category=spec["category"],
-                    priority=int(spec.get("priority", 100)),
-                    enabled=True,
-                )
-            )
-            counts["rules"] += 1
-        else:
-            exists.category = spec["category"]
+    decisions = {k: data[k] for k in ("owner_names", "categories", "merchants") if k in data}
+    decisions["rules"] = [_pot_ids(r, pots_by_name) for r in data.get("rules", [])]
+    if any(decisions.values()):
+        resolver = await MerchantResolver.load(session, bundled_list())
+        report = await apply_decisions(session, decisions, resolver, cats)
+        counts["merchants"], counts["rules"] = report.merchants, report.rules
 
     for spec in data.get("wallet_cards", []):
         accounts = (await session.execute(select(BankAccount))).scalars().all()
@@ -114,27 +99,9 @@ async def apply_seed(session: AsyncSession, data: dict[str, Any]) -> dict[str, i
                 counts["cards"] += 1
 
     await session.commit()
-    await reload_rules(session)
-    if counts["rules"]:
-        await recategorise_all(session)
-
-    # Income rules apply to money that has already arrived, too, whether it
-    # came from live bank sync or an uploaded statement.
-    credits = (
-        (
-            await session.execute(
-                select(Transaction).where(
-                    Transaction.is_credit == True,
-                    Transaction.pot_source.is_(None),
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    await apply_income_rules(session, list(credits))
     await match_taps(session)
     await session.commit()
+    await relabel(session)
     return counts
 
 

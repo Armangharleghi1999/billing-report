@@ -29,9 +29,9 @@ iPhone app (later)  ────────────────────
   `Investments` and `Payment`.
 - **Salary** (category `Income`) is shown as income for the month, not added
   to a pot.
-- **Other money in** is added to a pot by an income rule (payer, optional
-  exact amount, or a keyword in the reference). Anything no rule covers waits
-  in the "to sort" list.
+- **Other money in** goes to the pot of its category (Money from people
+  paying you back for a meal goes back into Eating out). Money in with no
+  confirmed category waits in **To review**.
 
 ## 1. Pick the home machine
 
@@ -81,8 +81,18 @@ If `lunchflow-check` shows your spending as `IN`, set
 Rerun the `cp` and `setup` lines after editing `seed.json`; setup is safe to
 repeat.
 
+**Updating to the latest code** (after a milestone, or for a fresh restart):
+on Windows, double-click `scripts\restart-docker.cmd`, or run
+`powershell -ExecutionPolicy Bypass -File scripts\restart-docker.ps1`. From WSL
+or Git Bash, run `scripts/restart-docker.sh` (it hands over to the same
+PowerShell script). It starts
+Docker Desktop if needed, clears the build cache, rebuilds the image with no
+cache, backs up `data\spending.db` to `data\backups\` while the app is stopped
+(keeping the last 10), starts the new image and waits for it to answer. Add
+`-KeepCache` for a quicker rebuild.
+
 The web app is served by the same container at <http://localhost:8000>: **Pots**,
-**To sort** and **Setup & accounts** (paste a device token there, created with
+**To review** and **Setup & accounts** (paste a device token there, created with
 `create-device "Firefox"`), plus the older dashboards under **History**. Setup
 also has a form that sends a test Apple Pay tap exactly as the Shortcut does.
 
@@ -146,21 +156,32 @@ All routes need `Authorization: Bearer <device token>`.
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/app/pots?month=YYYY-MM` | Pots with budget, spent, pending, money in, remaining, pace status |
+| `GET /api/app/pots?month=YYYY-MM` | Pots with budget, spent, pending, money in, remaining, pace status (payments of a quarter of the budget or more count as upfront and are left out of the pace), and the categories with money that month but no pot (`categories_without_pot`; give one a pot with `PATCH /api/categories/{id}` `{pot_id}`) |
 | `POST /api/app/refresh` | Pull from Lunch Flow now (at most every 2 minutes), then pots |
 | `GET /api/app/pots/{id}/items` | This month's transactions and taps in a pot |
-| `GET /api/app/to-sort` | Money in with no pot, and spending no rule recognised |
-| `PUT /api/app/transactions/{id}/pot` | Move a transaction to a pot; `save_rule` adds an income rule for that payer |
+| `GET /api/app/to-sort` | This month's payments waiting in To review (not confirmed); older app versions |
+| `GET /api/app/review` | To review as on the web: every month, grouped by merchant, always-reviewed, money in |
+| `GET /api/app/categories` | Categories you can choose (hidden ones left out) |
+| `POST /api/app/review/confirm` | Confirm a merchant's group: `{merchant_id, category_id}` |
+| `POST /api/app/payments/{id}/confirm` | Confirm one payment's suggestion |
+| `POST /api/app/payments/{id}/label` | Choose a category: `{category_id, scope}` (one, future, payer_amount, past_and_future) |
+| `POST /api/app/merchants/{id}/always-review` | Ask about every payment from this merchant |
+| `PUT /api/app/transactions/{id}/pot` | Move a transaction to a pot; `save_rule` adds a rule for that payer |
+| `PUT /api/app/transactions/{id}/month` | Count a transaction in another month's pots (`{"month": "2026-04"}`; `null` puts it back). Charts keep the real date |
 | `POST /api/app/taps` | Called by the Shortcut |
 | `PUT /api/app/taps/{id}/pot`, `DELETE /api/app/taps/{id}` | Fix or remove a tap |
-| `PUT /api/app/pots` | Edit pots: save several monthly budgets at once (`{"budgets": [{"pot_id", "monthly_budget"}]}`, optional `?month=` for the month returned) |
-| `PUT /api/app/pots/{id}` | Change a pot's monthly budget |
+| `PUT /api/app/pots` | Edit pots: save several budgets at once (`{"budgets": [{"pot_id", "monthly_budget"}]}`). `?month=` is this month (default) or next; the budgets apply from that month on, except in months set separately. Past months keep theirs (422) |
+| `PUT /api/app/pots/{id}` | Change one pot's budget from this month on |
+| `POST /api/app/pots` | Add a pot (`{"name", "monthly_budget", "categories": [names]}`); its budget starts this month |
+| `PATCH /api/app/pots/{id}` | Rename, set its categories exactly, or `make_default` (with `replace_default` when another pot is the default; 409 otherwise) |
+| `PUT /api/app/pot-order` | `{"pot_ids": [...]}`: every pot once, in the new order |
+| `DELETE /api/app/pots/{id}` | Remove a pot; its categories, payments, split parts and rules go to the default pot (which can't be removed) |
 | `GET /api/app/accounts` | Linked accounts, balance, last sync, errors |
 
 ## Keeping personal data out of git
 
 The repo is public. Statements, databases, `backend/seed.json` and
-`backend/categorisation_rules.json` are git-ignored. A pre-commit check
+`data/labelling/decisions.json` are git-ignored. A pre-commit check
 (`scripts/check_personal_data.py`) blocks a commit that adds data files, or
 lines that look like card numbers, sort codes, IBANs, NI numbers or email
 addresses. Turn it on once per clone:

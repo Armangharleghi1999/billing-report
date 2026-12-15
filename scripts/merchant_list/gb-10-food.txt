@@ -1,0 +1,222 @@
+# Food and drink: supermarkets, cafés, restaurants, takeaways, pubs (v0.2).
+# Aliases match the start of the cleaned payment name on whole words.
+
+# --- Supermarkets and food shops
+spar | Spar | groceries | SPAR; SPAR UK; EUROSPAR
+nisa | Nisa | groceries | NISA; NISA LOCAL; NISA EXTRA
+londis | Londis | groceries | LONDIS
+budgens | Budgens | groceries | BUDGENS
+costcutter | Costcutter | groceries | COSTCUTTER
+one_stop | One Stop | groceries | ONE STOP; ONE STOP STORES
+premier_stores | Premier | groceries | PREMIER STORES; PREMIER CONVENIENCE
+mccolls | McColl's | groceries | MCCOLLS; MCCOLL'S
+whole_foods | Whole Foods Market | groceries | WHOLE FOODS; WHOLEFOODS; WHOLE FOODS MARKET
+planet_organic | Planet Organic | groceries | PLANET ORGANIC
+as_nature_intended | As Nature Intended | groceries | AS NATURE INTENDED
+booths | Booths | groceries | BOOTHS; E H BOOTH
+farmfoods | Farmfoods | groceries | FARMFOODS
+heron_foods | Heron Foods | groceries | HERON FOODS
+fultons_foods | Fultons Foods | groceries | FULTONS FOODS
+getir | Getir | groceries | GETIR
+gorillas | Gorillas | groceries | GORILLAS
+zapp | Zapp | groceries | ZAPP
+gopuff | Gopuff | groceries | GOPUFF
+costco | Costco | groceries | COSTCO; COSTCO WHOLESALE; COSTCO ONLINE
+  + car_fuel | COSTCO PETROL; COSTCO FUEL
+makro | Makro | groceries | MAKRO
+booker | Booker | groceries | BOOKER WHOLESALE; BOOKER LTD
+oddbins | Oddbins | groceries | ODDBINS
+majestic_wine | Majestic Wine | groceries | MAJESTIC WINE; MAJESTIC WINE WAREHOUSES
+virgin_wines | Virgin Wines | groceries | VIRGIN WINES
+naked_wines | Naked Wines | groceries | NAKED WINES
+laithwaites | Laithwaites | groceries | LAITHWAITES; LAITHWAITE'S
+bargain_booze | Bargain Booze | groceries | BARGAIN BOOZE
+wine_rack | Wine Rack | groceries | WINE RACK
+hello_fresh | HelloFresh | groceries | HELLOFRESH; HELLO FRESH
+gousto | Gousto | groceries | GOUSTO
+mindful_chef | Mindful Chef | groceries | MINDFUL CHEF
+abel_and_cole | Abel & Cole | groceries | ABEL & COLE; ABEL AND COLE; ABEL&COLE
+riverford | Riverford | groceries | RIVERFORD; RIVERFORD ORGANIC
+milk_and_more | Milk & More | groceries | MILK & MORE; MILK AND MORE; MILKANDMORE
+eataly | Eataly | groceries | EATALY; EATALY RETAIL
+fortnum | Fortnum & Mason | groceries | FORTNUM & MASON; FORTNUM AND MASON; FORTNUMS
+harrods | Harrods | shopping | HARRODS
+selfridges | Selfridges | shopping | SELFRIDGES; SELFRIDGES & CO
+whittard | Whittard of Chelsea | groceries | WHITTARD; WHITTARD OF CHELSEA
+hotel_chocolat | Hotel Chocolat | groceries | HOTEL CHOCOLAT
+thorntons | Thorntons | groceries | THORNTONS
+lindt | Lindt | groceries | LINDT; LINDT & SPRUNGLI
+holland_and_barrett | Holland & Barrett | health | HOLLAND & BARRETT; HOLLAND AND BARRETT; HOLLAND&BARRETT
+myprotein | Myprotein | health | MYPROTEIN; MY PROTEIN; THG NUTRITION
+
+# --- Coffee, bakeries, snacks
+gails | Gail's | coffee_snacks | GAIL'S; GAILS; GAILS BAKERY; GAIL'S BAKERY
+paul_bakery | Paul | coffee_snacks | PAUL UK; PAUL BAKERY; PAUL LTD
+le_pain_quotidien | Le Pain Quotidien | eating_out | LE PAIN QUOTIDIEN
+black_sheep_coffee | Black Sheep Coffee | coffee_snacks | BLACK SHEEP COFFEE; BLACK SHEEP COF
+joe_and_the_juice | Joe & the Juice | coffee_snacks | JOE & THE JUICE; JOE AND THE JUICE; JOE&THE JUICE
+grind_coffee | Grind | coffee_snacks | GRIND COFFEE; GRIND & CO
+department_of_coffee | Department of Coffee | coffee_snacks | DEPARTMENT OF COFFEE
+coffee_number_1 | Coffee#1 | coffee_snacks | COFFEE#1; COFFEE 1; COFFEE NUMBER 1
+harris_and_hoole | Harris + Hoole | coffee_snacks | HARRIS + HOOLE; HARRIS AND HOOLE; HARRIS HOOLE
+ole_and_steen | Ole & Steen | coffee_snacks | OLE & STEEN; OLE AND STEEN; OLE&STEEN
+konditor | Konditor | coffee_snacks | KONDITOR; KONDITOR & COOK
+crosstown | Crosstown | coffee_snacks | CROSSTOWN; CROSSTOWN DOUGHNUTS
+krispy_kreme | Krispy Kreme | coffee_snacks | KRISPY KREME
+dunkin | Dunkin' | coffee_snacks | DUNKIN; DUNKIN DONUTS
+tim_hortons | Tim Hortons | coffee_snacks | TIM HORTONS
+upper_crust | Upper Crust | coffee_snacks | UPPER CRUST
+ritazza | Ritazza | coffee_snacks | RITAZZA
+ssp | SSP (station and airport food) | coffee_snacks | SSP; SSP UK; SSP GROUP
+whsmith | WHSmith | shopping | WHSMITH; WH SMITH; W H SMITH; WHSMITHS; W H SMITH LIMITED
+  + coffee_snacks | WH SMITH TRAVEL; W H SMITH TRAVEL; WHSMITH TRAVEL; W H SMITH EUROPE TRAVEL | WHSmith Travel
+millies_cookies | Millie's Cookies | coffee_snacks | MILLIES COOKIES; MILLIE'S COOKIES
+ben_and_jerrys | Ben & Jerry's | coffee_snacks | BEN & JERRYS; BEN AND JERRYS
+auntie_annes | Auntie Anne's | coffee_snacks | AUNTIE ANNES; AUNTIE ANNE'S
+cinnabon | Cinnabon | coffee_snacks | CINNABON
+caffe_concerto | Caffè Concerto | coffee_snacks | CAFFE CONCERTO
+puccinos | Puccino's | coffee_snacks | PUCCINOS; PUCCINO'S
+taylor_st | Taylor St Baristas | coffee_snacks | TAYLOR ST BARISTAS; TAYLOR STREET BARISTAS
+watch_house | WatchHouse | coffee_snacks | WATCHHOUSE; WATCH HOUSE
+notes_coffee | Notes Coffee | coffee_snacks | NOTES COFFEE; NOTES COFFEE ROASTERS
+kaffeine | Kaffeine | coffee_snacks | KAFFEINE
+change_please | Change Please | coffee_snacks | CHANGE PLEASE
+wenzels | Wenzel's | coffee_snacks | WENZELS; WENZEL'S
+birds_bakery | Birds Bakery | coffee_snacks | BIRDS BAKERY
+cooplands | Cooplands | coffee_snacks | COOPLANDS
+pophams | Pophams | coffee_snacks | POPHAMS; POPHAMS BAKERY
+bread_ahead | Bread Ahead | coffee_snacks | BREAD AHEAD
+vending | Vending machines | coffee_snacks | DECORUM VENDING; SELECTA; SELECTA UK
+
+# --- Restaurants (eating in)
+zizzi | Zizzi | eating_out | ZIZZI
+ask_italian | ASK Italian | eating_out | ASK ITALIAN; ASK RESTAURANT
+prezzo | Prezzo | eating_out | PREZZO
+bella_italia | Bella Italia | eating_out | BELLA ITALIA
+carluccios | Carluccio's | eating_out | CARLUCCIOS; CARLUCCIO'S
+franco_manca | Franco Manca | eating_out | FRANCO MANCA
+honest_burgers | Honest Burgers | eating_out | HONEST BURGERS
+byron | Byron | eating_out | BYRON; BYRON HAMBURGERS
+gbk | Gourmet Burger Kitchen | eating_out | GBK; GOURMET BURGER KITCHEN
+five_guys | Five Guys | eating_out | FIVE GUYS
+shake_shack | Shake Shack | eating_out | SHAKE SHACK
+patty_and_bun | Patty & Bun | eating_out | PATTY & BUN; PATTY AND BUN; PATTY&BUN
+bleecker | Bleecker Burger | eating_out | BLEECKER; BLEECKER ST; BLEECKER BURGER; BLEECKER ST BURGER; BLEECKER ST. BURGER
+leon | Leon | eating_out | LEON RESTAURANTS; LEON NATURALLY FAST; LEON FAST FOOD
+tortilla | Tortilla | eating_out | TORTILLA; TORTILLA MEXICAN GRILL
+chipotle | Chipotle | eating_out | CHIPOTLE; CHIPOTLE MEXICAN GRILL
+wahaca | Wahaca | eating_out | WAHACA
+las_iguanas | Las Iguanas | eating_out | LAS IGUANAS
+chiquito | Chiquito | eating_out | CHIQUITO
+tgi_fridays | TGI Fridays | eating_out | TGI FRIDAYS; TGI FRIDAY'S
+frankie_and_bennys | Frankie & Benny's | eating_out | FRANKIE & BENNYS; FRANKIE AND BENNYS; FRANKIE & BENNY'S
+harvester | Harvester | eating_out | HARVESTER
+toby_carvery | Toby Carvery | eating_out | TOBY CARVERY
+beefeater | Beefeater | eating_out | BEEFEATER
+brewers_fayre | Brewers Fayre | eating_out | BREWERS FAYRE
+miller_and_carter | Miller & Carter | eating_out | MILLER & CARTER; MILLER AND CARTER
+hawksmoor | Hawksmoor | eating_out | HAWKSMOOR
+gaucho | Gaucho | eating_out | GAUCHO
+flat_iron | Flat Iron | eating_out | FLAT IRON
+dishoom | Dishoom | eating_out | DISHOOM
+mowgli | Mowgli | eating_out | MOWGLI; MOWGLI STREET FOOD
+bills_restaurant | Bill's | eating_out | BILLS RESTAURANT; BILL'S RESTAURANT
+cote | Côte Brasserie | eating_out | COTE BRASSERIE; COTE RESTAURANTS
+cafe_rouge | Café Rouge | eating_out | CAFE ROUGE
+the_ivy | The Ivy | eating_out | THE IVY; IVY COLLECTION; THE IVY COLLECTION
+dirty_martini | Dirty Martini | pubs_bars | DIRTY MARTINI
+yo_sushi | YO! Sushi | eating_out | YO SUSHI; YO! SUSHI; YOSUSHI
+wasabi | Wasabi | takeaway | WASABI; WASABI SUSHI & BENTO
+sushi_samba | Sushisamba | eating_out | SUSHISAMBA
+busaba | Busaba | eating_out | BUSABA; BUSABA EATHAI
+rosas_thai | Rosa's Thai | eating_out | ROSAS THAI; ROSA'S THAI; ROSAS THAI CAFE
+banana_tree | Banana Tree | eating_out | BANANA TREE
+giraffe | Giraffe | eating_out | GIRAFFE RESTAURANT; GIRAFFE WORLD KITCHEN
+pho | Pho | eating_out | PHO RESTAURANT; PHO LTD
+kricket | Kricket | eating_out | KRICKET
+bao | Bao | eating_out | BAO LONDON
+hoppers | Hoppers | eating_out | HOPPERS
+padella | Padella | eating_out | PADELLA
+pizza_pilgrims | Pizza Pilgrims | eating_out | PIZZA PILGRIMS
+rudys_pizza | Rudy's Pizza | eating_out | RUDYS PIZZA; RUDY'S PIZZA
+pizza_hut | Pizza Hut | eating_out | PIZZA HUT; PIZZAHUT
+  + takeaway | PIZZA HUT DELIVERY; PIZZA HUT DELIVERY UK | Pizza Hut Delivery
+brewdog | BrewDog | pubs_bars | BREWDOG
+cosy_club | Cosy Club | eating_out | COSY CLUB
+turtle_bay | Turtle Bay | eating_out | TURTLE BAY
+the_breakfast_club | The Breakfast Club | eating_out | THE BREAKFAST CLUB; BREAKFAST CLUB
+megans | Megan's | eating_out | MEGANS; MEGAN'S
+caravan | Caravan | eating_out | CARAVAN RESTAURANTS; CARAVAN KINGS CROSS
+gordon_ramsay | Gordon Ramsay Restaurants | eating_out | GORDON RAMSAY; GORDON RAMSAY RESTAURANTS; BREAD STREET KITCHEN
+bone_daddies | Bone Daddies | eating_out | BONE DADDIES
+kanada_ya | Kanada-Ya | eating_out | KANADA-YA; KANADA YA
+tonkotsu | Tonkotsu | eating_out | TONKOTSU
+pizza_union | Pizza Union | eating_out | PIZZA UNION
+boxpark | Boxpark | eating_out | BOXPARK
+mercato_metropolitano | Mercato Metropolitano | eating_out | MERCATO METROPOLITANO
+time_out_market | Time Out Market | eating_out | TIME OUT MARKET
+sticks_n_sushi | Sticks'n'Sushi | eating_out | STICKS N SUSHI; STICKS'N'SUSHI; STICKSNSUSHI
+
+# --- Takeaway and fast food
+burger_king | Burger King | takeaway | BURGER KING
+subway | Subway | takeaway | SUBWAY; SUBWAY SANDWICHES
+dominos | Domino's | takeaway | DOMINOS; DOMINO'S; DOMINOS PIZZA; DOMINO'S PIZZA
+papa_johns | Papa John's | takeaway | PAPA JOHNS; PAPA JOHN'S
+taco_bell | Taco Bell | takeaway | TACO BELL
+wingstop | Wingstop | takeaway | WINGSTOP
+chicken_cottage | Chicken Cottage | takeaway | CHICKEN COTTAGE
+german_doner | German Doner Kebab | takeaway | GERMAN DONER KEBAB; GDK
+crussh | Crussh | coffee_snacks | CRUSSH
+tossed | Tossed | takeaway | TOSSED
+chopstix | Chopstix | takeaway | CHOPSTIX
+abokado | Abokado | takeaway | ABOKADO
+farmer_j | Farmer J | takeaway | FARMER J
+salad_project | The Salad Project | takeaway | THE SALAD PROJECT; THE SALAD PROJE; SALAD PROJECT
+pod_food | Pod | takeaway | POD FOOD; POD LONDON
+detox_kitchen | Detox Kitchen | takeaway | DETOX KITCHEN
+ole_pasta | Ole Pasta | takeaway | OLE PASTA
+chilango | Chilango | takeaway | CHILANGO
+barburrito | Barburrito | takeaway | BARBURRITO
+poke_house | Pokē House | takeaway | POKE HOUSE
+island_poke | Island Poké | takeaway | ISLAND POKE
+too_good_to_go | Too Good To Go | takeaway | TOO GOOD TO GO; TOOGOODTOGO
+dixy_chicken | Dixy Chicken | takeaway | DIXY CHICKEN
+morleys | Morley's | takeaway | MORLEYS CHICKEN; MORLEY'S CHICKEN; MORLEYS FRIED CHICKEN
+sams_chicken | Sam's Chicken | takeaway | SAMS CHICKEN; SAM'S CHICKEN
+favorite_chicken | Favorite Chicken | takeaway | FAVORITE CHICKEN
+benitos_hat | Benito's Hat | takeaway | BENITOS HAT; BENITO'S HAT
+bagel_factory | Bagel Factory | coffee_snacks | BAGEL FACTORY
+pizza_go_go | Pizza GoGo | takeaway | PIZZA GOGO; PIZZA GO GO
+little_caesars | Little Caesars | takeaway | LITTLE CAESARS
+wimpy | Wimpy | takeaway | WIMPY
+slim_chickens | Slim Chickens | takeaway | SLIM CHICKENS
+ottolenghi | Ottolenghi | eating_out | OTTOLENGHI
+
+# --- Pubs and bars
+greene_king | Greene King | pubs_bars | GREENE KING
+fullers | Fuller's | pubs_bars | FULLERS; FULLER'S; FULLER SMITH & TURNER
+youngs | Young's | pubs_bars | YOUNGS PUB; YOUNG'S PUB; YOUNG & CO; YOUNGS & CO
+nicholsons | Nicholson's | pubs_bars | NICHOLSONS; NICHOLSON'S
+samuel_smith | Samuel Smith | pubs_bars | SAMUEL SMITH; SAM SMITHS; SAMUEL SMITHS
+mitchells_and_butlers | Mitchells & Butlers | pubs_bars | MITCHELLS & BUTLERS; MITCHELLS AND BUTLERS
+all_bar_one | All Bar One | pubs_bars | ALL BAR ONE
+slug_and_lettuce | Slug & Lettuce | pubs_bars | SLUG & LETTUCE; SLUG AND LETTUCE
+be_at_one | Be At One | pubs_bars | BE AT ONE
+revolution | Revolution | pubs_bars | REVOLUTION BAR; REVOLUTION BARS; REVOLUCION DE CUBA
+walkabout | Walkabout | pubs_bars | WALKABOUT
+o_neills | O'Neill's | pubs_bars | O'NEILLS; ONEILLS
+browns | Browns | eating_out | BROWNS BRASSERIE; BROWNS RESTAURANT
+stonegate | Stonegate | pubs_bars | STONEGATE; STONEGATE PUB
+marstons | Marston's | pubs_bars | MARSTONS; MARSTON'S
+st_austell | St Austell | pubs_bars | ST AUSTELL BREWERY
+shepherd_neame | Shepherd Neame | pubs_bars | SHEPHERD NEAME
+craft_beer_co | The Craft Beer Co | pubs_bars | CRAFT BEER CO; THE CRAFT BEER CO
+bounce_ping_pong | Bounce | entertainment | BOUNCE PING PONG; BOUNCE LONDON
+flight_club | Flight Club | entertainment | FLIGHT CLUB; FLIGHTCLUB
+puttshack | Puttshack | entertainment | PUTTSHACK
+swingers | Swingers | entertainment | SWINGERS; SWINGERS CRAZY GOLF
+electric_shuffle | Electric Shuffle | entertainment | ELECTRIC SHUFFLE
+roxy_ball_room | Roxy Ball Room | entertainment | ROXY BALL ROOM; ROXY LEISURE
+hollywood_bowl | Hollywood Bowl | entertainment | HOLLYWOOD BOWL
+tenpin | Tenpin | entertainment | TENPIN; TEN PIN
+lane7 | Lane7 | entertainment | LANE7; LANE 7

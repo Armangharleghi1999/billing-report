@@ -15,8 +15,11 @@ class PotOut(BaseModel):
     income: Decimal
     net_spent: Decimal  # spent - income: what the pot has really used
     remaining: Decimal  # budget - net_spent
+    unconfirmed: Decimal = Decimal(0)  # part of spent waiting in To review
+    upfront: Decimal = Decimal(0)  # part of spent paid upfront: left out of the pace
     used_fraction: float  # net_spent / budget
     status: str  # ok | ahead | over
+    is_default: bool = False  # catches spending whose category has no pot
 
 
 class AccountOut(BaseModel):
@@ -27,6 +30,17 @@ class AccountOut(BaseModel):
     last_synced_at: datetime | None
     last_sync_error: str | None
     wallet_card_names: str | None
+
+
+class NoPotCategoryOut(BaseModel):
+    """A category with money in it this month but no pot: give it one."""
+
+    category_id: int
+    name: str
+    money_in: Decimal
+    payments_in: int
+    money_out: Decimal
+    payments_out: int
 
 
 class PotsOut(BaseModel):
@@ -42,6 +56,8 @@ class PotsOut(BaseModel):
     unallocated_income: Decimal
     unallocated_count: int
     unpotted_spend: Decimal
+    unconfirmed_spend: Decimal = Decimal(0)  # spending waiting in To review
+    categories_without_pot: list[NoPotCategoryOut] = []  # A-Z
     pots: list[PotOut]
     accounts: list[AccountOut]
     last_synced_at: datetime | None
@@ -61,9 +77,16 @@ class ItemOut(BaseModel):
     amount: Decimal
     is_credit: bool
     status: str  # booked | pending | tap
-    category: str | None
+    category: str | None  # the confirmed category
+    category_id: int | None = None
+    label_state: str | None = None  # confirmed | suggested | unknown
+    suggested_category: str | None = None
+    suggested_category_id: int | None = None
+    merchant_id: int | None = None
+    why: str | None = None
     pot_id: int | None = None
     pot_source: str | None
+    pot_month: str | None = None  # counts in this month's pots, not the paid month
     card_name: str | None = None
     # Where the row comes from: bank (live sync), amex statement,
     # chase statement, or apple pay
@@ -100,10 +123,16 @@ class TapOut(BaseModel):
 
 class SetPotIn(BaseModel):
     pot_id: int | None = None
-    # For incoming money: also create an income rule for this payer.
+    # For incoming money: also make a rule for this payer.
     save_rule: bool = False
     # When saving a rule, require this exact amount too (standing orders).
     match_amount: bool = False
+
+
+class PotMonthIn(BaseModel):
+    """The month whose pots a payment counts in; null for the month it was paid."""
+
+    month: str | None = Field(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
 
 
 class SplitIn(BaseModel):

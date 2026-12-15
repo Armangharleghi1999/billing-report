@@ -25,6 +25,20 @@ targets:
       - Shared
     dependencies:
       - target: BudgetPotsWidget
+    # A .swift file added after this project was generated isn't built, and
+    # the error shows up far from the cause ("Cannot find 'X' in scope").
+    preBuildScripts:
+      - name: Check every Swift file is in the project
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT"
+          missing=$(find BudgetPots BudgetPotsWidget Shared -name '*.swift' | while read -r f; do
+            grep -qF "$(basename "$f")" BudgetPots.xcodeproj/project.pbxproj || echo "$f"
+          done)
+          if [ -n "$missing" ]; then
+            echo "error: Not in the Xcode project: $(echo $missing). In ios/, run xcodegen, then build again."
+            exit 1
+          fi
     info:
       path: BudgetPots/Info.plist
       properties:
@@ -46,6 +60,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_BASE)
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: NO   # the check above reads the source folders
   BudgetPotsWidget:
     type: app-extension
     platform: iOS

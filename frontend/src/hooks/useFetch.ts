@@ -25,5 +25,12 @@ export function useFetch<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
     return () => { active = false; };
   }, [refetch]);
 
-  return { data, loading, error, refetch };
+  // Fetch again without showing "loading" (live refresh: the page stays put).
+  const reload = useCallback(() => {
+    fetcher()
+      .then(setData)
+      .catch(() => {});
+  }, deps);
+
+  return { data, loading, error, refetch, reload };
 }

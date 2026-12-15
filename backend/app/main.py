@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from sqlalchemy import func as sa_func, select, text
@@ -19,13 +19,17 @@ from app.routers import (
     budgets,
     categories,
     ingest,
+    labelling,
+    labelling_merchants,
+    labelling_rules,
     merchant_notes,
     phone,
-    rules,
+    pot_admin,
     transactions,
 )
-from app.services.categoriser import load_rules
-from app.services.rule_migration import migrate_rules_from_json
+from app.labelling.categories import ensure_categories
+from app.labelling.live import live_since, switch_if_needed
+from app.services import changes
 from app.services.scheduler import run_scheduler
 from app.services.schema_upgrade import upgrade_schema
 
@@ -44,20 +48,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Add live-sync columns to a transactions table created before them
         await conn.run_sync(upgrade_schema)
 
-    # Auto-migrate rules from JSON if DB table is empty
     async with async_session() as session:
-        result = await migrate_rules_from_json(session)
-        if result["status"] == "migrated":
-            await session.commit()
-            logger.info("Auto-migrated rules from JSON: %s", result)
-        await load_rules(session)
+        live = await live_since(session)
 
-    # Seed category_names table from existing rules + transactions if empty
+    # Before switch-over only: the old category names, so the switch-over can
+    # map them (and make your own categories for names it doesn't know).
     async with async_session() as session:
         count_result = await session.execute(
             select(sa_func.count()).select_from(CategoryName)
         )
-        if count_result.scalar() == 0:
+        if not live and count_result.scalar() == 0:
             cats_result = await session.execute(
                 text(
                     "SELECT DISTINCT category FROM categorization_rules"
@@ -70,6 +70,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                     session.add(CategoryName(name=name))
             await session.commit()
             logger.info("Seeded category_names table")
+
+    # Rules v2: the shipped categories (and custom ones for old names), then
+    # the one-off switch-over, which backs the database up first.
+    async with async_session() as session:
+        if await ensure_categories(session):
+            await session.commit()
+            logger.info("Added categories for rules v2")
+    async with async_session() as session:
+        await switch_if_needed(session, db_path)
 
     # Pull from Lunch Flow on a timer (no-op until LUNCHFLOW_API_KEY is set)
     stop = asyncio.Event()
@@ -101,15 +110,40 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+_WRITES = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+@app.middleware("http")
+async def note_changes(request: Request, call_next):
+    """Any successful write moves the version open web pages watch."""
+    response = await call_next(request)
+    if (
+        request.method in _WRITES
+        and request.url.path.startswith("/api/")
+        and response.status_code < 400
+    ):
+        changes.bump()
+    return response
+
+
 app.include_router(budgets.router)
 app.include_router(categories.router)
 app.include_router(ingest.router)
 app.include_router(transactions.router)
-app.include_router(rules.router)
+app.include_router(labelling.router)
+app.include_router(labelling_rules.router)
+app.include_router(labelling_merchants.router)
 app.include_router(analytics.router)
 app.include_router(merchant_notes.router)
 app.include_router(auth.router)
 app.include_router(phone.router)
+app.include_router(pot_admin.router)
+
+
+@app.get("/api/changes")
+async def get_changes() -> dict:
+    """The data version: web pages poll it and reload when it moves."""
+    return {"version": changes.current()}
 
 
 @app.get("/api/health")
