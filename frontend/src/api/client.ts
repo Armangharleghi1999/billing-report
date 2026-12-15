@@ -394,7 +394,7 @@ export interface BudgetComparisonOut {
 }
 
 export async function fetchBudgets(): Promise<BudgetSummaryOut[]> {
-  return request("/budgets");
+  return request("/budgets/");
 }
 
 export async function fetchBudget(id: number): Promise<BudgetOut> {
@@ -402,7 +402,7 @@ export async function fetchBudget(id: number): Promise<BudgetOut> {
 }
 
 export async function createBudget(data: BudgetCreate): Promise<BudgetOut> {
-  return request("/budgets", {
+  return request("/budgets/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),

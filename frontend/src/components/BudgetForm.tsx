@@ -5,6 +5,8 @@ import {
   fetchBudgetCategories,
   updateBudget,
 } from "../api/client";
+import { Icon } from "../ui/Icon";
+import { Panel } from "../ui/Page";
 
 const CURRENCY_SYMBOLS: Record<string, string> = { GBP: "£", USD: "$", EUR: "€" };
 
@@ -32,36 +34,6 @@ interface BudgetFormProps {
   onCancel: () => void;
   initialData?: { categories: CategoryFormRow[]; incomeItems: IncomeFormRow[] } | null;
 }
-
-const inputStyle: React.CSSProperties = {
-  background: "var(--bg)",
-  border: "1px solid var(--border)",
-  borderRadius: "var(--radius)",
-  color: "var(--text)",
-  padding: "6px 10px",
-  fontSize: 13,
-};
-
-const sectionHeaderStyle: React.CSSProperties = {
-  fontSize: 14,
-  fontWeight: 600,
-  color: "var(--text-muted)",
-  borderBottom: "1px solid var(--border)",
-  paddingBottom: 8,
-  marginTop: 28,
-  marginBottom: 16,
-};
-
-const dashedButtonStyle: React.CSSProperties = {
-  border: "2px dashed var(--border)",
-  background: "transparent",
-  color: "var(--text-muted)",
-  padding: "10px",
-  width: "100%",
-  borderRadius: "var(--radius)",
-  cursor: "pointer",
-  fontSize: 13,
-};
 
 export default function BudgetForm({ budgetId, onSave, onCancel, initialData }: BudgetFormProps) {
   const [name, setName] = useState("");
@@ -177,11 +149,11 @@ export default function BudgetForm({ budgetId, onSave, onCancel, initialData }: 
 
   async function handleSave() {
     if (!name.trim()) {
-      setError("Budget name is required.");
+      setError("Give the budget a name.");
       return;
     }
     if (categories.length === 0 && incomeItems.length === 0) {
-      setError("Add at least one category or income item.");
+      setError("Add a category or some money in.");
       return;
     }
     setError(null);
@@ -221,305 +193,197 @@ export default function BudgetForm({ budgetId, onSave, onCancel, initialData }: 
   }
 
   if (loading) {
-    return <p style={{ color: "var(--text-muted)" }}>Loading...</p>;
+    return <p className="faint">Loading…</p>;
   }
 
+  const money = (v: number) => `${v < 0 ? "−" : ""}${symbol}${Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
   return (
-    <div>
-      <button
-        onClick={onCancel}
-        style={{
-          background: "transparent",
-          border: "none",
-          color: "var(--text-muted)",
-          fontSize: 14,
-          cursor: "pointer",
-          marginBottom: 16,
-          padding: 0,
-        }}
-      >
-        &lt; Back
-      </button>
-
-      <h2 style={{ fontSize: 24, fontWeight: 700, marginBottom: 24 }}>
-        {budgetId === null ? "Create Budget" : "Edit Budget"}
-      </h2>
-
-      <div style={{ marginBottom: 16 }}>
-        <label style={{ display: "block", fontSize: 13, color: "var(--text-muted)", marginBottom: 6 }}>
-          Budget Name
-        </label>
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          style={{ ...inputStyle, width: "100%", boxSizing: "border-box" }}
-        />
-        {error && error.includes("name") && (
-          <p style={{ color: "var(--danger)", fontSize: 12, marginTop: 4 }}>{error}</p>
-        )}
-      </div>
-
-      <div style={{ marginBottom: 16 }}>
-        <label style={{ display: "block", fontSize: 13, color: "var(--text-muted)", marginBottom: 6 }}>
-          Currency
-        </label>
-        <select
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value)}
-          style={inputStyle}
-        >
-          <option value="GBP">GBP</option>
-          <option value="USD">USD</option>
-          <option value="EUR">EUR</option>
-        </select>
-      </div>
-
-      <div style={sectionHeaderStyle}>Spending Categories</div>
-
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 12 }}>
-      {categories.map((cat, catIndex) => {
-        const catTotal = getCategoryTotal(cat);
-        const pct = totalSpend > 0 ? ((catTotal / totalSpend) * 100).toFixed(1) : "0.0";
-        const optionsForThisRow = availableCategories.filter(
-          (c) => c === cat.category || !selectedCategories.has(c)
-        );
-
-        return (
-          <div
-            key={catIndex}
-            style={{
-              flex: "1 1 300px",
-              background: "var(--bg)",
-              border: "1px solid var(--border)",
-              borderRadius: "var(--radius)",
-              padding: 16,
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <select
-                value={cat.category}
-                onChange={(e) => updateCategory(catIndex, { category: e.target.value })}
-                style={inputStyle}
-              >
-                <option value="">Select category</option>
-                {optionsForThisRow.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
+    <div className="budget-form">
+      <div className="budget-form-main">
+        <Panel title="Budget">
+          <div className="bf-head">
+            <label className="field grow">
+              <span className="lbl">Name</span>
+              <input className="input" type="text" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!error && error.includes("name")} />
+            </label>
+            <label className="field">
+              <span className="lbl">Currency</span>
+              <select className="select" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                <option value="GBP">GBP</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
               </select>
-              <button
-                onClick={() => removeCategory(catIndex)}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "var(--danger)",
-                  fontSize: 13,
-                  cursor: "pointer",
-                }}
-              >
-                Remove
-              </button>
-            </div>
+            </label>
+          </div>
+        </Panel>
 
-            <div style={{ display: "flex", gap: 16, marginBottom: 12 }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
-                <input
-                  type="radio"
-                  checked={!cat.useLineItems}
-                  onChange={() => updateCategory(catIndex, { useLineItems: false })}
-                />
-                Flat total
-              </label>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
-                <input
-                  type="radio"
-                  checked={cat.useLineItems}
-                  onChange={() => updateCategory(catIndex, { useLineItems: true })}
-                />
-                Line items
-              </label>
-            </div>
+        <h2 className="bf-h">Spending categories</h2>
+        <div className="bf-cats">
+          {categories.map((cat, catIndex) => {
+            const catTotal = getCategoryTotal(cat);
+            const pct = totalSpend > 0 ? ((catTotal / totalSpend) * 100).toFixed(1) : "0.0";
+            const optionsForThisRow = availableCategories.filter((c) => c === cat.category || !selectedCategories.has(c));
+            return (
+              <section key={catIndex} className="panel bf-cat" aria-label={cat.category || "New category"}>
+                <div className="row-flex">
+                  <select
+                    className="select grow"
+                    aria-label="Category"
+                    value={cat.category}
+                    onChange={(e) => updateCategory(catIndex, { category: e.target.value })}
+                  >
+                    <option value="">Choose a category</option>
+                    {optionsForThisRow.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  <button className="btn sm ghost icon" aria-label={`Remove ${cat.category || "this category"}`} onClick={() => removeCategory(catIndex)}>
+                    <Icon name="trash" />
+                  </button>
+                </div>
 
-            {!cat.useLineItems && (
-              <div>
-                <label style={{ display: "block", fontSize: 13, color: "var(--text-muted)", marginBottom: 4 }}>
-                  Projected total
-                </label>
-                <input
-                  type="number"
-                  value={cat.projectedTotal}
-                  onChange={(e) => updateCategory(catIndex, { projectedTotal: e.target.value })}
-                  placeholder="0.00"
-                  style={inputStyle}
-                />
-              </div>
-            )}
+                <div className="seg sm fill" role="radiogroup" aria-label="Plan as" style={{ margin: "12px 0" }}>
+                  <button role="radio" aria-checked={!cat.useLineItems} onClick={() => updateCategory(catIndex, { useLineItems: false })}>
+                    One total
+                  </button>
+                  <button role="radio" aria-checked={cat.useLineItems} onClick={() => updateCategory(catIndex, { useLineItems: true })}>
+                    Line by line
+                  </button>
+                </div>
 
-            {cat.useLineItems && (
-              <div>
-                {cat.lineItems.map((li, liIndex) => (
-                  <div key={liIndex} style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
-                    <input
-                      type="text"
-                      value={li.description}
-                      onChange={(e) => updateLineItem(catIndex, liIndex, { description: e.target.value })}
-                      placeholder="Description"
-                      style={{ ...inputStyle, flex: 2 }}
-                    />
-                    <input
-                      type="number"
-                      value={li.amount}
-                      onChange={(e) => updateLineItem(catIndex, liIndex, { amount: e.target.value })}
-                      placeholder="0.00"
-                      style={{ ...inputStyle, flex: 1 }}
-                    />
-                    <button
-                      onClick={() => removeLineItem(catIndex, liIndex)}
-                      style={{
-                        background: "transparent",
-                        border: "none",
-                        color: "var(--danger)",
-                        fontSize: 13,
-                        cursor: "pointer",
-                      }}
-                    >
-                      x
+                {!cat.useLineItems ? (
+                  <label className="field">
+                    <span className="lbl">A month</span>
+                    <span className="money-in">
+                <span aria-hidden="true">{symbol}</span>
+                      <input
+                        className="input"
+                        type="number"
+                        inputMode="decimal"
+                        value={cat.projectedTotal}
+                        onChange={(e) => updateCategory(catIndex, { projectedTotal: e.target.value })}
+                        placeholder="0.00"
+                      />
+                    </span>
+                  </label>
+                ) : (
+                  <div>
+                    {cat.lineItems.map((li, liIndex) => (
+                      <div key={liIndex} className="bf-line">
+                        <input
+                          className="input"
+                          type="text"
+                          aria-label="What"
+                          value={li.description}
+                          onChange={(e) => updateLineItem(catIndex, liIndex, { description: e.target.value })}
+                          placeholder="What"
+                        />
+                        <span className="money-in">
+                <span aria-hidden="true">{symbol}</span>
+                          <input
+                            className="input"
+                            type="number"
+                            inputMode="decimal"
+                            aria-label="Amount"
+                            value={li.amount}
+                            onChange={(e) => updateLineItem(catIndex, liIndex, { amount: e.target.value })}
+                            placeholder="0.00"
+                          />
+                        </span>
+                        <button className="btn sm ghost icon" aria-label="Remove line" onClick={() => removeLineItem(catIndex, liIndex)}>
+                          <Icon name="x" />
+                        </button>
+                      </div>
+                    ))}
+                    <button className="btn sm ghost" style={{ paddingLeft: 0 }} onClick={() => addLineItem(catIndex)}>
+                      <Icon name="plus" />
+                      Add a line
                     </button>
                   </div>
-                ))}
-                <button
-                  onClick={() => addLineItem(catIndex)}
-                  style={{ ...dashedButtonStyle, marginBottom: 8 }}
-                >
-                  + Add line item
-                </button>
-              </div>
-            )}
+                )}
 
-            <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8 }}>
-              Category total: {symbol}{catTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}{" "}
-              <span>({pct}% of total)</span>
-            </div>
-          </div>
-        );
-      })}
-      </div>
-
-      <button onClick={addCategory} style={dashedButtonStyle}>
-        + Add Category
-      </button>
-
-      <div style={sectionHeaderStyle}>Money In</div>
-
-      {incomeItems.map((item, index) => (
-        <div key={index} style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
-          <input
-            type="text"
-            value={item.description}
-            onChange={(e) => updateIncome(index, { description: e.target.value })}
-            placeholder="Description"
-            style={{ ...inputStyle, flex: 2 }}
-          />
-          <input
-            type="number"
-            value={item.amount}
-            onChange={(e) => updateIncome(index, { amount: e.target.value })}
-            placeholder="0.00"
-            style={{ ...inputStyle, flex: 1 }}
-          />
-          <select
-            value={item.incomeType}
-            onChange={(e) => updateIncome(index, { incomeType: e.target.value })}
-            style={inputStyle}
-          >
-            <option value="Income">Income</option>
-            <option value="Money From Friends">Money From Friends</option>
-            <option value="Other">Other</option>
-          </select>
-          <button
-            onClick={() => removeIncome(index)}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "var(--danger)",
-              fontSize: 13,
-              cursor: "pointer",
-            }}
-          >
-            x
+                <div className="faint small" style={{ marginTop: 8 }}>
+                  {money(catTotal)} a month · {pct}% of spending
+                </div>
+              </section>
+            );
+          })}
+          <button className="bf-add" onClick={addCategory}>
+            <Icon name="plus" />
+            Add a category
           </button>
         </div>
-      ))}
 
-      <button onClick={addIncome} style={dashedButtonStyle}>
-        + Add Income Item
-      </button>
-
-      <div
-        style={{
-          background: "var(--bg-card)",
-          border: "1px solid var(--border)",
-          borderRadius: "var(--radius)",
-          padding: 16,
-          marginTop: 24,
-          marginBottom: 24,
-        }}
-      >
-        <div style={{ fontSize: 13, marginBottom: 6 }}>
-          Total projected spending:{" "}
-          <strong>{symbol}{totalSpend.toLocaleString(undefined, { minimumFractionDigits: 2 })}</strong>
-        </div>
-        <div style={{ fontSize: 13, marginBottom: 6 }}>
-          Total projected income:{" "}
-          <strong>{symbol}{totalIncome.toLocaleString(undefined, { minimumFractionDigits: 2 })}</strong>
-        </div>
-        <div style={{ fontSize: 13 }}>
-          Projected surplus:{" "}
-          <strong style={{ color: surplus >= 0 ? "var(--success)" : "var(--danger)" }}>
-            {symbol}{Math.abs(surplus).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-            {surplus < 0 ? " (deficit)" : ""}
-          </strong>
-        </div>
+        <h2 className="bf-h">Money in</h2>
+        <Panel bodyClass="pb">
+          {incomeItems.length === 0 && <p className="note" style={{ marginTop: 0 }}>Nothing planned in yet.</p>}
+          {incomeItems.map((item, index) => (
+            <div key={index} className="bf-line income">
+              <input
+                className="input"
+                type="text"
+                aria-label="What"
+                value={item.description}
+                onChange={(e) => updateIncome(index, { description: e.target.value })}
+                placeholder="What"
+              />
+              <span className="money-in">
+                <span aria-hidden="true">{symbol}</span>
+                <input
+                  className="input"
+                  type="number"
+                  inputMode="decimal"
+                  aria-label="Amount"
+                  value={item.amount}
+                  onChange={(e) => updateIncome(index, { amount: e.target.value })}
+                  placeholder="0.00"
+                />
+              </span>
+              <select className="select" aria-label="Type" value={item.incomeType} onChange={(e) => updateIncome(index, { incomeType: e.target.value })}>
+                <option value="Income">Income</option>
+                <option value="Money From Friends">Money from friends</option>
+                <option value="Other">Other</option>
+              </select>
+              <button className="btn sm ghost icon" aria-label="Remove" onClick={() => removeIncome(index)}>
+                <Icon name="x" />
+              </button>
+            </div>
+          ))}
+          <button className="btn sm ghost" style={{ paddingLeft: 0 }} onClick={addIncome}>
+            <Icon name="plus" />
+            Add money in
+          </button>
+        </Panel>
       </div>
 
-      {error && (
-        <p style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12 }}>{error}</p>
-      )}
-
-      <div style={{ display: "flex", gap: 12 }}>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          style={{
-            padding: "7px 16px",
-            borderRadius: "var(--radius)",
-            background: "var(--primary)",
-            color: "#fff",
-            fontSize: 13,
-            fontWeight: 500,
-            cursor: saving ? "not-allowed" : "pointer",
-            border: "none",
-            opacity: saving ? 0.6 : 1,
-          }}
-        >
-          {saving ? "Saving..." : "Save Budget"}
-        </button>
-        <button
-          onClick={onCancel}
-          style={{
-            padding: "7px 16px",
-            borderRadius: "var(--radius)",
-            border: "1px solid var(--border)",
-            background: "transparent",
-            color: "var(--text-muted)",
-            fontSize: 13,
-            fontWeight: 500,
-            cursor: "pointer",
-          }}
-        >
-          Cancel
-        </button>
-      </div>
+      <aside className="budget-form-side">
+        <Panel title="Each month">
+          <dl className="kv">
+            <dt>Spending</dt>
+            <dd>{money(totalSpend)}</dd>
+            <dt>Money in</dt>
+            <dd className="in">{money(totalIncome)}</dd>
+            <dt>{surplus >= 0 ? "Left to save" : "Short by"}</dt>
+            <dd className={surplus >= 0 ? "in" : "neg"}>{money(Math.abs(surplus))}</dd>
+          </dl>
+          {error && (
+            <p className="err" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="row-flex" style={{ marginTop: 16, justifyContent: "flex-end" }}>
+            <button className="btn" onClick={onCancel}>
+              Cancel
+            </button>
+            <button className="btn pri" onClick={handleSave} disabled={saving}>
+              {saving ? "Saving…" : "Save budget"}
+            </button>
+          </div>
+        </Panel>
+      </aside>
     </div>
   );
 }

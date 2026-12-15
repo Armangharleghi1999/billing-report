@@ -497,7 +497,6 @@ export function Pie({ size = 168, slices, center, label }: { size?: number; slic
   let a0 = -Math.PI / 2;
   const arcs = shown.map((s, i) => {
     const frac = s.v / tot;
-    // a single slice is a full ring: two halves
     const a1 = a0 + Math.min(frac, 0.99999) * Math.PI * 2;
     const big = a1 - a0 > Math.PI ? 1 : 0;
     const d = `M${pt(R, a0)} A${R} ${R} 0 ${big} 1 ${pt(R, a1)} L${pt(r, a1)} A${r} ${r} 0 ${big} 0 ${pt(r, a0)} Z`;
@@ -511,7 +510,16 @@ export function Pie({ size = 168, slices, center, label }: { size?: number; slic
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: "block", overflow: "visible" }} role="img" aria-label={`${label} ${center}, by category`}>
       {rings}
-      {tot > 0 ? arcs : <circle cx={c} cy={c} r={(R + r) / 2} fill="none" stroke="var(--hair)" strokeWidth={R - r} />}
+      {shown.length === 1 ? (
+        // one slice is the whole ring: an arc whose ends meet draws nothing
+        <circle cx={c} cy={c} r={(R + r) / 2} fill="none" stroke={shown[0].ink} strokeOpacity={shown[0].alt ? 0.5 : 1} strokeWidth={R - r}>
+          <title>{`${shown[0].name}: ${gbp(shown[0].v)}`}</title>
+        </circle>
+      ) : tot > 0 ? (
+        arcs
+      ) : (
+        <circle cx={c} cy={c} r={(R + r) / 2} fill="none" stroke="var(--hair)" strokeWidth={R - r} />
+      )}
       <text className="rz-c" x={c} y={c + 2} textAnchor="middle" style={{ fontSize: Math.round(size * 0.125) }}>
         {center}
       </text>
