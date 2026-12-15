@@ -5,6 +5,9 @@ import { Icon } from "./Icon";
  * A dialog: centred on desktop, a sheet rising from the bottom on a phone. Escape and the scrim
  * close it; focus moves in and returns to where it was.
  */
+// Open dialogs, newest last: only the top one answers Escape and keeps Tab inside it.
+const open: object[] = [];
+
 export function Dialog({
   title,
   onClose,
@@ -29,7 +32,10 @@ export function Dialog({
     // a field asked for focus gets it; otherwise the dialog itself, so nothing looks pressed
     // (React has already focused an autoFocus field)
     if (!el?.contains(document.activeElement)) (el?.querySelector<HTMLElement>("[data-autofocus]") ?? el)?.focus();
+    const me = {};
+    open.push(me);
     const onKey = (e: KeyboardEvent) => {
+      if (open[open.length - 1] !== me) return;
       if (e.key === "Escape") closeRef.current();
       if (e.key === "Tab" && el) {
         const items = [...el.querySelectorAll<HTMLElement>("a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea, [tabindex='0']")];
@@ -50,6 +56,7 @@ export function Dialog({
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
+      open.splice(open.indexOf(me), 1);
       document.body.style.overflow = overflow;
       before?.focus?.();
     };

@@ -13,8 +13,14 @@ import {
   type MerchantSummary,
   type RuleDraft,
 } from "../../api/labelling";
-import { money, shortDate } from "../../api/pots";
+import { shortDate } from "../../api/pots";
 import { announceLabelsChanged } from "../../pages/pots/ToReview";
+import { Dialog } from "../../ui/Dialog";
+import { Icon } from "../../ui/Icon";
+import { Cat } from "../../ui/ink";
+import { usePhone } from "../../ui/media";
+import { gbp } from "../../ui/money";
+import { useCategoryPots } from "./CorrectionSheet";
 import RuleEditor, { CategorySelect, loadMerchants, MerchantPicker } from "./RuleEditor";
 
 type Filter = "all" | "usual" | "none" | "every" | "people";
@@ -23,7 +29,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "usual", label: "With a usual category" },
   { id: "none", label: "No usual category" },
-  { id: "every", label: "Checked every time" },
+  { id: "every", label: "Asked every time" },
   { id: "people", label: "People" },
 ];
 
@@ -45,12 +51,15 @@ export default function MerchantsTab({
   openId: number | null;
   onOpen: (id: number | null) => void;
 }) {
+  const phone = usePhone();
   const [merchants, setMerchants] = useState<MerchantSummary[] | null>(null);
   const [suggestions, setSuggestions] = useState<MergeSuggestion[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [shown, setShown] = useState(50);
   const [error, setError] = useState<string | null>(null);
+  const ink = useCategoryPots();
+  const catById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
   const load = useCallback(async () => {
     try {
@@ -84,92 +93,180 @@ export default function MerchantsTab({
     });
   }, [merchants, query, filter]);
 
-  if (error && !merchants) return <p className="lp-error">{error}</p>;
-  if (!merchants) return <p className="lp-muted">Loading…</p>;
+  if (error && !merchants) return <p className="err">{error}</p>;
+  if (!merchants) return <p className="faint">Loading…</p>;
+
+  const usual = (m: MerchantSummary) => {
+    if (m.checked_every_time) return <Cat index={-1} unconfirmed>Asked every time</Cat>;
+    const out = m.out_category_id != null ? catById.get(m.out_category_id) : undefined;
+    return (
+      <span className="usual">
+        {m.out_category && <Cat index={ink.index(out)}>{m.out_category}</Cat>}
+        {m.in_category && <span className="in small">In · {m.in_category}</span>}
+        {!m.out_category && !m.in_category && <span className="faint small">No usual category</span>}
+      </span>
+    );
+  };
+
+  const search = (
+    <span className="field-ic m-search">
+      <Icon name="search" />
+      <input
+        className="input"
+        type="search"
+        placeholder="Search"
+        aria-label="Search merchants"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setShown(50);
+        }}
+      />
+    </span>
+  );
+
+  const chips = (
+    <div className="chips" role="radiogroup" aria-label="Show">
+      {FILTERS.map((f) => (
+        <button
+          key={f.id}
+          type="button"
+          role="radio"
+          aria-checked={filter === f.id}
+          className={`chip ${filter === f.id ? "on" : ""}`}
+          onClick={() => {
+            setFilter(f.id);
+            setShown(50);
+          }}
+        >
+          {f.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const more = rows.length > shown && (
+    <button className="btn block" style={{ marginTop: 12 }} onClick={() => setShown((n) => n + 100)}>
+      Show more
+    </button>
+  );
+
+  const list = phone ? (
+    <>
+      {search}
+      <div style={{ margin: "10px 0" }}>{chips}</div>
+      <p className="note">
+        {rows.length} of {merchants.length}
+      </p>
+      <div className="panel card-list">
+        {rows.slice(0, shown).map((m) => (
+          <button key={m.id} className="card-row" onClick={() => onOpen(m.id)}>
+            <span className="row-flex">
+              <b className="grow">{m.name}</b>
+              {m.is_payee && <span className="tag">Person</span>}
+              <span className="faint small">{m.payments}</span>
+            </span>
+            {usual(m)}
+          </button>
+        ))}
+        {rows.length === 0 && <p className="note" style={{ padding: 16 }}>Nothing matches.</p>}
+      </div>
+      {more}
+    </>
+  ) : (
+    <>
+      <div className="panel">
+        <div className="ph">
+          <h2>Merchants</h2>
+          <span className="faint small">
+            {rows.length} of {merchants.length}
+          </span>
+          <span className="grow" />
+          {search}
+        </div>
+        <div className="pb" style={{ paddingTop: 12, paddingBottom: 12, borderBottom: "1px solid var(--hair)" }}>
+          {chips}
+        </div>
+        <table className="t">
+          <thead>
+            <tr>
+              <th>Merchant</th>
+              <th>Usual category</th>
+              <th className="r">Payments</th>
+              <th className="r">Latest</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.slice(0, shown).map((m) => (
+              <tr
+                key={m.id}
+                className={`click ${openId === m.id ? "sel" : ""}`}
+                tabIndex={0}
+                onClick={() => onOpen(m.id)}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(m.id))}
+              >
+                <td>
+                  <b>{m.name}</b>
+                  {m.is_payee && (
+                    <span className="tag" style={{ marginLeft: 8 }}>
+                      Person
+                    </span>
+                  )}
+                  {m.rules > 0 && (
+                    <div className="faint small">
+                      {m.rules} rule{m.rules === 1 ? "" : "s"}
+                    </div>
+                  )}
+                </td>
+                <td>{usual(m)}</td>
+                <td className="r">
+                  {m.payments}
+                  <div className="faint small nowrap">{gbp(Number(m.total))}</div>
+                </td>
+                <td className="r nowrap faint small">{m.latest ? shortDate(m.latest) : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {rows.length === 0 && <p className="note" style={{ padding: "16px 18px", margin: 0 }}>Nothing matches.</p>}
+      </div>
+      {more}
+    </>
+  );
 
   return (
     <>
-      <p className="lp-muted lp-small">
-        Everything the app has learned about who you pay and who pays you. Set a usual category
-        here, merge two names for the same business, or add a rule.
-      </p>
-      {suggestions.length > 0 && (
-        <MergeSuggestions suggestions={suggestions} onChanged={changed} />
-      )}
-      <div className="lp-inline-form mt-filters">
-        <input type="text" placeholder="Search…" aria-label="Search merchants" value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setShown(50);
-          }} />
-        <div className="mt-chips" role="radiogroup" aria-label="Show">
-          {FILTERS.map((f) => (
-            <button key={f.id} type="button" role="radio" aria-checked={filter === f.id}
-              className={`lb-chip ${filter === f.id ? "lb-chip-on" : ""}`} onClick={() => {
-                setFilter(f.id);
-                setShown(50);
-              }}>
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className="lp-muted lp-small">
-        {rows.length} of {merchants.length}
-      </p>
-      <div className="lp-card lp-list">
-        {rows.slice(0, shown).map((m) => (
-          <div key={m.id} className="lp-item lp-clickable" role="button" tabIndex={0}
-            onClick={() => onOpen(m.id)}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(m.id))}>
-            <div className="lp-item-main">
-              <div className="lp-item-title">
-                {m.name}
-                {m.is_payee && <span className="lp-tag">person</span>}
+      {error && <p className="err">{error}</p>}
+      {phone ? (
+        <>
+          {suggestions.length > 0 && <MergeSuggestions suggestions={suggestions} onChanged={changed} />}
+          {list}
+        </>
+      ) : (
+        <div className="lb-grid">
+          <div>{list}</div>
+          <div className="lb-side">
+            {suggestions.length > 0 ? (
+              <MergeSuggestions suggestions={suggestions} onChanged={changed} />
+            ) : (
+              <div className="panel">
+                <div className="ph">
+                  <h2>Merchants</h2>
+                </div>
+                <p className="pb muted small" style={{ margin: 0 }}>
+                  Everything the app has learned about who you pay and who pays you. Choose one to set its usual category, merge two names for the same business, or add a rule.
+                </p>
               </div>
-              <div className="lp-item-meta">
-                <span>
-                  {m.payments} payment{m.payments === 1 ? "" : "s"} · {money(m.total)}
-                </span>
-                {m.latest && <span>latest {shortDate(m.latest)}</span>}
-                {m.rules > 0 && <span>{m.rules} rule{m.rules === 1 ? "" : "s"}</span>}
-              </div>
-            </div>
-            <div className="mt-usual">
-              {m.checked_every_time ? (
-                <span className="lp-muted lp-small">Checked every time</span>
-              ) : (
-                <>
-                  {m.out_category && <span>{m.out_category}</span>}
-                  {m.in_category && <span className="lb-tag-in">in: {m.in_category}</span>}
-                  {!m.out_category && !m.in_category && <span className="lp-muted lp-small">No usual category</span>}
-                </>
-              )}
-            </div>
+            )}
           </div>
-        ))}
-        {rows.length === 0 && <p className="lp-muted lp-pad">Nothing matches.</p>}
-      </div>
-      {rows.length > shown && (
-        <button className="lp-btn mt-more" onClick={() => setShown((n) => n + 100)}>
-          Show more
-        </button>
+        </div>
       )}
-      {openId != null && (
-        <MerchantSheet id={openId} categories={categories} onClose={() => onOpen(null)}
-          onOpen={onOpen} onChanged={changed} />
-      )}
+      {openId != null && <MerchantSheet id={openId} categories={categories} onClose={() => onOpen(null)} onOpen={onOpen} onChanged={changed} />}
     </>
   );
 }
 
-function MergeSuggestions({
-  suggestions,
-  onChanged,
-}: {
-  suggestions: MergeSuggestion[];
-  onChanged: () => void;
-}) {
+function MergeSuggestions({ suggestions, onChanged }: { suggestions: MergeSuggestion[]; onChanged: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [all, setAll] = useState(false);
@@ -187,39 +284,38 @@ function MergeSuggestions({
   };
   const shown = all ? suggestions : suggestions.slice(0, 5);
   return (
-    <section className="lp-section">
-      <h3>Maybe the same · {suggestions.length}</h3>
-      <div className="lp-card lp-list">
-        {shown.map((s) => {
-          const [keep, ...rest] = s.merchants;
-          return (
-            <div key={s.key} className="lp-item">
-              <div className="lp-item-main">
-                <div className="lp-item-title">{s.merchants.map((m) => m.name).join(" · ")}</div>
-                <div className="lp-item-meta">
-                  <span>{s.reason}</span>
-                  <span>{s.merchants.map((m) => `${m.payments}`).join(" + ")} payments</span>
-                </div>
-              </div>
-              <div className="lp-item-actions">
-                <button className="lb-link" disabled={busy === s.key}
-                  onClick={() => run(s.key, () => dismissMergeSuggestion(s.merchants.map((m) => m.id)))}>
-                  Not the same
-                </button>
-                <button className="lp-btn lp-btn-primary lp-btn-small" disabled={busy === s.key}
-                  onClick={() => run(s.key, () => mergeMerchants(keep.id, rest.map((m) => m.id)))}>
-                  {busy === s.key ? "Merging…" : `Merge into ${keep.name}`}
-                </button>
-              </div>
-            </div>
-          );
-        })}
+    <section className="panel merge-panel" style={{ borderColor: "var(--ink-3)" }}>
+      <div className="ph">
+        <h2>Maybe the same</h2>
+        <span className="grow" />
+        <span className="faint small">{suggestions.length}</span>
       </div>
-      {error && <p className="lp-error">{error}</p>}
+      {shown.map((s) => {
+        const [keep, ...rest] = s.merchants;
+        return (
+          <div key={s.key} className="merge-row">
+            <b>{s.merchants.map((m) => m.name).join(" · ")}</b>
+            <div className="faint small">
+              {s.reason} · {s.merchants.map((m) => `${m.payments}`).join(" + ")} payments
+            </div>
+            <div className="row-flex" style={{ marginTop: 8, flexWrap: "wrap" }}>
+              <button className="btn sm pri" disabled={busy === s.key} onClick={() => run(s.key, () => mergeMerchants(keep.id, rest.map((m) => m.id)))}>
+                {busy === s.key ? "Merging…" : `Merge into ${keep.name}`}
+              </button>
+              <button className="btn sm ghost" disabled={busy === s.key} onClick={() => run(s.key, () => dismissMergeSuggestion(s.merchants.map((m) => m.id)))}>
+                Not the same
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      {error && <p className="err pb">{error}</p>}
       {suggestions.length > 5 && (
-        <button className="lb-link" onClick={() => setAll((v) => !v)}>
-          {all ? "Show fewer" : `Show all ${suggestions.length}`}
-        </button>
+        <div className="pb" style={{ paddingTop: 10 }}>
+          <button className="linkish small" onClick={() => setAll((v) => !v)}>
+            {all ? "Show fewer" : `Show all ${suggestions.length}`}
+          </button>
+        </div>
       )}
     </section>
   );
@@ -262,12 +358,6 @@ function MerchantSheet({
     };
   }, [id]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !ruleStart && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, ruleStart]);
-
   const run = async (action: () => Promise<MerchantDetail | unknown>) => {
     setBusy(true);
     setError(null);
@@ -288,166 +378,191 @@ function MerchantSheet({
   };
   const change = (c: MerchantChange) => run(() => changeMerchant(id, c));
 
-  return (
-    <div className="lp-modal-backdrop" onClick={onClose}>
-      <div className="lp-modal mt-sheet" role="dialog" aria-modal="true" aria-label={m?.name ?? "Merchant"}
-        onClick={(e) => e.stopPropagation()}>
-        {!m ? (
-          error ? <p className="lp-error">{error}</p> : <p className="lp-muted">Loading…</p>
-        ) : (
-          <>
-            {renaming ? (
-              <form className="mt-rename" onSubmit={(e) => {
-                e.preventDefault();
-                setRenaming(false);
-                if (name.trim() && name.trim() !== m.name) change({ name: name.trim() });
-              }}>
-                <input type="text" aria-label="Name" value={name} autoFocus maxLength={80}
-                  onChange={(e) => setName(e.target.value)} />
-                <button className="lp-btn lp-btn-small" type="submit">Save</button>
-              </form>
-            ) : (
-              <div className="mt-title">
-                <h3>{m.name}</h3>
-                <button className="lb-link" onClick={() => setRenaming(true)}>Rename</button>
-              </div>
-            )}
-            <p className="lp-muted lp-small">
-              {m.is_payee ? "A person" : m.on_merchant_list ? "A business on the UK merchant list" : "A business"} ·{" "}
-              {m.payments} payment{m.payments === 1 ? "" : "s"} · {money(m.total)}
-              {m.source && !m.checked_every_time && (m.out_category || m.in_category)
-                ? ` · usual category ${SOURCE_LABEL[m.source] ?? m.source}` : ""}
-            </p>
+  const title = !m ? (
+    "Merchant"
+  ) : renaming ? (
+    <form
+      className="row-flex grow"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setRenaming(false);
+        if (name.trim() && name.trim() !== m.name) change({ name: name.trim() });
+      }}
+    >
+      <input className="input grow" type="text" aria-label="Name" value={name} autoFocus maxLength={80} onChange={(e) => setName(e.target.value)} />
+      <button className="btn sm pri" type="submit">
+        Save
+      </button>
+    </form>
+  ) : (
+    <>
+      <h2>{m.name}</h2>
+      <button className="btn sm ghost" onClick={() => setRenaming(true)}>
+        Rename
+      </button>
+      <span className="grow" />
+    </>
+  );
 
-            <div className="mt-usual-edit">
-              <label className="re-check">
-                <input type="checkbox" checked={m.checked_every_time} disabled={busy}
-                  onChange={(e) => change({ always_review: e.target.checked })} />
-                Ask me about every payment (no usual category)
+  return (
+    <>
+      <Dialog title={title} onClose={onClose} wide>
+        {!m ? (
+          error ? (
+            <p className="err">{error}</p>
+          ) : (
+            <p className="faint">Loading…</p>
+          )
+        ) : (
+          <div className="msheet">
+            <div>
+              <p className="muted small" style={{ marginTop: 0 }}>
+                {m.is_payee ? "A person" : m.on_merchant_list ? "A business on the UK merchant list" : "A business"} · {m.payments} payment{m.payments === 1 ? "" : "s"} · {gbp(Number(m.total))}
+                {m.source && !m.checked_every_time && (m.out_category || m.in_category) ? ` · usual category ${SOURCE_LABEL[m.source] ?? m.source}` : ""}
+              </p>
+
+              <label className="opt" style={{ marginBottom: 12 }}>
+                <input type="checkbox" className="check" checked={m.checked_every_time} disabled={busy} onChange={(e) => change({ always_review: e.target.checked })} />
+                <span>
+                  Ask me about every payment
+                  <small>No usual category: each payment waits in To review.</small>
+                </span>
               </label>
               {!m.checked_every_time && (
                 <>
-                  <label className="mt-field">
-                    <span>{m.is_payee ? "When you pay them" : "Usual category"}</span>
-                    <CategorySelect categories={categories} value={m.out_category_id} allowIncome={false}
-                      label="Usual category for money out"
-                      onChange={(cid) => change({ out_category_id: cid })} />
+                  <label className="field">
+                    <span className="lbl">{m.is_payee ? "When you pay them" : "Usual category"}</span>
+                    <CategorySelect categories={categories} value={m.out_category_id} allowIncome={false} label="Usual category for money out" onChange={(cid) => change({ out_category_id: cid })} />
                   </label>
-                  <label className="mt-field">
-                    <span>{m.is_payee ? "When they pay you" : "Money in (refunds)"}</span>
-                    <CategorySelect categories={categories} value={m.in_category_id} allowIncome
-                      label="Usual category for money in"
-                      onChange={(cid) => change({ in_category_id: cid })} />
+                  <label className="field">
+                    <span className="lbl">{m.is_payee ? "When they pay you" : "Money in (refunds)"}</span>
+                    <CategorySelect categories={categories} value={m.in_category_id} allowIncome label="Usual category for money in" onChange={(cid) => change({ in_category_id: cid })} />
                   </label>
-                  <p className="lp-muted lp-small">
+                  <p className="note">
                     Changing it relabels all their payments, except ones you set by hand.
                     {!m.is_payee && " Refunds follow the usual category unless you set one for money in."}
                   </p>
                 </>
               )}
-            </div>
 
-            <section>
-              <div className="mt-head">
-                <strong>Rules</strong>
-                <button className="lb-link" onClick={() => setRuleStart({
-                  conditions: { merchant_id: m.id }, actions: {},
-                })}>
-                  + New rule for {m.name}
+              <div className="msheet-h">
+                <span className="lbl">Rules</span>
+                <button className="btn sm ghost" onClick={() => setRuleStart({ conditions: { merchant_id: m.id }, actions: {} })}>
+                  <Icon name="plus" />
+                  New rule
                 </button>
               </div>
               {m.rule_list.length === 0 ? (
-                <p className="lp-muted lp-small">None. Rules cover what the usual category can't, like an amount.</p>
+                <p className="note" style={{ marginTop: 0 }}>None. Rules cover what the usual category can't, like an amount.</p>
               ) : (
                 m.rule_list.map((r) => (
-                  <p key={r.id} className={`lp-small ${r.enabled ? "" : "lb-off"}`}>{r.text}</p>
+                  <p key={r.id} className={`small ${r.enabled ? "" : "faint"}`} style={{ margin: "0 0 6px" }}>
+                    {r.text}
+                    {!r.enabled && " (off)"}
+                  </p>
                 ))
               )}
-            </section>
 
-            <section>
-              <div className="mt-head">
-                <strong>Names it goes by</strong>
+              <div className="msheet-h">
+                <span className="lbl">Names it goes by</span>
                 {!merging && (
-                  <button className="lb-link" onClick={() => setMerging(true)}>Merge another into this…</button>
+                  <button className="btn sm ghost" onClick={() => setMerging(true)}>
+                    Merge another in
+                  </button>
                 )}
               </div>
-              <p className="lp-small mt-aliases">
-                {m.aliases.length ? m.aliases.map((a) => a.alias).join(" · ") : <span className="lp-muted">Found through the UK merchant list</span>}
+              <p className="small" style={{ marginTop: 0 }}>
+                {m.aliases.length ? m.aliases.map((a) => a.alias).join(" · ") : <span className="faint">Found through the UK merchant list</span>}
               </p>
               {merging && (
-                <div className="mt-merge">
-                  <MerchantPicker value={mergeId} onChange={(x) => setMergeId(x?.id ?? null)}
-                    exclude={[m.id]} payees={m.is_payee}
-                    placeholder={`Which ${m.is_payee ? "person" : "business"} is also ${m.name}?`} />
-                  <div className="lp-modal-buttons">
-                    <button className="lp-btn" onClick={() => { setMerging(false); setMergeId(null); }}>Cancel</button>
-                    <button className="lp-btn lp-btn-primary" disabled={busy || mergeId == null}
-                      onClick={() => mergeId != null && run(async () => {
-                        await mergeMerchants(m.id, [mergeId]);
+                <div className="msheet-merge">
+                  <MerchantPicker value={mergeId} onChange={(x) => setMergeId(x?.id ?? null)} exclude={[m.id]} payees={m.is_payee} placeholder={`Which ${m.is_payee ? "person" : "business"} is also ${m.name}?`} />
+                  <div className="row-flex" style={{ justifyContent: "flex-end", marginTop: 8 }}>
+                    <button
+                      className="btn sm"
+                      onClick={() => {
                         setMerging(false);
                         setMergeId(null);
-                        await loadMerchants(true);
-                      })}>
+                      }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      className="btn sm pri"
+                      disabled={busy || mergeId == null}
+                      onClick={() =>
+                        mergeId != null &&
+                        run(async () => {
+                          await mergeMerchants(m.id, [mergeId]);
+                          setMerging(false);
+                          setMergeId(null);
+                          await loadMerchants(true);
+                        })
+                      }
+                    >
                       Merge into {m.name}
                     </button>
                   </div>
                 </div>
               )}
               {m.merged.length > 0 && (
-                <div className="lp-small">
+                <p className="small">
                   Merged into this:{" "}
                   {m.merged.map((x) => (
-                    <span key={x.id} className="mt-merged">
+                    <span key={x.id} className="nowrap" style={{ marginRight: 10 }}>
                       {x.name}{" "}
-                      <button className="lb-link" disabled={busy}
-                        onClick={() => run(() => unmergeMerchant(x.id).then(() => fetchMerchant(id)))}>
+                      <button className="linkish" disabled={busy} onClick={() => run(() => unmergeMerchant(x.id).then(() => fetchMerchant(id)))}>
                         Undo
                       </button>
                     </span>
                   ))}
-                </div>
+                </p>
               )}
-            </section>
-
-            <section>
-              <strong>Recent payments</strong>
-              <div className="lb-preview-list mt-recent">
-                {m.recent.map((t) => (
-                  <div key={t.id} className="lb-preview-row re-item">
-                    <span className="lb-preview-date">{shortDate(t.date)}</span>
-                    <span className="lb-preview-desc">{t.description}</span>
-                    <span className="lb-preview-was">
-                      {t.category ? `${t.category}${t.confirmed ? "" : "?"}` : "To review"}
-                      {t.label_source === "manual" ? " (by hand)" : ""}
-                    </span>
-                    <span className={`lp-item-amount ${t.is_credit ? "lp-pos" : ""}`}>
-                      {t.is_credit ? "+" : ""}
-                      {money(t.amount)}
-                    </span>
-                  </div>
-                ))}
-                {m.recent.length === 0 && <p className="lp-muted lp-small">No payments.</p>}
-              </div>
-            </section>
-
-            {error && <p className="lp-error">{error}</p>}
-            <div className="lp-modal-buttons">
-              <button className="lp-btn" onClick={onClose}>Close</button>
             </div>
-          </>
+
+            <div>
+              <span className="lbl">Recent payments</span>
+              {m.recent.length === 0 ? (
+                <p className="note">No payments.</p>
+              ) : (
+                <table className="t compact">
+                  <tbody>
+                    {m.recent.map((t) => (
+                      <tr key={t.id}>
+                        <td className="nowrap faint">{shortDate(t.date)}</td>
+                        <td>
+                          <div className="re-desc">{t.description}</div>
+                          <div className="faint small">
+                            {t.category ? `${t.category}${t.confirmed ? "" : "?"}` : "To review"}
+                            {t.label_source === "manual" ? " (by hand)" : ""}
+                          </div>
+                        </td>
+                        <td className={`r nowrap ${t.is_credit ? "in" : ""}`}>
+                          {t.is_credit ? "+" : ""}
+                          {gbp(Number(t.amount))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+            {error && <p className="err">{error}</p>}
+          </div>
         )}
-      </div>
+      </Dialog>
       {ruleStart && (
-        <div onClick={(e) => e.stopPropagation()}>
-          <RuleEditor start={ruleStart} categories={categories} onClose={() => setRuleStart(null)}
-            onSaved={() => {
-              onChanged();
-              fetchMerchant(id).then(setM).catch(() => undefined);
-              onOpen(id);
-            }} />
-        </div>
+        <RuleEditor
+          start={ruleStart}
+          categories={categories}
+          onClose={() => setRuleStart(null)}
+          onSaved={() => {
+            onChanged();
+            fetchMerchant(id).then(setM).catch(() => undefined);
+            onOpen(id);
+          }}
+        />
       )}
-    </div>
+    </>
   );
 }
