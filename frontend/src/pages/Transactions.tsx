@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { fetchFullCategories, type Category } from "../api/labelling";
-import CorrectionSheet from "../components/labelling/CorrectionSheet";
+import CorrectionSheet, { useCategoryPots } from "../components/labelling/CorrectionSheet";
 import {
   bulkUpdateTransactions,
   deleteTransaction,
@@ -9,9 +9,16 @@ import {
   saveMerchantNotes,
   type TransactionOut,
 } from "../api/client";
+import { shortDate } from "../api/pots";
 import { useFetch } from "../hooks/useFetch";
 import { useCategories } from "../hooks/useCategories";
 import { useLiveRefresh } from "../hooks/useLiveRefresh";
+import { Dialog } from "../ui/Dialog";
+import { Icon } from "../ui/Icon";
+import { Cat } from "../ui/ink";
+import { usePhone } from "../ui/media";
+import { Fig } from "../ui/money";
+import { Page } from "../ui/Page";
 
 type SortBy = "date" | "description" | "merchant" | "amount" | "category";
 type SortOrder = "asc" | "desc";
@@ -22,19 +29,48 @@ interface NoteConflict {
   pending: string;
 }
 
+const SOURCES: [string, string][] = [
+  ["", "All accounts"],
+  ["lunchflow", "Bank sync"],
+  ["amex", "Amex statements"],
+  ["chase", "Chase statements"],
+  ["barclaycard", "Barclaycard statements"],
+];
+
+/** The last twelve months, newest first, as "YYYY-MM". */
+function recentMonths(): string[] {
+  const d = new Date();
+  return Array.from({ length: 12 }, (_, i) => {
+    const m = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`;
+  });
+}
+const monthName = (ym: string) =>
+  new Date(`${ym}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+const lastDay = (ym: string) => {
+  const [y, m] = ym.split("-").map(Number);
+  return `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`;
+};
+
 export default function Transactions() {
+  const phone = usePhone();
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState("");
   const [search, setSearch] = useState("");
+  const [source, setSource] = useState("");
+  // Time: a month, any time, or your own dates.
+  const [period, setPeriod] = useState<string>("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [sortBy, setSortBy] = useState<SortBy>("date");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+  const months = useMemo(recentMonths, []);
+  const from = period === "custom" ? startDate : period ? `${period}-01` : "";
+  const to = period === "custom" ? endDate : period ? lastDay(period) : "";
 
-  // Deferred-save state
-  const [pendingCategories, setPendingCategories] = useState<
-    Map<number, { txn: TransactionOut; newCategory: string }>
-  >(new Map());
+  // Edit several: the quick per-row category and merchant details, saved together.
+  const [editing, setEditing] = useState(false);
+  const [pendingCategories, setPendingCategories] = useState<Map<number, { txn: TransactionOut; newCategory: string }>>(new Map());
   const [pendingMerchantNotes, setPendingMerchantNotes] = useState<Map<string, string>>(new Map());
   const [existingNotes, setExistingNotes] = useState<Record<string, string>>({});
 
@@ -43,31 +79,37 @@ export default function Transactions() {
   const [showConflictPanel, setShowConflictPanel] = useState(false);
   const [conflictResolutions, setConflictResolutions] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const { data: categoriesData } = useCategories();
   const categories = categoriesData ?? []; // A–Z from the server
-  // The correction sheet (wider scopes than the quick per-row choice).
+  // The correction dialog (category and how far it reaches), details and delete.
   const [fullCategories, setFullCategories] = useState<Category[]>([]);
   const [correcting, setCorrecting] = useState<TransactionOut | null>(null);
+  const [details, setDetails] = useState<TransactionOut | null>(null);
+  const [deleting, setDeleting] = useState<TransactionOut | null>(null);
   useEffect(() => {
     fetchFullCategories()
       .then(setFullCategories)
       .catch(() => setFullCategories([]));
   }, []);
+  const potOf = useCategoryPots();
+  const catByName = useMemo(() => new Map(fullCategories.map((c) => [c.name, c])), [fullCategories]);
 
-  const { data, loading, refetch, reload } = useFetch(
+  const { data, loading, error, refetch, reload } = useFetch(
     () =>
       fetchTransactions({
         page,
         page_size: 50,
         category: category || undefined,
         search: search || undefined,
-        start_date: startDate || undefined,
-        end_date: endDate || undefined,
+        source: source || undefined,
+        start_date: from || undefined,
+        end_date: to || undefined,
         sort_by: sortBy,
         sort_order: sortOrder,
       }),
-    [page, category, search, startDate, endDate, sortBy, sortOrder]
+    [page, category, search, source, from, to, sortBy, sortOrder]
   );
   // Changes from the phone or a sync show up here, but not over unsaved edits.
   useLiveRefresh(
@@ -75,12 +117,14 @@ export default function Transactions() {
     pendingCategories.size > 0 ||
       pendingMerchantNotes.size > 0 ||
       correcting !== null ||
+      details !== null ||
+      deleting !== null ||
       saving ||
       showConflictPanel
   );
 
   useEffect(() => {
-    fetchMerchantNotes().then(setExistingNotes);
+    fetchMerchantNotes().then(setExistingNotes).catch(() => setExistingNotes({}));
   }, []);
 
   const effectiveNote = (merchant: string | null): string => {
@@ -94,14 +138,9 @@ export default function Transactions() {
       setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
     } else {
       setSortBy(col);
-      setSortOrder("asc");
+      setSortOrder(col === "date" || col === "amount" ? "desc" : "asc");
     }
     setPage(1);
-  };
-
-  const sortIndicator = (col: SortBy) => {
-    if (col !== sortBy) return null;
-    return <span style={{ marginLeft: 4 }}>{sortOrder === "asc" ? "▲" : "▼"}</span>;
   };
 
   const handleCategoryChange = (txn: TransactionOut, newCat: string) => {
@@ -140,14 +179,16 @@ export default function Transactions() {
     const conflicts: NoteConflict[] = [];
     for (const [merchant, newNote] of pendingMerchantNotes.entries()) {
       const existing = existingNotes[merchant];
-      if (existing !== undefined && existing !== newNote) {
+      if (existing !== undefined && existing !== "" && existing !== newNote) {
         conflicts.push({ merchant, existing, pending: newNote });
       }
     }
 
     if (conflicts.length > 0) {
       const resolutions: Record<string, string> = {};
-      conflicts.forEach((c) => { resolutions[c.merchant] = c.pending; });
+      conflicts.forEach((c) => {
+        resolutions[c.merchant] = c.pending;
+      });
       setConflictResolutions(resolutions);
       setNoteConflicts(conflicts);
       setShowConflictPanel(true);
@@ -159,16 +200,13 @@ export default function Transactions() {
 
   const doSave = async (overrideResolutions?: Record<string, string>) => {
     setSaving(true);
+    setSaveError(null);
     try {
-      // Save categories
       if (pendingCategories.size > 0) {
         const changes = [...pendingCategories.values()];
-        await bulkUpdateTransactions(
-          changes.map((c) => ({ id: c.txn.id, category: c.newCategory }))
-        );
+        await bulkUpdateTransactions(changes.map((c) => ({ id: c.txn.id, category: c.newCategory })));
       }
 
-      // Save merchant notes
       const finalNotes = new Map(pendingMerchantNotes);
       if (overrideResolutions) {
         Object.entries(overrideResolutions).forEach(([m, n]) => finalNotes.set(m, n));
@@ -176,473 +214,420 @@ export default function Transactions() {
       if (finalNotes.size > 0) {
         const items = [...finalNotes.entries()].map(([merchant, note]) => ({ merchant, note }));
         await saveMerchantNotes(items);
-        setExistingNotes((prev) => ({
-          ...prev,
-          ...Object.fromEntries(finalNotes.entries()),
-        }));
+        setExistingNotes((prev) => ({ ...prev, ...Object.fromEntries(finalNotes.entries()) }));
       }
 
       setPendingCategories(new Map());
       setPendingMerchantNotes(new Map());
       setShowConflictPanel(false);
       refetch();
+    } catch (e) {
+      setSaveError((e as Error).message);
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("Delete this transaction?")) return;
-    await deleteTransaction(id);
-    refetch();
+  const discard = () => {
+    setPendingCategories(new Map());
+    setPendingMerchantNotes(new Map());
   };
 
   const pendingCount = pendingCategories.size + pendingMerchantNotes.size;
+  const toReviewOnly = category === "To review";
+  const items = data?.items ?? [];
+  const filtered = !!(category || search || source || period);
 
-  return (
-    <div>
-      <h2 style={{ fontSize: 24, fontWeight: 700, marginBottom: 24 }}>
-        Transactions
-      </h2>
+  const merchantOf = (t: TransactionOut) => t.merchant_name ?? t.merchant ?? t.description;
+  const catCell = (t: TransactionOut) => {
+    if (t.category) {
+      return <Cat index={potOf.index(catByName.get(t.category))}>{t.category}</Cat>;
+    }
+    return (
+      <Cat index={-1} unconfirmed>
+        {t.suggested_category ? `${t.suggested_category}, unconfirmed` : "To review"}
+      </Cat>
+    );
+  };
+  const statusTag = (t: TransactionOut) =>
+    t.status === "pending" ? <span className="tag pend">Pending</span> : null;
 
-      {/* Filters */}
-      <div
-        style={{
-          display: "flex",
-          gap: 12,
-          marginBottom: 20,
-          flexWrap: "wrap",
-          alignItems: "center",
-        }}
-      >
+  const sortTh = (col: SortBy, label: string, className = "") => (
+    <th className={className} aria-sort={sortBy === col ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}>
+      <button onClick={() => handleSort(col)} style={{ color: sortBy === col ? "var(--ink)" : undefined }}>
+        {label}
+        {sortBy === col && <i className={`sort-ic ${sortOrder === "asc" ? "up" : ""}`} aria-hidden="true" />}
+      </button>
+    </th>
+  );
+
+  const filters = (
+    <div className={`tx-filters ${phone ? "phone" : ""}`}>
+      <div className="field-ic tx-search">
+        <Icon name="search" />
         <input
-          placeholder="Search..."
+          className="input"
+          type="search"
+          placeholder="Search merchant or description"
+          aria-label="Search"
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
             setPage(1);
           }}
-          style={inputStyle}
         />
+      </div>
+      <div className={phone ? "hscroll tx-selects" : "tx-selects"}>
         <select
-          value={category}
+          className="select"
+          aria-label="When"
+          value={period}
+          onChange={(e) => {
+            setPeriod(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Any time</option>
+          {months.map((m) => (
+            <option key={m} value={m}>
+              {monthName(m)}
+            </option>
+          ))}
+          <option value="custom">Choose dates…</option>
+        </select>
+        <select
+          className="select"
+          aria-label="Category"
+          value={toReviewOnly ? "" : category}
+          disabled={toReviewOnly}
           onChange={(e) => {
             setCategory(e.target.value);
             setPage(1);
           }}
-          style={inputStyle}
         >
-          <option value="">All Categories</option>
-          <option value="To review">To review (unconfirmed)</option>
+          <option value="">All categories</option>
           {categories.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
           ))}
         </select>
-        <input
-          type="date"
-          value={startDate}
+        <select
+          className="select"
+          aria-label="Account"
+          value={source}
           onChange={(e) => {
-            setStartDate(e.target.value);
+            setSource(e.target.value);
             setPage(1);
-          }}
-          style={inputStyle}
-        />
-        <input
-          type="date"
-          value={endDate}
-          onChange={(e) => {
-            setEndDate(e.target.value);
-            setPage(1);
-          }}
-          style={inputStyle}
-        />
-      </div>
-
-      {/* Pending changes banner */}
-      {pendingCount > 0 && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 12,
-            padding: "10px 14px",
-            background: "rgba(34,197,94,0.08)",
-            border: "1px solid rgba(34,197,94,0.3)",
-            borderRadius: "var(--radius)",
           }}
         >
-          <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
-            {pendingCount} unsaved change{pendingCount > 1 ? "s" : ""}
-          </span>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            style={{
-              padding: "6px 16px",
-              borderRadius: "var(--radius)",
-              border: "none",
-              background: "#22c55e",
-              color: "#fff",
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: saving ? "not-allowed" : "pointer",
-              opacity: saving ? 0.7 : 1,
+          {SOURCES.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <label className="opt center tx-review-only">
+          <input
+            type="checkbox"
+            className="check"
+            checked={toReviewOnly}
+            onChange={(e) => {
+              setCategory(e.target.checked ? "To review" : "");
+              setPage(1);
             }}
-          >
-            {saving
-              ? "Saving\u2026"
-              : pendingCount === 1
-              ? "Update Transaction Details (1)"
-              : `Update Transactions Details (${pendingCount})`}
+          />
+          To review only
+        </label>
+      </div>
+      {period === "custom" && (
+        <div className="tx-dates">
+          <label>
+            <span className="lbl">From</span>
+            <input
+              className="input"
+              type="date"
+              value={startDate}
+              onChange={(e) => {
+                setStartDate(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+          <label>
+            <span className="lbl">To</span>
+            <input
+              className="input"
+              type="date"
+              value={endDate}
+              onChange={(e) => {
+                setEndDate(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+        </div>
+      )}
+      {!phone && <span className="grow" />}
+      {data && (
+        <span className="faint small nowrap">
+          {data.total === 0 ? "None" : `${(data.page - 1) * data.page_size + 1}–${Math.min(data.page * data.page_size, data.total)} of ${data.total}`}
+        </span>
+      )}
+    </div>
+  );
+
+  const editButton = !phone && (
+    <button
+      className={`btn ${editing ? "pri" : ""}`}
+      aria-pressed={editing}
+      onClick={() => {
+        if (editing && pendingCount > 0) return;
+        setEditing((v) => !v);
+      }}
+      disabled={editing && pendingCount > 0}
+      title={editing && pendingCount > 0 ? "Save or discard your changes first" : undefined}
+    >
+      <Icon name="edit" />
+      {editing ? "Done editing" : "Edit several"}
+    </button>
+  );
+
+  let prevDay = "";
+  return (
+    <Page title="Transactions" sub={data ? `${data.total} payment${data.total === 1 ? "" : "s"}${filtered ? " match" : ""}` : undefined} actions={editButton}>
+      {filters}
+
+      {editing && pendingCount > 0 && (
+        <div className="callout pending-bar" role="status">
+          <b>
+            {pendingCount} unsaved change{pendingCount > 1 ? "s" : ""}
+          </b>
+          {saveError && <span className="err">{saveError}</span>}
+          <span className="grow" />
+          <button className="btn sm ghost" onClick={discard} disabled={saving}>
+            Discard
+          </button>
+          <button className="btn sm pri" onClick={handleSave} disabled={saving}>
+            {saving ? "Saving…" : "Save changes"}
           </button>
         </div>
       )}
 
-      {/* Conflict panel */}
-      {showConflictPanel && noteConflicts.length > 0 && (
-        <div
-          style={{
-            marginBottom: 16,
-            padding: "20px 24px",
-            background: "var(--bg-card)",
-            border: "1px solid rgba(234,179,8,0.4)",
-            borderRadius: "var(--radius)",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 16,
-            }}
-          >
-            <h4 style={{ fontSize: 14, fontWeight: 600, margin: 0 }}>
-              Merchant detail conflict{noteConflicts.length > 1 ? "s" : ""}
-            </h4>
-            <button
-              onClick={() => setShowConflictPanel(false)}
-              style={closeBtnStyle}
-            >
-              ✕
-            </button>
-          </div>
-          <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>
-            The following merchants already have saved details. Choose which version to keep.
-          </p>
-          <table
-            style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, marginBottom: 16 }}
-          >
+      {error && !data ? (
+        <div className="panel empty">
+          <h3>Couldn't load payments</h3>
+          <p className="muted">{error}</p>
+          <button className="btn" onClick={refetch}>
+            Try again
+          </button>
+        </div>
+      ) : loading && !data ? (
+        <p className="faint">Loading…</p>
+      ) : items.length === 0 ? (
+        <div className="panel empty">
+          <h3>{filtered ? "No payments match" : "No payments yet"}</h3>
+          <p className="muted">{filtered ? "Try a wider search or another month." : "Link a bank in Setup, or upload a statement."}</p>
+        </div>
+      ) : phone ? (
+        <div className="tx-list">
+          {items.map((t) => {
+            const head = t.date !== prevDay ? <div className="dayh">{shortDate(t.date)}</div> : null;
+            prevDay = t.date;
+            return (
+              <Fragment key={t.id}>
+                {head}
+                <button className="tx-row" onClick={() => setCorrecting(t)}>
+                  <span className="tx-main">
+                    <b className={t.is_credit ? "in" : ""}>{merchantOf(t)}</b>
+                    {catCell(t)}
+                  </span>
+                  <span className="tx-side">
+                    <Fig value={Number(t.amount)} plus={t.is_credit} className={t.is_credit ? "in" : ""} />
+                    {statusTag(t) ?? <span className="faint small">{t.account}</span>}
+                  </span>
+                </button>
+              </Fragment>
+            );
+          })}
+        </div>
+      ) : (
+        <div className={`panel tx-panel ${loading ? "loading" : ""}`}>
+          <table className="t tx-t">
             <thead>
               <tr>
-                <th style={{ ...thStyle, textAlign: "left" }}>Merchant</th>
-                <th style={{ ...thStyle, textAlign: "left" }}>Saved</th>
-                <th style={{ ...thStyle, textAlign: "left" }}>New</th>
-                <th style={{ ...thStyle, textAlign: "left" }}>Keep</th>
+                {sortTh("date", "Date")}
+                {sortTh("merchant", "Merchant")}
+                {sortTh("category", "Category")}
+                {editing ? <th>Merchant details</th> : <th>Account</th>}
+                <th>
+                  <span className="sr-only">Status</span>
+                </th>
+                {sortTh("amount", "Amount", "r")}
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {noteConflicts.map((conflict, i) => (
-                <tr
-                  key={conflict.merchant}
-                  style={{
-                    background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)",
-                  }}
-                >
-                  <td style={{ ...tdStyle, textAlign: "left", fontWeight: 600 }}>
-                    {conflict.merchant}
-                  </td>
-                  <td style={{ ...tdStyle, textAlign: "left", color: "var(--text-muted)" }}>
-                    {conflict.existing}
-                  </td>
-                  <td style={{ ...tdStyle, textAlign: "left", color: "#22c55e" }}>
-                    {conflict.pending}
-                  </td>
-                  <td style={{ ...tdStyle, textAlign: "left" }}>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <label
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 4,
-                          fontSize: 12,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <input
-                          type="radio"
-                          name={`conflict-${conflict.merchant}`}
-                          checked={conflictResolutions[conflict.merchant] === conflict.existing}
-                          onChange={() =>
-                            setConflictResolutions((prev) => ({
-                              ...prev,
-                              [conflict.merchant]: conflict.existing,
-                            }))
-                          }
-                        />
-                        Saved
-                      </label>
-                      <label
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 4,
-                          fontSize: 12,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <input
-                          type="radio"
-                          name={`conflict-${conflict.merchant}`}
-                          checked={conflictResolutions[conflict.merchant] === conflict.pending}
-                          onChange={() =>
-                            setConflictResolutions((prev) => ({
-                              ...prev,
-                              [conflict.merchant]: conflict.pending,
-                            }))
-                          }
-                        />
-                        New
-                      </label>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              onClick={() => doSave(conflictResolutions)}
-              disabled={saving}
-              style={{
-                padding: "7px 18px",
-                borderRadius: "var(--radius)",
-                border: "none",
-                background: "#22c55e",
-                color: "#fff",
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: saving ? "not-allowed" : "pointer",
-                opacity: saving ? 0.5 : 1,
-              }}
-            >
-              {saving ? "Saving\u2026" : "Save with these choices"}
-            </button>
-            <button onClick={() => setShowConflictPanel(false)} style={closeBtnStyle}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {loading ? (
-        <p style={{ color: "var(--text-muted)" }}>Loading...</p>
-      ) : !data?.items.length ? (
-        <p style={{ color: "var(--text-muted)" }}>
-          No transactions found. Upload a statement first.
-        </p>
-      ) : (
-        <>
-          <div
-            style={{
-              overflowX: "auto",
-              background: "var(--bg-card)",
-              borderRadius: "var(--radius)",
-              border: "1px solid var(--border)",
-            }}
-          >
-            <table
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                fontSize: 13,
-              }}
-            >
-              <thead>
-                <tr>
-                  {(
-                    [
-                      { key: "date", label: "Date" },
-                      { key: "description", label: "Description" },
-                      { key: "merchant", label: "Merchant" },
-                      { key: "amount", label: "Amount" },
-                      { key: "category", label: "Category" },
-                    ] as { key: SortBy; label: string }[]
-                  ).map(({ key, label }) => (
-                    <th
-                      key={key}
-                      style={{
-                        ...thStyle,
-                        cursor: "pointer",
-                        userSelect: "none",
-                        color: sortBy === key ? "var(--text)" : "var(--text-muted)",
-                      }}
-                      onClick={() => handleSort(key)}
-                    >
-                      {label}
-                      {sortIndicator(key)}
-                    </th>
-                  ))}
-                  <th style={thStyle}>Merchant Details</th>
-                  <th style={thStyle}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((txn) => {
-                  const pendingCat = pendingCategories.get(txn.id);
-                  const displayCategory = pendingCat?.newCategory ?? txn.category ?? "";
-                  const unconfirmed = txn.category == null;
-                  const isCatPending = pendingCategories.has(txn.id);
-                  const note = effectiveNote(txn.merchant);
-                  const isNotePending =
-                    txn.merchant !== null && pendingMerchantNotes.has(txn.merchant);
-
-                  return (
-                    <tr
-                      key={txn.id}
-                      style={{ transition: "background 0.1s" }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.background = "var(--bg-hover)")
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.background = "transparent")
-                      }
-                    >
-                      <td style={tdStyle}>{txn.date}</td>
-                      <td style={tdStyle}>{txn.description}</td>
-                      <td style={tdStyle}>{txn.merchant ?? "—"}</td>
-                      <td
-                        style={{
-                          ...tdStyle,
-                          textAlign: "right",
-                          color: txn.is_credit ? "var(--success)" : "var(--text)",
-                          fontWeight: 500,
-                        }}
-                      >
-                        {txn.is_credit ? "+" : "-"}£
-                        {Number(txn.amount).toFixed(2)}
-                      </td>
-                      <td style={tdStyle} title={txn.why ?? undefined}>
+              {items.map((t) => {
+                const pendingCat = pendingCategories.get(t.id);
+                const note = effectiveNote(t.merchant);
+                const isNotePending = t.merchant !== null && pendingMerchantNotes.has(t.merchant);
+                return (
+                  <tr key={t.id} className={editing ? "" : "click"} onClick={editing ? undefined : () => setCorrecting(t)}>
+                    <td className="faint nowrap">{shortDate(t.date)}</td>
+                    <td className="tx-m">
+                      <b className={t.is_credit ? "in" : ""}>{merchantOf(t)}</b>
+                      <span className="micro">{t.description}</span>
+                      {!editing && note && <span className="tx-note">{note}</span>}
+                    </td>
+                    <td title={t.why ?? undefined}>
+                      {editing ? (
                         <select
-                          aria-label={`Category for ${txn.description}`}
-                          value={displayCategory}
-                          onChange={(e) => handleCategoryChange(txn, e.target.value)}
-                          style={{
-                            ...inputStyle,
-                            padding: "4px 8px",
-                            fontSize: 12,
-                            color: isCatPending
-                              ? "#22c55e"
-                              : unconfirmed
-                                ? "var(--primary-hover)"
-                                : "var(--text)",
-                            fontWeight: isCatPending ? 600 : 400,
-                            borderStyle: unconfirmed && !isCatPending ? "dashed" : "solid",
-                          }}
+                          className={`select sm ${pendingCat ? "changed" : ""} ${t.category == null && !pendingCat ? "unc" : ""}`}
+                          aria-label={`Category for ${t.description}`}
+                          value={pendingCat?.newCategory ?? t.category ?? ""}
+                          onChange={(e) => handleCategoryChange(t, e.target.value)}
                         >
-                          {unconfirmed && (
-                            <option value="">
-                              {txn.suggested_category ? `${txn.suggested_category}?` : "To review"}
-                            </option>
-                          )}
+                          {t.category == null && <option value="">{t.suggested_category ? `${t.suggested_category}?` : "To review"}</option>}
                           {categories.map((c) => (
                             <option key={c} value={c}>
                               {c}
                             </option>
                           ))}
                         </select>
-                        {fullCategories.length > 0 && (
-                          <button
-                            className="lb-link"
-                            title="Change this and other payments from the same merchant"
-                            onClick={() => setCorrecting(txn)}
-                          >
-                            More…
-                          </button>
-                        )}
-                      </td>
-                      <td style={tdStyle}>
-                        {txn.merchant ? (
+                      ) : (
+                        catCell(t)
+                      )}
+                    </td>
+                    <td className="faint">
+                      {editing ? (
+                        t.merchant ? (
                           <input
+                            className={`input sm ${isNotePending ? "changed" : ""}`}
                             type="text"
                             value={note}
-                            placeholder="Add details…"
-                            onChange={(e) =>
-                              handleMerchantNoteChange(txn.merchant, e.target.value)
-                            }
-                            style={{
-                              ...inputStyle,
-                              padding: "4px 8px",
-                              fontSize: 12,
-                              width: 160,
-                              color: isNotePending ? "#22c55e" : "var(--text)",
-                              fontWeight: isNotePending ? 600 : 400,
-                            }}
+                            placeholder="Add details"
+                            aria-label={`Details for ${merchantOf(t)}`}
+                            onChange={(e) => handleMerchantNoteChange(t.merchant, e.target.value)}
                           />
                         ) : (
-                          <span style={{ color: "var(--text-muted)" }}>—</span>
-                        )}
-                      </td>
-                      <td style={tdStyle}>
+                          <span className="small">No merchant</span>
+                        )
+                      ) : (
+                        t.account
+                      )}
+                    </td>
+                    <td>{statusTag(t)}</td>
+                    <td className="r nowrap">
+                      <Fig value={Number(t.amount)} plus={t.is_credit} className={t.is_credit ? "in" : ""} style={{ fontWeight: 600 }} />
+                    </td>
+                    <td className="r">
+                      {editing ? (
+                        <button className="btn sm ghost icon" aria-label={`Delete ${t.description}`} onClick={() => setDeleting(t)}>
+                          <Icon name="trash" />
+                        </button>
+                      ) : (
                         <button
-                          onClick={() => handleDelete(txn.id)}
-                          style={{
-                            background: "transparent",
-                            border: "1px solid var(--danger)",
-                            color: "var(--danger)",
-                            borderRadius: 4,
-                            padding: "3px 10px",
-                            fontSize: 12,
+                          className="btn sm ghost icon"
+                          aria-label={`Change ${merchantOf(t)} on ${shortDate(t.date)}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCorrecting(t);
                           }}
                         >
-                          Delete
+                          <Icon name="more" />
                         </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginTop: 16,
-              fontSize: 13,
-              color: "var(--text-muted)",
-            }}
-          >
-            <span>
-              Showing {(data.page - 1) * data.page_size + 1}–
-              {Math.min(data.page * data.page_size, data.total)} of{" "}
-              {data.total}
-            </span>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button
-                disabled={page <= 1}
-                onClick={() => setPage(page - 1)}
-                style={paginationBtn}
-              >
-                Previous
-              </button>
-              <button
-                disabled={page >= data.pages}
-                onClick={() => setPage(page + 1)}
-                style={paginationBtn}
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
+
+      {data && data.pages > 1 && (
+        <div className="tx-pages">
+          <span className="faint small">
+            Page {data.page} of {data.pages}
+          </span>
+          <span className="grow" />
+          <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <Icon name="chevronL" />
+            Previous
+          </button>
+          <button className="btn sm" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>
+            Next
+            <Icon name="chevronR" />
+          </button>
+        </div>
+      )}
+
+      {showConflictPanel && noteConflicts.length > 0 && (
+        <Dialog
+          title={`Merchant detail conflict${noteConflicts.length > 1 ? "s" : ""}`}
+          onClose={() => setShowConflictPanel(false)}
+          wide
+          foot={
+            <>
+              <button className="btn" onClick={() => setShowConflictPanel(false)}>
+                Cancel
+              </button>
+              <button className="btn pri" onClick={() => doSave(conflictResolutions)} disabled={saving}>
+                {saving ? "Saving…" : "Save with these choices"}
+              </button>
+            </>
+          }
+        >
+          <p className="muted small" style={{ marginTop: 0 }}>
+            These merchants already have saved details. Choose which to keep.
+          </p>
+          <table className="t compact">
+            <thead>
+              <tr>
+                <th>Merchant</th>
+                <th>Saved</th>
+                <th>New</th>
+                <th>Keep</th>
+              </tr>
+            </thead>
+            <tbody>
+              {noteConflicts.map((c) => (
+                <tr key={c.merchant}>
+                  <td>
+                    <b>{c.merchant}</b>
+                  </td>
+                  <td className="muted">{c.existing}</td>
+                  <td>{c.pending}</td>
+                  <td>
+                    <div className="seg sm" role="radiogroup" aria-label={`Keep for ${c.merchant}`}>
+                      {(
+                        [
+                          ["Saved", c.existing],
+                          ["New", c.pending],
+                        ] as const
+                      ).map(([label, value]) => (
+                        <button
+                          key={label}
+                          role="radio"
+                          aria-checked={conflictResolutions[c.merchant] === value}
+                          onClick={() => setConflictResolutions((prev) => ({ ...prev, [c.merchant]: value }))}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Dialog>
+      )}
+
       {correcting && (
         <CorrectionSheet
           payment={{
@@ -653,52 +638,172 @@ export default function Transactions() {
           categories={fullCategories}
           onClose={() => setCorrecting(null)}
           onSaved={() => refetch()}
+          actions={
+            <>
+              {correcting.merchant && (
+                <button
+                  className="btn sm"
+                  onClick={() => {
+                    setDetails(correcting);
+                    setCorrecting(null);
+                  }}
+                >
+                  Merchant details
+                </button>
+              )}
+              <button
+                className="btn sm ghost icon"
+                aria-label="Delete this payment"
+                onClick={() => {
+                  setDeleting(correcting);
+                  setCorrecting(null);
+                }}
+              >
+                <Icon name="trash" />
+              </button>
+            </>
+          }
         />
       )}
-    </div>
+      {details && (
+        <DetailsDialog
+          txn={details}
+          name={merchantOf(details)}
+          note={existingNotes[details.merchant ?? ""] ?? ""}
+          onClose={() => setDetails(null)}
+          onSave={async (note) => {
+            await saveMerchantNotes([{ merchant: details.merchant as string, note }]);
+            setExistingNotes((prev) => ({ ...prev, [details.merchant as string]: note }));
+          }}
+        />
+      )}
+      {deleting && (
+        <DeleteDialog
+          txn={deleting}
+          name={merchantOf(deleting)}
+          onClose={() => setDeleting(null)}
+          onDelete={async () => {
+            await deleteTransaction(deleting.id);
+            setPendingCategories((prev) => {
+              const next = new Map(prev);
+              next.delete(deleting.id);
+              return next;
+            });
+            refetch();
+          }}
+        />
+      )}
+    </Page>
   );
 }
 
-const inputStyle: React.CSSProperties = {
-  background: "var(--bg)",
-  border: "1px solid var(--border)",
-  borderRadius: "var(--radius)",
-  color: "var(--text)",
-  padding: "8px 12px",
-  fontSize: 13,
-};
+/** A note about a merchant, shown under its name in the list. */
+function DetailsDialog({
+  txn,
+  name,
+  note,
+  onClose,
+  onSave,
+}: {
+  txn: TransactionOut;
+  name: string;
+  note: string;
+  onClose: () => void;
+  onSave: (note: string) => Promise<void>;
+}) {
+  const [value, setValue] = useState(note);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave(value.trim());
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+      setSaving(false);
+    }
+  };
+  return (
+    <Dialog
+      title={`About ${name}`}
+      onClose={onClose}
+      foot={
+        <>
+          <button className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn pri" onClick={save} disabled={saving || value.trim() === note}>
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </>
+      }
+    >
+      <label className="field">
+        <span className="lbl">Details</span>
+        <input
+          className="input"
+          value={value}
+          autoFocus
+          placeholder="What it is, who it's for"
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && save()}
+        />
+      </label>
+      <p className="note">Shown on every payment from {txn.merchant}.</p>
+      {error && <p className="err">{error}</p>}
+    </Dialog>
+  );
+}
 
-const thStyle: React.CSSProperties = {
-  textAlign: "left",
-  padding: "10px 14px",
-  borderBottom: "1px solid var(--border)",
-  color: "var(--text-muted)",
-  fontWeight: 500,
-  fontSize: 12,
-  textTransform: "uppercase",
-  letterSpacing: 0.5,
-};
-
-const tdStyle: React.CSSProperties = {
-  padding: "10px 14px",
-  borderBottom: "1px solid var(--border)",
-};
-
-const closeBtnStyle: React.CSSProperties = {
-  background: "transparent",
-  border: "1px solid var(--border)",
-  borderRadius: "var(--radius)",
-  color: "var(--text-muted)",
-  cursor: "pointer",
-  fontSize: 13,
-  padding: "4px 10px",
-};
-
-const paginationBtn: React.CSSProperties = {
-  background: "var(--bg-card)",
-  border: "1px solid var(--border)",
-  borderRadius: "var(--radius)",
-  color: "var(--text)",
-  padding: "6px 14px",
-  fontSize: 13,
-};
+function DeleteDialog({
+  txn,
+  name,
+  onClose,
+  onDelete,
+}: {
+  txn: TransactionOut;
+  name: string;
+  onClose: () => void;
+  onDelete: () => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Dialog
+      title="Delete this payment?"
+      onClose={onClose}
+      foot={
+        <>
+          <button className="btn" onClick={onClose}>
+            Keep it
+          </button>
+          <button
+            className="btn danger"
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              try {
+                await onDelete();
+                onClose();
+              } catch (e) {
+                setError((e as Error).message);
+                setSaving(false);
+              }
+            }}
+          >
+            <Icon name="trash" />
+            {saving ? "Deleting…" : "Delete"}
+          </button>
+        </>
+      }
+    >
+      <p style={{ marginTop: 0 }}>
+        <b>{name}</b>, {shortDate(txn.date)}, <Fig value={Number(txn.amount)} plus={txn.is_credit} />. It comes out of every
+        report and pot. This can't be undone.
+      </p>
+      {error && <p className="err">{error}</p>}
+    </Dialog>
+  );
+}

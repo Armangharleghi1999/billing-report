@@ -113,3 +113,42 @@
   .picker-list { max-height: 40vh; }
   .picker-row { min-height: 44px; }
 }
+
+/* transactions */
+.dialog-foot .left { display: flex; gap: 10px; align-items: center; }
+.tx-filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.tx-search { width: 280px; max-width: 100%; }
+.tx-search .input { width: 100%; }
+.tx-selects { display: flex; gap: 10px; align-items: center; }
+.tx-selects .select { width: auto; min-width: 0; max-width: 190px; }
+.tx-review-only { white-space: nowrap; margin-left: 6px; padding: 0; }
+.tx-dates { display: flex; gap: 10px; flex-basis: 100%; }
+.tx-dates label { display: grid; }
+.tx-filters.phone { display: grid; gap: 8px; }
+.tx-filters.phone .tx-search { width: 100%; }
+.tx-filters.phone .tx-selects { padding-bottom: 2px; }
+.tx-filters.phone .tx-selects .select { min-width: 0; flex: none; }
+.tx-panel { overflow-x: auto; }
+.tx-panel.loading { opacity: .6; transition: opacity var(--t-fig) var(--ease); }
+.tx-m b { display: block; font-weight: 600; }
+.tx-m .micro { display: block; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-note { display: block; font-size: 12.5px; color: var(--ink-2); font-style: italic; }
+.select.sm, .input.sm { height: 32px; font-size: 13px; padding-top: 0; padding-bottom: 0; }
+.input.sm { width: 170px; }
+.select.unc { border-style: dashed; font-style: italic; }
+.select.changed, .input.changed { border-color: var(--act); outline: 1px solid var(--act); font-weight: 600; }
+.pending-bar { margin-bottom: 14px; border-color: var(--act); }
+.tx-pages { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
+.dayh { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); padding: 14px 0 4px; border-bottom: 1px solid var(--hair); }
+.tx-list { display: grid; }
+.tx-row { display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px 0; min-height: 56px; background: transparent; border: 0; border-bottom: 1px solid var(--hair); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.tx-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.tx-main b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-main .cat { font-size: 13.5px; }
+.tx-side { display: grid; justify-items: end; gap: 2px; text-align: right; }
+.tx-side .fig { font-weight: 600; }
+@media (max-width: 700px) {
+  .dialog-foot { flex-wrap: wrap; }
+  .dialog-foot .left { flex-basis: 100%; justify-content: space-between; margin: 0 0 4px; }
+  .dialog-foot .left .btn { flex: none; }
+}

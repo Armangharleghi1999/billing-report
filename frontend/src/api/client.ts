@@ -44,6 +44,8 @@ export interface TransactionOut {
   merchant_id: number | null;
   merchant_name: string | null;
   why: string | null;
+  status?: "booked" | "pending" | string;
+  account?: string | null; // the bank account or statement it came from (list only)
 }
 
 export interface DuplicateItem {

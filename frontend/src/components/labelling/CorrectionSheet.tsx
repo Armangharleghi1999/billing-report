@@ -93,7 +93,8 @@ export function CategoryPicker({
           placeholder="Find a category"
           aria-label="Find a category"
           value={filter}
-          autoFocus={autoFocus}
+          // not on a phone: the keyboard would cover the list
+          autoFocus={autoFocus && !window.matchMedia("(max-width: 700px)").matches}
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {
@@ -206,12 +207,15 @@ export default function CorrectionSheet({
   checkedEveryTime = false,
   onClose,
   onSaved,
+  actions,
 }: {
   payment: Payment;
   categories: Category[];
   checkedEveryTime?: boolean;
   onClose: () => void;
   onSaved: () => void;
+  /** More buttons for the footer's left side (Transactions: merchant details, delete). */
+  actions?: React.ReactNode;
 }) {
   const [categoryId, setCategoryId] = useState<number | null>(
     payment.category_id ?? payment.suggested_category_id ?? null
@@ -339,8 +343,10 @@ export default function CorrectionSheet({
       wide
       foot={
         <>
-          {payment.merchant_id != null && (
+          {(payment.merchant_id != null || actions) && (
             <div className="left">
+              {actions}
+              {payment.merchant_id != null && (
               <button
                 type="button"
                 className="linkish"
@@ -357,6 +363,7 @@ export default function CorrectionSheet({
               >
                 {checkedEveryTime ? "Repeat payment? Make a rule" : "More options (a rule)"}
               </button>
+              )}
             </div>
           )}
           <button className="btn" onClick={onClose}>

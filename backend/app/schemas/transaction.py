@@ -22,6 +22,8 @@ class TransactionOut(BaseModel):
     merchant_id: int | None = None
     merchant_name: str | None = None
     why: str | None = None
+    status: str = "booked"  # booked | pending
+    account: str | None = None  # the bank account or statement it came from (list only)
 
 
 class TransactionUpdate(BaseModel):
