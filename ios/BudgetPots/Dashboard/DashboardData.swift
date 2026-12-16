@@ -92,9 +92,7 @@ struct MerchantNote: Codable, Hashable {
     let note: String
 }
 
-extension Money {
-    var double: Double { NSDecimalNumber(decimal: value).doubleValue }
-}
+// Money.double lives in Views/PotsView.swift.
 
 // MARK: - Endpoints
 
