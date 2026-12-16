@@ -62,7 +62,7 @@ Chosen direction (14 Dec 2026): **Banknote** (design-packs/banknote.html). Bindi
 - **Dashboard follow-ups (16 Dec 2026):**
   - Every Dashboard figure, on the web and the iPhone, is net spending: refunds and all money from people come off, and In is income only. The spending flow alone keeps money from people on its income side.
   - Hovering (web) or holding (iPhone) a line chart shows a dashed line at the month with each value.
-  - On the iPhone, a box pinned above Each month and the line chart chooses a pot and category for those two charts only. It opens on every pot, and tapping a chosen chip again lets it go; there is no "All pots" chip.
+  - On the iPhone, a box pinned above Each month and the line chart chooses a pot and category for those two charts only. It opens on every pot, and tapping a chosen chip again lets it go; there is no "All pots" chip. The web Dashboard works the same way: it opens on every pot, and choosing the chosen pot (legend or band) again lets it go.
   - The iPhone gains Settings › Appearance (Light, Night, Match system).
 
 ## Evidence on Hand
