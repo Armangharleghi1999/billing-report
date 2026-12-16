@@ -69,6 +69,14 @@ struct SettingsView: View {
             }
 
             Section {
+                AppearancePicker().paperRow()
+            } header: {
+                Text("Appearance")
+            } footer: {
+                Text("Night is Banknote's dark paper. Match system follows the iPhone.")
+            }
+
+            Section {
                 ForEach(DashGraph.allCases) { graph in
                     GraphToggle(graph: graph).paperRow()
                 }
@@ -119,6 +127,19 @@ struct SettingsView: View {
         if connected {
             await model.refresh()
         }
+    }
+}
+
+/// Light, Night or Match system, kept on this iPhone.
+private struct AppearancePicker: View {
+    @AppStorage(BKAppearance.storageKey) private var appearance = BKAppearance.system
+
+    var body: some View {
+        Picker("Appearance", selection: $appearance) {
+            ForEach(BKAppearance.allCases) { Text($0.label).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .sensoryFeedback(.selection, trigger: appearance)
     }
 }
 
