@@ -94,6 +94,7 @@ private struct Scrub: ViewModifier {
 private struct Callout: View {
     let title: String
     let lines: [(String, String, Color)]
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -111,123 +112,170 @@ private struct Callout: View {
         .frame(minWidth: 150)
         .background(BK.paperCell, in: RoundedRectangle(cornerRadius: 4))
         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(BK.hair))
-        .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+        .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.08), radius: 6, y: 2)  // Night needs a deeper lift
     }
+}
+
+// MARK: - The held month
+
+/// The month held on a chart: a dashed line down it, with that month's figures over the top.
+private func heldLine<C: View>(_ month: String, _ callout: C) -> some ChartContent {
+    RuleMark(x: .value("Month", month))
+        .foregroundStyle(BK.ink2)
+        .lineStyle(StrokeStyle(lineWidth: 1.25, dash: [4, 4]))
+        .annotation(position: .top, spacing: 0,
+                    overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+            callout
+        }
+        .accessibilityHidden(true)
+}
+
+/// A ringed dot where a line crosses the held month.
+private struct HeldDot: View {
+    let color: Color
+
+    var body: some View {
+        Circle()
+            .fill(BK.paperCell)
+            .overlay(Circle().strokeBorder(color, lineWidth: 2.25))
+            .frame(width: 11, height: 11)
+    }
+}
+
+/// A rounded axis bottom for net spending that dipped below nothing.
+private func niceBottom(_ values: [Double]) -> Double {
+    let low = values.min() ?? 0
+    return low < 0 ? -niceTop(-low * 1.08) : 0
 }
 
 // MARK: - Each month
 
-/// Each month's spending stacked by pot, with the budget line. Tap a pot's band or its
-/// chip to see it month by month below; hold and slide to read a month.
+/// Each month's spending stacked by pot, against the budget. The pot in focus (from the
+/// box above, or a tap on its band) drops to the bottom of each bar in full ink while the
+/// others fade back; a category in focus sits under the rest of its pot. Hold and slide
+/// to read a month.
 struct EachMonthCard: View {
     let figures: DashFigures
-    /// The pot shown below; nil when the drilldown is switched off.
-    let selected: Int?
+    let focus: DashFocus
     let store: DashboardStore
-    let onSelect: (Int) -> Void
+    /// A tap on a pot's band: the parent brings it forward, or lets it go.
+    let onPick: (String) -> Void
 
     @State private var grow = 0.0
     @State private var scrub: String?
 
+    /// One band in each bar, bottom first.
+    private struct Band: Identifiable {
+        let id: String
+        let name: String
+        let pot: String
+        let ink: Color
+        let opacity: Double
+        let vals: [Double]
+    }
+
+    private var bands: [Band] {
+        let s = figures.series
+        func plain(_ p: PotSeries, _ opacity: Double) -> Band {
+            Band(id: p.name, name: p.name, pot: p.name, ink: p.ink, opacity: opacity, vals: p.vals)
+        }
+        guard let fi = figures.focusPot(focus) else {
+            return s.map { plain($0, $0.repeats ? 0.42 : 1) }
+        }
+        let p = s[fi]
+        var out: [Band] = []
+        if let c = focus.category {
+            let cv = figures.categoryVals(c)
+            out.append(Band(id: "category:" + c, name: c, pot: p.name, ink: p.ink, opacity: 1, vals: cv))
+            out.append(Band(id: p.name, name: p.name, pot: p.name, ink: p.ink, opacity: 0.34,
+                            vals: zip(p.vals, cv).map { $0 - $1 }))
+        } else {
+            out.append(plain(p, p.repeats ? 0.62 : 1))
+        }
+        for (i, o) in s.enumerated() where i != fi { out.append(plain(o, 0.16)) }
+        return out
+    }
+
+    /// The axis stays the same whatever is in focus, so bars glide rather than rescale.
     private var top: Double {
-        niceTop(max(figures.totals.max() ?? 0, figures.budgetTotal ?? 0) * 1.08)
+        let budgets = [figures.budgetTotal ?? 0] + figures.series.map { $0.budget ?? 0 }
+        return niceTop(max(figures.totals.max() ?? 0, budgets.max() ?? 0) * 1.08)
+    }
+
+    private var budget: (label: String, value: Double)? {
+        guard let b = figures.focusBudget(focus), b > 0 else { return nil }
+        return (focus.isEverything ? "Budget" : "\(figures.focusTitle(focus)) budget", b)
     }
 
     var body: some View {
         DashCard(title: "Each month") {
-            VStack(alignment: .leading, spacing: 10) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(figures.series.enumerated()), id: \.element.id) { i, p in
-                            DashChip(title: p.name, on: i == selected, potKey: p.index) { onSelect(i) }
-                                .disabled(selected == nil)
-                        }
-                    }
-                }
-                chart
-                    .frame(height: 230)
-                if selected != nil {
-                    Text("Choose a pot to see it month by month.")
-                        .font(.footnote)
-                        .foregroundStyle(BK.ink3)
-                }
-            }
+            chart.frame(height: 240)
         }
         .drawIn("each-month", store, $grow)
     }
 
-    private func opacity(_ i: Int, _ p: PotSeries) -> Double {
-        let base = p.repeats ? 0.42 : 1
-        guard let selected else { return base }
-        return i == selected ? base : base * 0.4
-    }
-
     private var chart: some View {
         Chart {
-            ForEach(Array(figures.series.enumerated()), id: \.element.id) { si, p in
+            ForEach(bands) { b in
                 ForEach(Array(figures.months.enumerated()), id: \.element) { mi, m in
-                    BarMark(x: .value("Month", m), y: .value("Spent", max(0, p.vals[mi]) * grow), width: .ratio(0.62))
-                        .foregroundStyle(p.ink.opacity(opacity(si, p)))
-                        .accessibilityLabel("\(p.name), \(DashMonth.long(m))")
-                        .accessibilityValue(gbpWhole(p.vals[mi]))
+                    BarMark(x: .value("Month", m), y: .value("Spent", max(0, b.vals[mi]) * grow), width: .ratio(0.62))
+                        .foregroundStyle(b.ink.opacity(b.opacity))
+                        .accessibilityLabel("\(b.name), \(DashMonth.long(m))")
+                        .accessibilityValue(gbpWhole(b.vals[mi]))
                 }
             }
-            if let budget = figures.budgetTotal, budget > 0 {
-                RuleMark(y: .value("Budget", budget * grow))
+            if let budget {
+                RuleMark(y: .value("Budget", budget.value * grow))
                     .foregroundStyle(BK.ink2)
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                     .annotation(position: .top, alignment: .leading, spacing: 2) {
-                        Text("Budget \(gbpWhole(budget))").font(.caption2).foregroundStyle(BK.ink2)
+                        Text("\(budget.label) \(gbpWhole(budget.value))").font(.caption2).foregroundStyle(BK.ink2)
                     }
                     .accessibilityHidden(true)
             }
             if let scrub, let i = figures.months.firstIndex(of: scrub) {
-                RuleMark(x: .value("Month", scrub))
-                    .foregroundStyle(BK.ink3.opacity(0.6))
-                    .annotation(position: .top, spacing: 0,
-                                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        callout(i)
-                    }
+                heldLine(scrub, callout(i))
             }
         }
         .chartYScale(domain: 0...top)
         .dashAxes(figures.months)
-        .modifier(Scrub(month: $scrub, onTap: selected == nil ? nil : { pick($0, $1, $2) }))
+        .modifier(Scrub(month: $scrub, onTap: { pick($0, $1, $2) }))
     }
 
     private func callout(_ i: Int) -> some View {
-        var lines: [(String, String, Color)] = [("Spent", gbpWhole(figures.totals[i]), BK.ink)]
-        if let budget = figures.budgetTotal, budget > 0 {
-            let left = budget - figures.totals[i]
+        let spent = focus.isEverything ? figures.totals[i] : figures.focusVals(focus)[i]
+        var lines: [(String, String, Color)] = [(focus.isEverything ? "Spent" : figures.focusTitle(focus), gbpWhole(spent), BK.ink)]
+        if let budget {
+            let left = budget.value - spent
             lines.append(left >= 0 ? ("Under budget", gbpWhole(left), BK.ink) : ("Over budget", gbpWhole(-left), BK.over))
         }
-        if let selected, figures.series.indices.contains(selected) {
-            let p = figures.series[selected]
-            lines.append((p.name, gbpWhole(p.vals[i]), BK.ink))
+        if !focus.isEverything {
+            lines.append(("All pots", gbpWhole(figures.totals[i]), BK.ink2))
         }
         return Callout(title: DashMonth.long(figures.months[i]), lines: lines)
     }
 
-    /// Which pot's band a tap landed in: the bands stack in pot order from the bottom.
+    /// Which band a tap landed in: they stack bottom first, in the order drawn.
     private func pick(_ location: CGPoint, _ proxy: ChartProxy, _ geo: GeometryProxy) {
         let point = chartPoint(location, proxy, geo)
         guard let m = point.month, let y = point.value, let i = figures.months.firstIndex(of: m) else { return }
         var acc = 0.0
-        for (si, p) in figures.series.enumerated() {
-            acc += max(0, p.vals[i])
-            if y <= acc, p.vals[i] > 0 { return onSelect(si) }
+        for b in bands {
+            acc += max(0, b.vals[i])
+            if y <= acc, b.vals[i] > 0 { return onPick(b.pot) }
         }
     }
 }
 
-// MARK: - A pot month by month
+// MARK: - The line below
 
-/// The chosen pot's months: its total against its budget, or itemised by merchant.
-/// Choosing a category, another pot, or Itemised moves the lines to their new places.
+/// The focus month by month: every pot together, one pot, or one category, against its
+/// budget; or itemised by merchant. A new focus, or Itemised, moves the lines to their
+/// new places.
 struct PotDrillCard: View {
     @Environment(AppModel.self) private var model
-    let pot: PotSeries
     let figures: DashFigures
+    let focus: DashFocus
     let store: DashboardStore
 
     enum Mode: String, CaseIterable { case total = "Total", items = "Itemised" }
@@ -240,7 +288,6 @@ struct PotDrillCard: View {
     }
 
     @State private var mode = Mode.total
-    @State private var cat: String?
     @State private var items: [Line]?
     @State private var hidden: Set<String> = ["Everything else"]
     @State private var grow = 0.0
@@ -249,17 +296,11 @@ struct PotDrillCard: View {
 
     private static let dashes: [[CGFloat]] = [[], [6, 4], [2, 3], [9, 3, 2, 3], [1, 4]]
     private var months: [String] { figures.months }
-
-    /// One category's months, from the same figures as Each month.
-    private var catVals: [Double] {
-        guard let cat else { return pot.vals }
-        let at = Dictionary(uniqueKeysWithValues: months.enumerated().map { ($1, $0) })
-        var v = months.map { _ in 0.0 }
-        for r in figures.monthly where r.category == cat {
-            if let i = at[r.month] { v[i] += r.total.double }
-        }
-        return v
-    }
+    private var potIndex: Int? { figures.focusPot(focus) }
+    private var ink: Color { potIndex.map { figures.series[$0].ink } ?? BK.ink }
+    private var vals: [Double] { figures.focusVals(focus) }
+    private var budget: Double? { figures.focusBudget(focus).flatMap { $0 > 0 ? $0 : nil } }
+    private var title: String { figures.focusTitle(focus) }
 
     private var visible: [Line] { (items ?? []).filter { !hidden.contains($0.name) } }
 
@@ -271,17 +312,18 @@ struct PotDrillCard: View {
         Self.dashes[((items ?? []).firstIndex(of: line) ?? 0) % Self.dashes.count]
     }
 
-    private var top: Double {
-        let values = mode == .total ? catVals + [cat == nil ? (pot.budget ?? 0) : 0] : visible.flatMap(\.vals)
-        return niceTop(max(1, values.max() ?? 0) * 1.08)
+    private var domain: ClosedRange<Double> {
+        let values = mode == .total ? vals + [budget ?? 0] : visible.flatMap(\.vals)
+        let top = niceTop(max(1, values.max() ?? 0) * 1.08)
+        return niceBottom(values)...top
     }
 
     private var itemsKey: String {
-        "\(mode.rawValue)|\(pot.name)|\(cat ?? "")|\(store.startDate)|\(store.endDate)|\(store.version)"
+        "\(mode.rawValue)|\(focus.pot ?? "")|\(focus.category ?? "")|\(store.startDate)|\(store.endDate)|\(store.version)"
     }
 
     var body: some View {
-        DashCard(title: pot.name, potKey: pot.index) {
+        DashCard(title: title, potKey: potIndex.map { figures.series[$0].index }.flatMap { $0 >= 0 ? $0 : nil }) {
             Picker("Show", selection: Binding(
                 get: { mode },
                 set: { m in withAnimation(reduceMotion ? nil : BKMotion.chartChange) { mode = m } })
@@ -292,22 +334,14 @@ struct PotDrillCard: View {
             .frame(width: 170)
         } content: {
             VStack(alignment: .leading, spacing: 12) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach([nil] + pot.categories.map(Optional.some), id: \.self) { c in
-                            DashChip(title: c ?? "All", on: cat == c) {
-                                withAnimation(reduceMotion ? nil : BKMotion.chartChange) { cat = c }
-                            }
-                        }
-                    }
-                }
-                if mode == .total, let budget = pot.budget, cat == nil {
+                if mode == .total, let budget {
                     HStack(spacing: 8) {
                         DashSwatch(color: BK.ink2, dash: [6, 4], width: 1.5)
                         Text("Budget \(gbpWhole(budget))")
                     }
                     .font(.footnote)
                     .foregroundStyle(BK.ink2)
+                    .transition(.opacity)
                 }
                 if mode == .items && items == nil {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 200)
@@ -320,32 +354,42 @@ struct PotDrillCard: View {
             }
         }
         .drawIn("pot-drill", store, $grow)
-        .onChange(of: pot.name) { _, _ in
-            withAnimation(reduceMotion ? nil : BKMotion.chartChange) { cat = nil }
-        }
         .task(id: itemsKey) { await loadItems() }
     }
 
     private var chart: some View {
-        Chart {
+        let low = domain.lowerBound
+        return Chart {
             if mode == .total {
-                if let budget = pot.budget, cat == nil {
+                if let budget {
                     RuleMark(y: .value("Budget", budget * grow))
                         .foregroundStyle(BK.ink2)
                         .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                         .accessibilityHidden(true)
                 }
-                let vals = catVals
+                let vals = self.vals
                 ForEach(Array(months.enumerated()), id: \.element) { i, m in
                     LineMark(x: .value("Month", m), y: .value("Spent", vals[i] * grow), series: .value("Line", "Total"))
                         .interpolationMethod(.monotone)
-                        .foregroundStyle(pot.ink)
+                        .foregroundStyle(ink)
                         .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                         .symbol {
-                            Circle().fill(pot.ink).frame(width: 6, height: 6)
+                            Circle().fill(ink).frame(width: 6, height: 6)
                         }
                         .accessibilityLabel(DashMonth.long(m))
                         .accessibilityValue(gbpWhole(vals[i]))
+                }
+                if low < 0 {
+                    RuleMark(y: .value("Nothing", 0.0))
+                        .foregroundStyle(BK.ink3)
+                        .lineStyle(StrokeStyle(lineWidth: 1))
+                        .accessibilityHidden(true)
+                }
+                if let scrub, let i = months.firstIndex(of: scrub) {
+                    heldLine(scrub, Callout(title: DashMonth.long(scrub), lines: totalLines(i)))
+                    PointMark(x: .value("Month", scrub), y: .value("Spent", vals[i] * grow))
+                        .symbol { HeldDot(color: ink) }
+                        .accessibilityHidden(true)
                 }
             } else {
                 ForEach(visible) { line in
@@ -358,22 +402,30 @@ struct PotDrillCard: View {
                             .accessibilityValue(gbpWhole(line.vals[i]))
                     }
                 }
-            }
-            if let scrub, let i = months.firstIndex(of: scrub) {
-                RuleMark(x: .value("Month", scrub))
-                    .foregroundStyle(BK.ink3.opacity(0.6))
-                    .annotation(position: .top, spacing: 0,
-                                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        Callout(title: DashMonth.long(scrub), lines: mode == .total
-                                ? [(cat ?? pot.name, gbpWhole(catVals[i]), BK.ink)]
-                                : visible.prefix(6).map { ($0.name, gbpWhole($0.vals[i]), BK.ink) })
+                if let scrub, let i = months.firstIndex(of: scrub) {
+                    heldLine(scrub, Callout(title: DashMonth.long(scrub),
+                                            lines: visible.prefix(6).map { ($0.name, gbpWhole($0.vals[i]), BK.ink) }))
+                    ForEach(visible) { line in
+                        PointMark(x: .value("Month", scrub), y: .value("Spent", line.vals[i] * grow))
+                            .symbol { HeldDot(color: color(line)) }
+                            .accessibilityHidden(true)
                     }
+                }
             }
         }
-        .chartYScale(domain: 0...top)
+        .chartYScale(domain: domain)
         .dashAxes(months)
         .modifier(Scrub(month: $scrub))
-        .accessibilityLabel("\(cat ?? pot.name) each month\(mode == .items ? ", by merchant" : "")")
+        .accessibilityLabel("\(title) each month\(mode == .items ? ", by merchant" : "")")
+    }
+
+    private func totalLines(_ i: Int) -> [(String, String, Color)] {
+        var lines: [(String, String, Color)] = [("Spent", gbpWhole(vals[i]), vals[i] < 0 ? BK.moneyIn : BK.ink)]
+        if let budget {
+            let left = budget - vals[i]
+            lines.append(left >= 0 ? ("Under budget", gbpWhole(left), BK.ink) : ("Over budget", gbpWhole(-left), BK.over))
+        }
+        return lines
     }
 
     private func itemList(_ items: [Line]) -> some View {
@@ -409,11 +461,18 @@ struct PotDrillCard: View {
         }
     }
 
-    /// Itemised: each category's payments by description, gathered into merchants;
-    /// the top five and everything else.
+    /// Itemised: the focus's payments by description, gathered into merchants; the top
+    /// five and everything else.
     private func loadItems() async {
         guard mode == .items, let client = model.client else { return }
-        let cats = cat.map { [$0] } ?? pot.categories
+        let cats: [String]
+        if let c = focus.category {
+            cats = [c]
+        } else if let i = potIndex {
+            cats = figures.series[i].categories
+        } else {
+            cats = figures.allCategories
+        }
         let start = store.startDate, end = store.endDate
         var rows: [DrillRow] = []
         await withTaskGroup(of: [DrillRow].self) { group in
@@ -604,17 +663,17 @@ struct InAndOutCard: View {
                 }
             }
             if let scrub, let i = months.firstIndex(of: scrub) {
-                RuleMark(x: .value("Month", scrub))
-                    .foregroundStyle(BK.ink3.opacity(0.6))
-                    .annotation(position: .top, spacing: 0,
-                                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        let saved = inVals[i] - outVals[i]
-                        Callout(title: DashMonth.long(scrub), lines: [
-                            ("In", gbpWhole(inVals[i]), BK.moneyIn),
-                            ("Out", gbpWhole(outVals[i]), BK.ink),
-                            (saved >= 0 ? "Saved" : "Overspent", gbpWhole(abs(saved)), saved >= 0 ? BK.moneyIn : BK.over),
-                        ])
-                    }
+                let saved = inVals[i] - outVals[i]
+                heldLine(scrub, Callout(title: DashMonth.long(scrub), lines: [
+                    ("In", gbpWhole(inVals[i]), BK.moneyIn),
+                    ("Out", gbpWhole(outVals[i]), BK.ink),
+                    (saved >= 0 ? "Saved" : "Overspent", gbpWhole(abs(saved)), saved >= 0 ? BK.moneyIn : BK.over),
+                ]))
+                ForEach(names.indices, id: \.self) { s in
+                    PointMark(x: .value("Month", scrub), y: .value(names[s], lo + (values[s][i] - lo) * grow))
+                        .symbol { HeldDot(color: colors[s]) }
+                        .accessibilityHidden(true)
+                }
             }
         }
         .chartYScale(domain: domain)

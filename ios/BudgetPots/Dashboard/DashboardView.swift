@@ -4,12 +4,13 @@ import SwiftUI
 
 /// The Dashboard tab: the web Dashboard's cards in the same order, one column.
 /// Each chart draws in the first time it scrolls into view and springs to new
-/// figures when the months, the pot or the category change.
+/// figures when the months, the pot or the category change. A box pinned above
+/// Each month and the line chart chooses a pot and category for both.
 struct DashboardView: View {
     @Environment(AppModel.self) private var model
     @State private var store = DashboardStore()
-    /// The pot chosen under Each month; nil starts on the pot that moves most.
-    @State private var picked: Int?
+    /// The pot and category in the box; it opens on every pot, each time.
+    @State private var focus = DashFocus()
     @State private var shown: Set<DashGraph> = Set(DashGraph.allCases)
     @State private var choosingDates = false
 
@@ -84,18 +85,19 @@ struct DashboardView: View {
             ConnectServerView()
         } else if let figures = store.figures {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
+                LazyVStack(alignment: .leading, spacing: 16, pinnedViews: [.sectionHeaders]) {
                     header
+                        .padding(.horizontal, 16)
                     if figures.months.isEmpty {
                         DashCard(title: "Nothing to show yet") {
                             Text("Once payments come in from a bank or a statement, each month appears here.")
                                 .foregroundStyle(BK.ink2)
                         }
+                        .padding(.horizontal, 16)
                     } else {
                         cards(figures)
                     }
                 }
-                .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
             .refreshable { await load() }
@@ -139,19 +141,43 @@ struct DashboardView: View {
         }
     }
 
+    /// The box's choice, kept to what these figures have.
+    private func focusBinding(_ f: DashFigures) -> Binding<DashFocus> {
+        Binding(get: { f.fit(focus) }, set: { new in withAnimation(DashboardStore.motion) { focus = new } })
+    }
+
     @ViewBuilder
     private func cards(_ f: DashFigures) -> some View {
-        let sel = picked.flatMap { $0 < f.series.count ? $0 : nil } ?? f.biggest
         let drill = shown.contains(.potDrilldown)
-        if shown.contains(.monthlySpend) {
-            EachMonthCard(figures: f, selected: drill ? sel : nil, store: store) { i in
-                withAnimation(DashboardStore.motion) { picked = i }
+        let fitted = f.fit(focus)
+        if shown.contains(.monthlySpend) || drill {
+            Section {
+                Group {
+                    if shown.contains(.monthlySpend) {
+                        EachMonthCard(figures: f, focus: fitted, store: store) { name in
+                            // A tap on the pot in focus lets it go; any other pot comes forward.
+                            let current = f.focusPot(fitted).map { f.series[$0].name }
+                            focusBinding(f).wrappedValue = current == name ? DashFocus() : DashFocus(pot: name)
+                        }
+                    }
+                    if drill {
+                        PotDrillCard(figures: f, focus: fitted, store: store)
+                    }
+                }
+                .padding(.horizontal, 16)
+            } header: {
+                DashFocusBox(figures: f, focus: focusBinding(f))
             }
         }
-        if drill, f.series.indices.contains(sel) {
-            PotDrillCard(pot: f.series[sel], figures: f, store: store)
+        Group {
+            cardsBelow(f)
         }
-        if shown.contains(.monthlySpend) || drill {
+        .padding(.horizontal, 16)
+    }
+
+    @ViewBuilder
+    private func cardsBelow(_ f: DashFigures) -> some View {
+        if shown.contains(.monthlySpend) || shown.contains(.potDrilldown) {
             YearCard(figures: f, store: store)
         }
         if shown.contains(.incomeVsExpenses) {
@@ -180,6 +206,64 @@ struct DashboardView: View {
             FoldCard(title: "Categories by month, last 3 months") {
                 CategoryMonthsFold(store: store)
             }
+        }
+    }
+}
+
+// MARK: - The box at the top
+
+/// Pinned above Each month and the line chart while they scroll by: a row of pots and a
+/// row of categories. Choosing one brings it forward in both charts; tapping a chosen
+/// chip again lets it go, back to every pot.
+struct DashFocusBox: View {
+    let figures: DashFigures
+    @Binding var focus: DashFocus
+
+    private var summary: String {
+        if focus.isEverything { return "All pots · tap a pot to look closer" }
+        let title = figures.focusTitle(focus)
+        return "\(title) · tap it again for every \(focus.category == nil ? "pot" : "category")"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(summary)
+                .font(.footnote)
+                .foregroundStyle(BK.ink2)
+                .lineLimit(1)
+                .contentTransition(.opacity)
+                .padding(.horizontal, 16)
+            chips {
+                let inFocus = figures.focusPot(focus)
+                ForEach(Array(figures.series.enumerated()), id: \.element.id) { i, p in
+                    DashChip(title: p.name, on: inFocus == i, potKey: p.index >= 0 ? p.index : nil) {
+                        focus = inFocus == i ? DashFocus() : DashFocus(pot: p.name)
+                    }
+                }
+            }
+            chips {
+                DashChip(title: "All", on: focus.category == nil) {
+                    focus = DashFocus(pot: focus.pot)
+                }
+                ForEach(figures.focusCategories(focus), id: \.self) { c in
+                    DashChip(title: c, on: focus.category == c) {
+                        focus = DashFocus(pot: focus.pot, category: focus.category == c ? nil : c)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(BK.paper)
+        .overlay(alignment: .bottom) { Rectangle().fill(BK.hair).frame(height: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Show in Each month and the line chart")
+    }
+
+    private func chips<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) { content() }
+                .padding(.horizontal, 16)
         }
     }
 }

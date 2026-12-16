@@ -345,6 +345,79 @@ struct DashFigures {
     }
 }
 
+// MARK: - What the box at the top shows
+
+/// The pot and category chosen in the box at the top of the Dashboard. Nil is
+/// everything: the app opens on every pot, and a chosen chip tapped again lets go.
+struct DashFocus: Equatable {
+    var pot: String?
+    var category: String?
+
+    var isEverything: Bool { pot == nil && category == nil }
+}
+
+extension DashFigures {
+    /// Every category with spending, in pot order.
+    var allCategories: [String] {
+        series.flatMap(\.categories).reduce(into: [String]()) { list, c in
+            if !list.contains(c) { list.append(c) }
+        }
+    }
+
+    /// The pot a category's spending counts in.
+    func seriesIndex(ofCategory category: String) -> Int? {
+        series.firstIndex { $0.categories.contains(category) }
+    }
+
+    /// The pot in focus: the one chosen, or the chosen category's pot.
+    func focusPot(_ f: DashFocus) -> Int? {
+        if let name = f.pot, let i = series.firstIndex(where: { $0.name == name }) { return i }
+        return f.category.flatMap { seriesIndex(ofCategory: $0) }
+    }
+
+    /// The categories the box offers: the chosen pot's, or every one.
+    func focusCategories(_ f: DashFocus) -> [String] {
+        if let name = f.pot, let p = series.first(where: { $0.name == name }) { return p.categories }
+        return allCategories
+    }
+
+    /// The choice, less anything these figures no longer have (after new months load).
+    func fit(_ f: DashFocus) -> DashFocus {
+        var out = f
+        if let p = f.pot, !series.contains(where: { $0.name == p }) { out.pot = nil }
+        if let c = f.category, !focusCategories(out).contains(c) { out.category = nil }
+        return out
+    }
+
+    /// One category's net spending each month.
+    func categoryVals(_ category: String) -> [Double] {
+        let at = Dictionary(uniqueKeysWithValues: months.enumerated().map { ($1, $0) })
+        var v = months.map { _ in 0.0 }
+        for r in monthly where r.category == category {
+            if let i = at[r.month] { v[i] += r.total.double }
+        }
+        return v
+    }
+
+    /// What the line chart draws: the category, the pot, or every pot together.
+    func focusVals(_ f: DashFocus) -> [Double] {
+        if let c = f.category { return categoryVals(c) }
+        if let i = focusPot(f) { return series[i].vals }
+        return totals
+    }
+
+    /// The budget to hold it against; a category has none of its own.
+    func focusBudget(_ f: DashFocus) -> Double? {
+        if f.category != nil { return nil }
+        if let i = focusPot(f) { return series[i].budget }
+        return budgetTotal
+    }
+
+    func focusTitle(_ f: DashFocus) -> String {
+        f.category ?? focusPot(f).map { series[$0].name } ?? "All pots"
+    }
+}
+
 // MARK: - The Dashboard's state
 
 /// Which graphs the Dashboard shows; the same list as the web's Settings, kept on this phone.
