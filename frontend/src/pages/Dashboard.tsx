@@ -484,16 +484,18 @@ function PotDrill({
     1,
     ...(view === "total" ? [...shown, cat ? 0 : pot.budget ?? 0] : visibleItems.flatMap((it) => it.vals))
   );
-  const scale = niceScale(0, top * 1.08, 4);
+  // Net spending can dip below nothing (money back, or from people, beat the spending).
+  const low = Math.min(0, ...(view === "total" ? shown : visibleItems.flatMap((it) => it.vals)));
+  const scale = niceScale(low < 0 ? low * 1.08 : 0, top * 1.08, 4);
   const lineSeries: Series[] =
     view === "total"
       ? [
-          ...(pot.budget != null && !cat ? [{ vals: months.map(() => pot.budget as number), color: "var(--ink-2)", width: 1.5, dash: "6 4", straight: true }] : []),
-          { vals: shown, color: pot.ink, width: 2.5, dots: true },
+          ...(pot.budget != null && !cat ? [{ vals: months.map(() => pot.budget as number), color: "var(--ink-2)", width: 1.5, dash: "6 4", straight: true, name: "Budget" }] : []),
+          { vals: shown, color: pot.ink, width: 2.5, dots: true, name: cat ?? "Spent" },
         ]
       : visibleItems.map((it) => {
           const n = (items ?? []).indexOf(it);
-          return { vals: it.vals, color: it.name === "Everything else" ? "var(--ink-3)" : inkAt(n), dash: LINE_DASH[n % LINE_DASH.length] || undefined, width: 2.25 };
+          return { vals: it.vals, color: it.name === "Everything else" ? "var(--ink-3)" : inkAt(n), dash: LINE_DASH[n % LINE_DASH.length] || undefined, width: 2.25, name: it.name };
         });
 
   return (
@@ -548,7 +550,7 @@ function PotDrill({
                 w={w}
                 h={phone ? 200 : 250}
                 series={lineSeries}
-                ymin={0}
+                ymin={scale.min}
                 ymax={scale.max}
                 ystep={scale.step}
                 labels={labels}
