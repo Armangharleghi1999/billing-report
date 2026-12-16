@@ -33,8 +33,23 @@ pots' own order. Three tabs: **Pots**, **To review** (with a badge) and
   in, for just this one, only when it's that amount, or always for the payer.
   **Apple Pay**: taps get a pot, not a category. Against an older server
   without `/api/app/review`, the tab falls back to **To sort**.
+- **Dashboard**: the web Dashboard, card for card. **Each month** stacks
+  every month's spending by pot under the budget line; tap a pot's band or its
+  chip to follow it in the **pot drilldown** below (Total against its budget,
+  or Itemised by merchant, narrowed to one category). Then **The year so far**,
+  **In and out**, **Where the money went** (the last whole month), **Top
+  merchants** and **Saved each month**; folded away below are **Spending by
+  category** (a ring per month; tap a piece for that category month by month),
+  **Spending flow** (tap a category to follow it to its merchants) and
+  **Categories by month** (tap a month to change a payment's category or its
+  merchant's note, then Save). The calendar button picks the months, as on the
+  web; Recategorise is under the ••• button. Hold a chart and slide to read
+  each month. Charts spring in the first time they scroll into view and move
+  to their new places when the months, the pot or the category change; with
+  Reduce Motion they show at once. Settings > Dashboard graphs hides any card.
 - **Settings**: server address and device token, Face ID lock, linked
-  accounts with their last sync, and the card names Apple Pay taps match.
+  accounts with their last sync, the Dashboard graphs to show, and the card
+  names Apple Pay taps match.
 - **Widgets**: small (left this month and the month's bar) and medium (also
   the first four pots, in your order, in their inks) on the Home Screen; a
   rectangular and a circular widget on the Lock Screen. They show the numbers
@@ -75,6 +90,36 @@ pots' own order. Three tabs: **Pots**, **To review** (with a badge) and
    the bars and the rosette appear at once; VoiceOver reads each pot's bar as
    "£x spent of £y"; the largest Dynamic Type size doesn't clip the figures.
 8. Light and dark appearance on every screen.
+
+## Dashboard checklist (iPhone Dashboard, also unbuilt)
+
+1. In `ios/`, run `xcodegen` again: the Dashboard is four new files in
+   `BudgetPots/Dashboard/`. Then build. Likely compile fixes: Swift Charts
+   modifiers in `DashboardCharts.swift` (`annotation(overflowResolution:)`,
+   `chartAngleSelection`, `ChartProxy.plotFrame`) and the result builders
+   there (`let` inside `Chart { }`). The server needs the new
+   `/api/app/dashboard` routes, so restart it from this branch first.
+2. **Same figures as the web**: pick the same months on both (calendar
+   button) and compare Each month's bars, The year so far and Top merchants.
+   On first open it should start on "Months both cards cover" when the web
+   does.
+3. **Motion**: open the tab; each chart should grow from the baseline with a
+   small bounce the first time it scrolls into view, and not again when you
+   scroll back. Change the months, the pot and a category chip: the bars and
+   lines should glide to their new heights rather than jump. The ring sweeps
+   round; the Saved figures roll up.
+4. **Touch**: a swipe over a chart scrolls the page; touch and hold then slide
+   reads a month (a callout, with a tick of haptics). Tapping a band in Each
+   month picks that pot.
+5. **Categories by month**: open a month, change one payment's category and a
+   merchant's note, Save; the table and the charts update. Change a note that
+   was already saved: you're asked which to keep. Try this on the sandbox, not
+   your real server.
+6. **Settings > Dashboard graphs**: switch one off; the Dashboard hides it.
+7. Reduce Motion on: nothing animates. VoiceOver: each chart reads its months
+   (Swift Charts' audio graph), every chip and cell says what it is.
+8. Light and dark on the Dashboard, with more than five pots (the repeated
+   inks are lighter).
 
 ## Build and install (on the Mac)
 
@@ -126,5 +171,6 @@ pots' own order. Three tabs: **Pots**, **To review** (with a badge) and
 | --- | --- |
 | `project.yml` | XcodeGen definition: app + widget targets, App Group, Face ID text |
 | `BudgetPots/` | App: models, API client, Keychain, Face ID lock, screens |
+| `BudgetPots/Dashboard/` | The Dashboard tab: its data (`DashboardData.swift`), the screen, the main charts and the folded sections |
 | `BudgetPotsWidget/` | WidgetKit extension |
 | `Shared/` | Code in both targets: money formatting, widget snapshot, Banknote theme (`Theme.swift`) and marks (`Marks.swift`) |

@@ -71,9 +71,17 @@ extension Font {
 }
 
 /// Motion: bars 320 ms, the rosette 600 ms, nothing with Reduce Motion.
+/// Charts spring: they draw in with a little overshoot the first time they're seen,
+/// and settle into new figures when the months or the pot change.
 enum BKMotion {
     static let bar = Animation.easeOut(duration: 0.32)
     static let rosette = Animation.easeOut(duration: 0.6)
+    /// A chart's first draw: about 700 ms, a small bounce past the mark.
+    static let chartIn = Animation.spring(response: 0.7, dampingFraction: 0.68)
+    /// New figures: lines and bars move to their new places.
+    static let chartChange = Animation.spring(response: 0.5, dampingFraction: 0.76)
+    /// Chips, segments and folds answering a tap.
+    static let press = Animation.spring(response: 0.3, dampingFraction: 0.6)
 }
 
 /// The pot key: a small filled circle in the pot's ink; dashed past the fifth pot,

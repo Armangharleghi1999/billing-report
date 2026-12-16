@@ -10,19 +10,19 @@ struct APIClient {
     let baseURL: URL
     let token: String
 
-    private static let decoder: JSONDecoder = {
+    static let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         return decoder
     }()
 
-    private static let encoder: JSONEncoder = {
+    static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
         return encoder
     }()
 
-    private func makeRequest(
+    func makeRequest(
         _ method: String, _ path: String, query: [URLQueryItem] = [], body: Data? = nil
     ) throws -> URLRequest {
         guard var components = URLComponents(
@@ -41,7 +41,7 @@ struct APIClient {
         return request
     }
 
-    private func perform(_ request: URLRequest) async throws -> Data {
+    func perform(_ request: URLRequest) async throws -> Data {
         let data: Data
         let response: URLResponse
         do {
@@ -64,12 +64,12 @@ struct APIClient {
         return data
     }
 
-    private func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {
+    func get<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {
         let data = try await perform(try makeRequest("GET", path, query: query))
         return try Self.decoder.decode(T.self, from: data)
     }
 
-    private func send<T: Decodable, B: Encodable>(_ method: String, _ path: String, body: B)
+    func send<T: Decodable, B: Encodable>(_ method: String, _ path: String, body: B)
         async throws -> T
     {
         let payload = try Self.encoder.encode(body)
