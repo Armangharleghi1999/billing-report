@@ -166,7 +166,7 @@ struct EachMonthCard: View {
         Chart {
             ForEach(Array(figures.series.enumerated()), id: \.element.id) { si, p in
                 ForEach(Array(figures.months.enumerated()), id: \.element) { mi, m in
-                    BarMark(x: .value("Month", m), y: .value("Spent", p.vals[mi] * grow), width: .ratio(0.62))
+                    BarMark(x: .value("Month", m), y: .value("Spent", max(0, p.vals[mi]) * grow), width: .ratio(0.62))
                         .foregroundStyle(p.ink.opacity(opacity(si, p)))
                         .accessibilityLabel("\(p.name), \(DashMonth.long(m))")
                         .accessibilityValue(gbpWhole(p.vals[mi]))
@@ -214,7 +214,7 @@ struct EachMonthCard: View {
         guard let m = point.month, let y = point.value, let i = figures.months.firstIndex(of: m) else { return }
         var acc = 0.0
         for (si, p) in figures.series.enumerated() {
-            acc += p.vals[i]
+            acc += max(0, p.vals[i])
             if y <= acc, p.vals[i] > 0 { return onSelect(si) }
         }
     }

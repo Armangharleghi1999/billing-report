@@ -623,7 +623,7 @@ function useCatVals(cat: string | null, months: string[], start?: string, end?: 
 
 function YearPanel({ inOut, months, totals, budget }: { inOut: IncomeVsExpenses[]; months: string[]; totals: number[]; budget: number | null }) {
   const n = inOut.length || 1;
-  const saved = sum(inOut.map((r) => Number(r.income) + Number(r.money_from_friends ?? 0) - Number(r.expenses)));
+  const saved = sum(inOut.map((r) => Number(r.income) - Number(r.expenses)));
   const out = inOut.map((r) => Number(r.expenses));
   const hi = inOut.reduce((b, r) => (b == null || Number(r.expenses) > Number(b.expenses) ? r : b), null as IncomeVsExpenses | null);
   const lo = inOut.reduce((b, r) => (b == null || Number(r.expenses) < Number(b.expenses) ? r : b), null as IncomeVsExpenses | null);
@@ -648,7 +648,7 @@ function YearPanel({ inOut, months, totals, budget }: { inOut: IncomeVsExpenses[
         </dd>
         <dt>Average month in</dt>
         <dd>
-          <Fig value={sum(inOut.map((r) => Number(r.income) + Number(r.money_from_friends ?? 0))) / n} whole />
+          <Fig value={sum(inOut.map((r) => Number(r.income))) / n} whole />
         </dd>
         {over != null && (
           <>
@@ -681,7 +681,7 @@ function YearPanel({ inOut, months, totals, budget }: { inOut: IncomeVsExpenses[
 
 function InAndOut({ inOut, labels, months, every }: { inOut: IncomeVsExpenses[]; labels: string[]; months: string[]; every: number }) {
   const by = new Map(inOut.map((r) => [r.month, r]));
-  const inVals = months.map((m) => (by.has(m) ? Number(by.get(m)!.income) + Number(by.get(m)!.money_from_friends ?? 0) : 0));
+  const inVals = months.map((m) => (by.has(m) ? Number(by.get(m)!.income) : 0));
   const outVals = months.map((m) => Number(by.get(m)?.expenses ?? 0));
   const all = [...inVals, ...outVals].filter((v) => v > 0);
   const scale = niceScale(all.length ? Math.min(...all) * 0.9 : 0, Math.max(1, ...all) * 1.05, 4);
@@ -733,7 +733,7 @@ function WhereItWent({ series, months, inOut }: { series: PotSeries[]; months: s
   const i = months.indexOf(month);
   const row = inOut.find((r) => r.month === month);
   const spent = series.map((p) => ({ p, v: i >= 0 ? p.vals[i] : 0 })).filter((x) => x.v > 0);
-  const income = row ? Number(row.income) + Number(row.money_from_friends ?? 0) : 0;
+  const income = row ? Number(row.income) : 0;
   const saved = Math.max(0, income - sum(spent.map((x) => x.v)));
   if (!month) return null;
   return (
@@ -777,7 +777,7 @@ function SavedEach({ inOut, months }: { inOut: IncomeVsExpenses[]; months: strin
   const by = new Map(inOut.map((r) => [r.month, r]));
   const vals = months.map((m) => {
     const r = by.get(m);
-    return r ? Number(r.income) + Number(r.money_from_friends ?? 0) - Number(r.expenses) : 0;
+    return r ? Number(r.income) - Number(r.expenses) : 0;
   });
   const max = Math.max(1, ...vals.map(Math.abs));
   const show = months.length > 14 ? months.slice(-14) : months;

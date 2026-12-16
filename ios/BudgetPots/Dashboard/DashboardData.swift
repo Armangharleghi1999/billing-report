@@ -22,8 +22,9 @@ struct InOut: Decodable, Hashable {
     let moneyFromFriends: Money
     let savings: Money
 
-    /// Money in counts money back from friends, as on the web.
-    var moneyIn: Double { income.double + moneyFromFriends.double }
+    /// Money in is income only: money from people already comes off `expenses`
+    /// (net spending), as on the web.
+    var moneyIn: Double { income.double }
     var out: Double { expenses.double }
     var saved: Double { moneyIn - out }
 }
