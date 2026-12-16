@@ -2,9 +2,9 @@ import Foundation
 import Observation
 import WidgetKit
 
-/// The tab bar: Pots, To review and Settings.
+/// The tab bar: Pots, Dashboard, To review and Settings.
 enum AppTab: Hashable {
-    case pots, review, settings
+    case pots, dashboard, review, settings
 }
 
 @MainActor

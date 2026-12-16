@@ -58,6 +58,7 @@ Chosen direction (14 Dec 2026): **Banknote** (design-packs/banknote.html). Bindi
 - **Lines are smooth** (monotone curves that never dip below zero); budget lines stay straight. The month rosette appears once, on Pots; the per-pot view uses bars.
 - **Final pack:** design-packs/banknote.html, banknote-phone.html, banknote-ios.html, banknote-system.html, built on banknote-kit.css and banknote-kit.js. Signed off and implemented on `feature/ui-redesign` (15 Dec 2026); DESIGN.md is written from the shipped code.
 - **Decisions at sign-off (15 Dec 2026):** the iPhone tab bar is Pots / To review / Settings with pull to refresh; new Lock Screen widgets (rectangular and circular); no small pot notes on the iPhone; pots beyond the fifth reuse the inks with a dashed outline; motion is bars 320 ms and rosette 600 ms, instant with Reduce Motion.
+- **iPhone Dashboard (16 Dec 2026):** the web Dashboard comes to the iPhone like for like, as its own tab (Pots / Dashboard / To review / Settings), with every card, the folded sections, the date ranges and Recategorise. Charts feel dynamic, smooth and a little bouncy: they spring in the first time they are seen (about 700 ms, a small overshoot) and glide to new figures when the months, pot or category change; instant with Reduce Motion.
 
 ## Evidence on Hand
 

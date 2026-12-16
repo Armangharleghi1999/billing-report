@@ -41,7 +41,7 @@ struct BudgetPotsApp: App {
     }
 }
 
-/// Pots, To review and Settings. Pull to refresh on each list replaces the Refresh button.
+/// Pots, Dashboard, To review and Settings. Pull to refresh on each list replaces the Refresh button.
 struct RootView: View {
     @Environment(AppModel.self) private var model
 
@@ -51,6 +51,9 @@ struct RootView: View {
             PotsView()
                 .tabItem { Label("Pots", systemImage: "circle.circle") }
                 .tag(AppTab.pots)
+            DashboardView()
+                .tabItem { Label("Dashboard", systemImage: "chart.bar.xaxis") }
+                .tag(AppTab.dashboard)
             ReviewTab()
                 .tabItem { Label(model.review != nil ? "To review" : "To sort", systemImage: "tray") }
                 .badge(model.toReviewCount)

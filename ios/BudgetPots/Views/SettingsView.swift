@@ -68,6 +68,16 @@ struct SettingsView: View {
                 Text("Create a token on the server with: python -m app.cli create-device iPhone")
             }
 
+            Section {
+                ForEach(DashGraph.allCases) { graph in
+                    GraphToggle(graph: graph).paperRow()
+                }
+            } header: {
+                Text("Dashboard graphs")
+            } footer: {
+                Text("Choose which graphs the Dashboard shows on this iPhone.")
+            }
+
             Section("Security") {
                 Toggle("Lock with Face ID", isOn: $lock.enabled)
                     .tint(BK.act)
@@ -109,6 +119,21 @@ struct SettingsView: View {
         if connected {
             await model.refresh()
         }
+    }
+}
+
+/// Shows or hides one Dashboard graph; kept on this iPhone, like the web keeps it per browser.
+private struct GraphToggle: View {
+    let graph: DashGraph
+    @AppStorage private var on: Bool
+
+    init(graph: DashGraph) {
+        self.graph = graph
+        _on = AppStorage(wrappedValue: true, graph.storageKey)
+    }
+
+    var body: some View {
+        Toggle(graph.label, isOn: $on).tint(BK.act)
     }
 }
 
