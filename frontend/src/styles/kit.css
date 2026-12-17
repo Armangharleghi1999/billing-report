@@ -185,6 +185,14 @@ a.callout:hover, button.callout:hover { border-color: var(--ink-3); text-decorat
 /* ---- charts ---- */
 .chart text { font: 11.5px var(--sans); fill: var(--ink-3); }
 .chart .grid { stroke: var(--hair); stroke-width: 1; }
+.chart.lines { touch-action: pan-y; outline: none; }
+.chart.lines:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
+.chart .hover-x { stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 4 4; transition: transform var(--t-fig) var(--ease); }
+.chart .tip-box { transition: transform var(--t-fig) var(--ease); }
+.chart .tip-box rect { fill: var(--card); stroke: var(--ink-3); stroke-width: 1; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .14)); }
+.chart .tip-t { font: 600 12px var(--sans); fill: var(--ink); }
+.chart .tip-v { font: 600 12px var(--sans); fill: var(--ink); font-variant-numeric: tabular-nums; }
+.chart .tip-n { font-weight: 400; fill: var(--ink-2); }
 .chart .tot { font: 600 12.5px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
 .rz-c { font-family: var(--serif); font-variation-settings: var(--serif-vs); font-weight: 600; fill: var(--ink); }
 .rz-s { font-family: var(--sans); font-weight: 600; letter-spacing: .14em; fill: var(--ink-3); }

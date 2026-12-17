@@ -59,6 +59,11 @@ Chosen direction (14 Dec 2026): **Banknote** (design-packs/banknote.html). Bindi
 - **Final pack:** design-packs/banknote.html, banknote-phone.html, banknote-ios.html, banknote-system.html, built on banknote-kit.css and banknote-kit.js. Signed off and implemented on `feature/ui-redesign` (15 Dec 2026); DESIGN.md is written from the shipped code.
 - **Decisions at sign-off (15 Dec 2026):** the iPhone tab bar is Pots / To review / Settings with pull to refresh; new Lock Screen widgets (rectangular and circular); no small pot notes on the iPhone; pots beyond the fifth reuse the inks with a dashed outline; motion is bars 320 ms and rosette 600 ms, instant with Reduce Motion.
 - **iPhone Dashboard (16 Dec 2026):** the web Dashboard comes to the iPhone like for like, as its own tab (Pots / Dashboard / To review / Settings), with every card, the folded sections, the date ranges and Recategorise. Charts feel dynamic, smooth and a little bouncy: they spring in the first time they are seen (about 700 ms, a small overshoot) and glide to new figures when the months, pot or category change; instant with Reduce Motion.
+- **Dashboard follow-ups (16 Dec 2026):**
+  - Every Dashboard figure, on the web and the iPhone, is net spending: refunds and all money from people come off, and In is income only. The spending flow alone keeps money from people on its income side.
+  - Hovering (web) or holding (iPhone) a line chart shows a dashed line at the month with each value.
+  - On the iPhone, a box pinned above Each month and the line chart chooses a pot and category for those two charts only. It opens on every pot, and tapping a chosen chip again lets it go; there is no "All pots" chip. The web Dashboard works the same way: it opens on every pot, and choosing the chosen pot (legend or band) again lets it go.
+  - The iPhone gains Settings › Appearance (Light, Night, Match system).
 
 ## Evidence on Hand
 

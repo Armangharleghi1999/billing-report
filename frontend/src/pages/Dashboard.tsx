@@ -116,6 +116,8 @@ interface PotSeries {
   vals: number[];
   budget: number | null;
   categories: string[];
+  /** Every pot together: the drilldown's view when no pot is chosen. */
+  all?: boolean;
 }
 
 /** Each month stacked by pot, a pot month by month, in and out, merchants, what was saved. */
@@ -187,20 +189,16 @@ export default function Dashboard() {
   const crowded = series.length > 6;
   const totals = months.map((_, i) => series.reduce((a, p) => a + p.vals[i], 0));
   const budgetTotal = pots ? pots.reduce((a, p) => a + Number(p.budget), 0) : null;
-  // Start on the pot that moves most month to month: a steady rent line says little.
-  const spread = (v: number[]) => {
-    const mean = sum(v) / Math.max(v.length, 1);
-    return Math.sqrt(sum(v.map((x) => (x - mean) ** 2)) / Math.max(v.length, 1));
-  };
-  const biggest = series.reduce((best, p, i) => (spread(p.vals) > spread(series[best]?.vals ?? []) ? i : best), 0);
   // In, out and saved only count whole months: this month's salary may not be in yet.
   const now = new Date();
   const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const wholeInOut = (inOut ?? []).filter((r) => r.month < thisMonth);
   const inOutShown = wholeInOut.length > 0 ? wholeInOut : inOut ?? [];
   const inOutMonths = months.filter((m) => inOutShown.some((r) => r.month === m));
+  // Opens on every pot; choosing a pot looks closer, choosing it again lets it go.
   const [picked, setPicked] = useState<number | null>(null);
-  const sel = picked != null && picked < series.length ? picked : biggest;
+  const sel = picked != null && picked < series.length ? picked : -1;
+  const pick = (i: number) => setPicked((p) => (p === i ? null : i));
 
   const rangeLabel =
     months.length === 0
@@ -248,8 +246,20 @@ export default function Dashboard() {
 
   const every = Math.max(1, Math.ceil(months.length / (phone ? 6 : 12)));
   const labels = months.map(monthShort);
-  const pot = series[sel];
-  const showDrill = graphs.pot_drilldown && pot;
+  const pot: PotSeries =
+    sel >= 0
+      ? series[sel]
+      : {
+          id: null,
+          name: "All pots",
+          ink: "var(--ink)",
+          index: -1,
+          vals: totals,
+          budget: budgetTotal,
+          categories: [...new Set(series.flatMap((p) => p.categories))],
+          all: true,
+        };
+  const showDrill = graphs.pot_drilldown && series.length > 0;
   const showYear = graphs.monthly_spend || graphs.pot_drilldown;
 
   return (
@@ -280,7 +290,7 @@ export default function Dashboard() {
               extra={
                 !phone && !crowded && <span className="dash-legend">
                   {series.map((p, i) => (
-                    <button key={p.name} className={`cat plain-btn ${i === sel ? "on" : ""}`} aria-pressed={i === sel} onClick={() => setPicked(i)}>
+                    <button key={p.name} className={`cat plain-btn ${i === sel ? "on" : ""}`} aria-pressed={i === sel} onClick={() => pick(i)}>
                       <PotKey index={p.index} />
                       {p.name}
                     </button>
@@ -292,7 +302,7 @@ export default function Dashboard() {
               {(phone || crowded) && (
                 <span className="dash-legend" style={{ marginBottom: 10, justifyContent: "flex-start" }}>
                   {series.map((p, i) => (
-                    <button key={p.name} className={`cat plain-btn ${i === sel ? "on" : ""}`} aria-pressed={i === sel} onClick={() => setPicked(i)}>
+                    <button key={p.name} className={`cat plain-btn ${i === sel ? "on" : ""}`} aria-pressed={i === sel} onClick={() => pick(i)}>
                       <PotKey index={p.index} />
                       {p.name}
                     </button>
@@ -310,11 +320,15 @@ export default function Dashboard() {
                     sel={graphs.pot_drilldown ? sel : -1}
                     totals={!phone && w > 640}
                     every={every}
-                    onSelect={graphs.pot_drilldown ? setPicked : undefined}
+                    onSelect={graphs.pot_drilldown ? pick : undefined}
                   />
                 )}
               </Measured>
-              {graphs.pot_drilldown && <p className="note" style={{ margin: "6px 0 0" }}>Choose a pot to see it month by month.</p>}
+              {graphs.pot_drilldown && (
+                <p className="note" style={{ margin: "6px 0 0" }}>
+                  {sel >= 0 ? `Choose ${pot.name} again to see every pot.` : "Choose a pot to see it month by month."}
+                </p>
+              )}
             </Panel>
           )}
 
@@ -484,23 +498,25 @@ function PotDrill({
     1,
     ...(view === "total" ? [...shown, cat ? 0 : pot.budget ?? 0] : visibleItems.flatMap((it) => it.vals))
   );
-  const scale = niceScale(0, top * 1.08, 4);
+  // Net spending can dip below nothing (money back, or from people, beat the spending).
+  const low = Math.min(0, ...(view === "total" ? shown : visibleItems.flatMap((it) => it.vals)));
+  const scale = niceScale(low < 0 ? low * 1.08 : 0, top * 1.08, 4);
   const lineSeries: Series[] =
     view === "total"
       ? [
-          ...(pot.budget != null && !cat ? [{ vals: months.map(() => pot.budget as number), color: "var(--ink-2)", width: 1.5, dash: "6 4", straight: true }] : []),
-          { vals: shown, color: pot.ink, width: 2.5, dots: true },
+          ...(pot.budget != null && !cat ? [{ vals: months.map(() => pot.budget as number), color: "var(--ink-2)", width: 1.5, dash: "6 4", straight: true, name: "Budget" }] : []),
+          { vals: shown, color: pot.ink, width: 2.5, dots: true, name: cat ?? "Spent" },
         ]
       : visibleItems.map((it) => {
           const n = (items ?? []).indexOf(it);
-          return { vals: it.vals, color: it.name === "Everything else" ? "var(--ink-3)" : inkAt(n), dash: LINE_DASH[n % LINE_DASH.length] || undefined, width: 2.25 };
+          return { vals: it.vals, color: it.name === "Everything else" ? "var(--ink-3)" : inkAt(n), dash: LINE_DASH[n % LINE_DASH.length] || undefined, width: 2.25, name: it.name };
         });
 
   return (
     <Panel
       title={
         <span className="row-flex" style={{ gap: 10, minWidth: 0 }}>
-          <PotKey index={pot.index} />
+          {!pot.all && <PotKey index={pot.index} />}
           <h2>{pot.name}</h2>
         </span>
       }
@@ -548,7 +564,7 @@ function PotDrill({
                 w={w}
                 h={phone ? 200 : 250}
                 series={lineSeries}
-                ymin={0}
+                ymin={scale.min}
                 ymax={scale.max}
                 ystep={scale.step}
                 labels={labels}
@@ -623,7 +639,7 @@ function useCatVals(cat: string | null, months: string[], start?: string, end?: 
 
 function YearPanel({ inOut, months, totals, budget }: { inOut: IncomeVsExpenses[]; months: string[]; totals: number[]; budget: number | null }) {
   const n = inOut.length || 1;
-  const saved = sum(inOut.map((r) => Number(r.income) + Number(r.money_from_friends ?? 0) - Number(r.expenses)));
+  const saved = sum(inOut.map((r) => Number(r.income) - Number(r.expenses)));
   const out = inOut.map((r) => Number(r.expenses));
   const hi = inOut.reduce((b, r) => (b == null || Number(r.expenses) > Number(b.expenses) ? r : b), null as IncomeVsExpenses | null);
   const lo = inOut.reduce((b, r) => (b == null || Number(r.expenses) < Number(b.expenses) ? r : b), null as IncomeVsExpenses | null);
@@ -648,7 +664,7 @@ function YearPanel({ inOut, months, totals, budget }: { inOut: IncomeVsExpenses[
         </dd>
         <dt>Average month in</dt>
         <dd>
-          <Fig value={sum(inOut.map((r) => Number(r.income) + Number(r.money_from_friends ?? 0))) / n} whole />
+          <Fig value={sum(inOut.map((r) => Number(r.income))) / n} whole />
         </dd>
         {over != null && (
           <>
@@ -681,7 +697,7 @@ function YearPanel({ inOut, months, totals, budget }: { inOut: IncomeVsExpenses[
 
 function InAndOut({ inOut, labels, months, every }: { inOut: IncomeVsExpenses[]; labels: string[]; months: string[]; every: number }) {
   const by = new Map(inOut.map((r) => [r.month, r]));
-  const inVals = months.map((m) => (by.has(m) ? Number(by.get(m)!.income) + Number(by.get(m)!.money_from_friends ?? 0) : 0));
+  const inVals = months.map((m) => (by.has(m) ? Number(by.get(m)!.income) : 0));
   const outVals = months.map((m) => Number(by.get(m)?.expenses ?? 0));
   const all = [...inVals, ...outVals].filter((v) => v > 0);
   const scale = niceScale(all.length ? Math.min(...all) * 0.9 : 0, Math.max(1, ...all) * 1.05, 4);
@@ -733,7 +749,7 @@ function WhereItWent({ series, months, inOut }: { series: PotSeries[]; months: s
   const i = months.indexOf(month);
   const row = inOut.find((r) => r.month === month);
   const spent = series.map((p) => ({ p, v: i >= 0 ? p.vals[i] : 0 })).filter((x) => x.v > 0);
-  const income = row ? Number(row.income) + Number(row.money_from_friends ?? 0) : 0;
+  const income = row ? Number(row.income) : 0;
   const saved = Math.max(0, income - sum(spent.map((x) => x.v)));
   if (!month) return null;
   return (
@@ -777,7 +793,7 @@ function SavedEach({ inOut, months }: { inOut: IncomeVsExpenses[]; months: strin
   const by = new Map(inOut.map((r) => [r.month, r]));
   const vals = months.map((m) => {
     const r = by.get(m);
-    return r ? Number(r.income) + Number(r.money_from_friends ?? 0) - Number(r.expenses) : 0;
+    return r ? Number(r.income) - Number(r.expenses) : 0;
   });
   const max = Math.max(1, ...vals.map(Math.abs));
   const show = months.length > 14 ? months.slice(-14) : months;

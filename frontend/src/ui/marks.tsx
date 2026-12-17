@@ -380,9 +380,11 @@ export function niceScale(lo: number, hi: number, steps = 4): { min: number; max
   return { min: Math.floor(lo / step) * step, max: Math.ceil(hi / step) * step, step };
 }
 
-const shortMoney = (v: number) => (Math.abs(v) >= 10000 ? `£${Math.round(v / 1000)}k` : "£" + v.toLocaleString("en-GB"));
+const shortMoney = (v: number): string =>
+  v < 0 ? "−" + shortMoney(-v) : v >= 10000 ? `£${Math.round(v / 1000)}k` : "£" + v.toLocaleString("en-GB");
 
-/** Engraved line chart: smooth lines, labels in the right gutter. */
+/** Engraved line chart: smooth lines, labels in the right gutter. Hover (or arrow keys) shows a
+ * dashed line at the nearest month, a dot on each line and their values there. */
 export function Lines({
   w,
   h,
@@ -414,7 +416,20 @@ export function Lines({
   const iw = w - padL - padR;
   const ih = h - padT - padB;
   const n = labels.length;
+  const [at, setAt] = useState<number | null>(null);
   const X = (i: number) => padL + (n > 1 ? (i / (n - 1)) * iw : iw / 2);
+  const nearest = (e: React.PointerEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - box.left) / Math.max(box.width, 1)) * w;
+    const i = n > 1 ? Math.round(((x - padL) / iw) * (n - 1)) : 0;
+    return Math.min(n - 1, Math.max(0, i));
+  };
+  const onKey = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if (!n || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    const step = e.key === "ArrowLeft" ? -1 : 1;
+    setAt((a) => Math.min(n - 1, Math.max(0, a == null ? (step < 0 ? n - 1 : 0) : a + step)));
+  };
   const Y = (v: number) => padT + (1 - (v - ymin) / (ymax - ymin)) * ih;
   const grid = [];
   for (let v = ymin; v <= ymax + 1e-6; v += ystep) {
@@ -428,8 +443,24 @@ export function Lines({
     );
   }
   return (
-    <svg className="chart" viewBox={`0 0 ${w} ${h}`} width="100%" style={{ display: "block" }} role="img" aria-label={aria}>
+    <svg
+      className="chart lines"
+      viewBox={`0 0 ${w} ${h}`}
+      width="100%"
+      style={{ display: "block" }}
+      role="img"
+      aria-label={aria}
+      tabIndex={n ? 0 : undefined}
+      onPointerMove={n ? (e) => setAt(nearest(e)) : undefined}
+      onPointerDown={n ? (e) => setAt(nearest(e)) : undefined}
+      onPointerLeave={() => setAt(null)}
+      onKeyDown={onKey}
+      onBlur={() => setAt(null)}
+    >
       {grid}
+      {at != null && at < n && (
+        <line className="hover-x" x1={0} x2={0} y1={padT} y2={h - padB} style={{ transform: `translateX(${f1(X(at))}px)` }} />
+      )}
       {series.map((s, si) => {
         const P = s.vals.map((v, i) => [X(i), Y(v)] as [number, number]);
         return (
@@ -465,7 +496,68 @@ export function Lines({
           </text>
         ) : null
       )}
+      {at != null && at < n && (
+        <LinesTip
+          x={X(at)}
+          top={padT}
+          left={padL}
+          right={w - padR}
+          title={labels[at]}
+          rows={series.map((s, si) => ({
+            name: s.name ?? s.label ?? (series.length > 1 ? `Line ${si + 1}` : ""),
+            v: s.vals[at] ?? 0,
+            color: s.color,
+            dash: s.dash,
+            y: Y(s.vals[at] ?? 0),
+          }))}
+        />
+      )}
     </svg>
+  );
+}
+
+/** The hover: a dot on each line at the month, and a paper tag of their values beside the dashed line. */
+function LinesTip({
+  x,
+  top,
+  left,
+  right,
+  title,
+  rows,
+}: {
+  x: number;
+  top: number;
+  left: number;
+  right: number;
+  title: string;
+  rows: { name: string; v: number; color: string; dash?: string; y: number }[];
+}) {
+  const lineH = 17;
+  const text = rows.map((r) => (r.name ? `${r.name}  ` : "") + gbp(r.v, { whole: true }));
+  const boxW = Math.max(title.length * 7.2, ...text.map((t) => t.length * 6.6 + 22)) + 20;
+  const boxH = 26 + rows.length * lineH;
+  const bx = x + 12 + boxW <= right ? x + 12 : Math.max(left, x - 12 - boxW);
+  return (
+    <g className="lines-tip" pointerEvents="none">
+      {rows.map((r, i) => (
+        <circle key={i} cx={f1(x)} cy={f1(r.y)} r={4.2} fill="var(--bg)" stroke={r.color} strokeWidth={2.25} />
+      ))}
+      <g style={{ transform: `translate(${f1(bx)}px, ${f1(top)}px)` }} className="tip-box">
+        <rect width={f1(boxW)} height={boxH} rx={3} />
+        <text className="tip-t" x={10} y={17}>
+          {title}
+        </text>
+        {rows.map((r, i) => (
+          <g key={i} transform={`translate(10 ${24 + i * lineH})`}>
+            <line x1={0} x2={14} y1={8} y2={8} stroke={r.color} strokeWidth={2.25} strokeDasharray={r.dash || undefined} />
+            <text className="tip-v" x={20} y={12}>
+              {r.name && <tspan className="tip-n">{r.name} </tspan>}
+              {gbp(r.v, { whole: true })}
+            </text>
+          </g>
+        ))}
+      </g>
+    </g>
   );
 }
 

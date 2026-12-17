@@ -1,9 +1,11 @@
 import SwiftUI
+import UIKit
 
 @main
 struct BudgetPotsApp: App {
     @State private var model = AppModel()
     @State private var lock = LockModel()
+    @AppStorage(BKAppearance.storageKey) private var appearance = BKAppearance.system
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -21,6 +23,8 @@ struct BudgetPotsApp: App {
             .task {
                 if lock.isLocked { await lock.unlock() }
             }
+            .onAppear { appearance.apply(animated: false) }
+            .onChange(of: appearance) { _, new in new.apply(animated: true) }
             .onChange(of: lock.enabled) { _, enabled in
                 UserDefaults.standard.set(enabled, forKey: "faceIDEnabled")
             }
@@ -177,5 +181,49 @@ struct ConnectServerView: View {
             message: "Add your server's Tailscale address and device token in Settings.",
             button: "Open Settings"
         ) { model.tab = .settings }
+    }
+}
+
+/// The app's look, as on the web's Settings: Light, Night (Banknote's dark paper) or
+/// Match system. Kept on this iPhone; widgets follow the system.
+enum BKAppearance: String, CaseIterable, Identifiable {
+    case light, night, system
+
+    static let storageKey = "appearance"
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .light: return "Light"
+        case .night: return "Night"
+        case .system: return "Match system"
+        }
+    }
+
+    private var style: UIUserInterfaceStyle {
+        switch self {
+        case .light: return .light
+        case .night: return .dark
+        case .system: return .unspecified
+        }
+    }
+
+    /// Sets every window's look, so sheets and alerts follow too, with a short cross-fade
+    /// (none under Reduce Motion). A window override also goes back to the system
+    /// cleanly, which `preferredColorScheme(nil)` doesn't always do.
+    @MainActor
+    func apply(animated: Bool) {
+        let fade = animated && !UIAccessibility.isReduceMotionEnabled
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows where window.overrideUserInterfaceStyle != style {
+                if fade {
+                    UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve) {
+                        window.overrideUserInterfaceStyle = style
+                    }
+                } else {
+                    window.overrideUserInterfaceStyle = style
+                }
+            }
+        }
     }
 }
