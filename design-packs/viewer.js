@@ -71,7 +71,7 @@
     const saved = localStorage.getItem("pack-mode") || "both";
     root.innerHTML = `
       <div class="vbar" role="toolbar" aria-label="Viewer">
-        <a class="vbar-home" href="index.html">${window.ICON.chevronL}<span>All packs</span></a>
+        <a class="vbar-home" href="banknote.html">${window.ICON.chevronL}<span>Banknote</span></a>
         <span class="vbar-title">${pack.name}</span>
         <div class="vbar-modes" role="radiogroup" aria-label="Mode">
           ${["light", "night", "both"].map((m) => `<button role="radio" data-mode="${m}" aria-checked="${m === saved}">${m === "light" ? window.ICON.sun : m === "night" ? window.ICON.moon : ""}${m[0].toUpperCase() + m.slice(1)}</button>`).join("")}

@@ -1,0 +1,132 @@
+# Cheatsheet
+
+Every command here runs from the repository root unless it says otherwise.
+`docker compose …` commands need the app running in Docker. The same
+`python -m app.cli …` commands work without Docker from `backend/`, with
+its virtual environment active.
+
+## Docker
+
+| Do this | Command |
+|---|---|
+| First start, or start after a pull | `docker compose up -d --build` |
+| Start / stop | `docker compose start` / `docker compose stop` |
+| Stop and remove the container (your data stays in `data/`) | `docker compose down` |
+| Follow the logs | `docker compose logs -f api` |
+| Is it up? | `curl http://localhost:8000/api/health` |
+| A shell inside the container | `docker compose exec api sh` |
+| Pick up changes to `backend/.env` | `docker compose up -d` |
+
+### Rebuild from scratch, with a backup first (Windows, Docker Desktop)
+
+`scripts/restart-docker.ps1` starts Docker Desktop if it isn't running, clears
+the build cache and rebuilds with no cache. It then stops the app, copies
+`data/spending.db` to `data/backups/spending-before-restart-<time>.db` (it
+keeps the last 10) and starts the new image. Finally it waits until the app
+answers.
+
+| From | Command |
+|---|---|
+| Explorer | double-click `scripts\restart-docker.cmd` |
+| PowerShell | `powershell -ExecutionPolicy Bypass -File scripts\restart-docker.ps1` |
+| Git Bash or WSL | `scripts/restart-docker.sh` |
+| Faster: keep the build cache | add `-KeepCache` to any of the above |
+
+### Back up and restore by hand
+
+```bash
+docker compose stop
+cp data/spending.db data/backups/spending-$(date +%F).db    # back up
+cp data/backups/<file>.db data/spending.db                  # or restore one
+docker compose start
+```
+
+Stop the app first, so a sync can't write halfway through the copy.
+
+## The app's command line
+
+Prefix each command with `docker compose exec api` when the app runs in
+Docker. Without Docker, run it from `backend/` as shown.
+
+| Do this | Command |
+|---|---|
+| Let a browser or phone in (the token is shown once) | `python -m app.cli create-device "iPhone"` |
+| List devices / revoke one | `python -m app.cli list-devices` / `python -m app.cli revoke-device <id>` |
+| What's left in each pot | `python -m app.cli pots` or `python -m app.cli pots 2026-11` |
+| Check the Lunch Flow connection and its +/- sign | `python -m app.cli lunchflow-check` |
+| Sync with Lunch Flow now | `python -m app.cli sync` |
+| Load pots, merchants, rules and card names from a file | `python -m app.cli seed seed.json` |
+| First-time setup: seed, sync, seed again | `python -m app.cli setup seed.json` |
+| Show or set the names on your accounts (to spot transfers to yourself) | `python -m app.cli owner-names` / `python -m app.cli owner-names "A SMITH"` |
+| Labelling coverage and how much waits for review | `python -m app.cli labelling-eval` |
+| Write a sample to check by hand / score against it | `python -m app.cli labelling-eval --sample 300` / `--gold data/gold/gold-set.csv` |
+
+The Docker image leaves out `backend/seed.json`. Copy it in before
+`seed` or `setup`:
+
+```bash
+cp backend/seed.example.json backend/seed.json    # then edit it
+docker compose cp backend/seed.json api:/app/backend/seed.json
+docker compose exec api python -m app.cli setup seed.json
+```
+
+## Sandbox
+
+The sandbox serves a database of made-up payments on port 8100. It doesn't
+sync with Lunch Flow and doesn't ask for a device token. Use it to try changes
+without touching your real data. It keeps its files in your temp folder, or
+in `SANDBOX_DIR` if set, and refuses to use `data/`.
+
+```bash
+scripts/sandbox/run.sh seed     # build (or rebuild) the made-up database
+scripts/sandbox/run.sh serve    # API on http://localhost:8100
+API_TARGET=http://localhost:8100 npm --prefix frontend run dev -- --port 5180
+                                # web app on http://localhost:5180, using the sandbox
+scripts/sandbox/run.sh copy     # serve a read-only snapshot of data/spending.db on :8101
+```
+
+On Windows, run these from Git Bash. By default the Vite dev server sends
+`/api` to `http://localhost:8000`, which is your real app if Docker is
+running. `API_TARGET` points it somewhere else.
+
+## Development
+
+| Do this | Command |
+|---|---|
+| Backend tests (from `backend/`) | `python -m pytest` |
+| One backend test file | `python -m pytest tests/test_analytics.py -q` |
+| Frontend tests (from `frontend/`) | `npm test` |
+| Frontend type check | `npx tsc --noEmit` |
+| Build the web app (the API then serves it on :8000) | `npm run build` |
+| Block personal data in commits (once per clone) | `git config core.hooksPath .githooks` |
+| Run the personal data check by hand | `python scripts/check_personal_data.py` |
+| Rebuild the UK merchant list after editing `scripts/merchant_list/*.txt` | `python scripts/build_merchant_list.py` |
+| Only validate the merchant list | `python scripts/build_merchant_list.py --check` |
+
+The personal data check blocks a commit that adds a data file (a database,
+statement, `.env` or seed), or a line that looks like a card number, sort
+code, IBAN, National Insurance number or email address. It also blocks lines
+matching your own terms in `.personal-terms` (git-ignored, one regex a line).
+
+## iPhone app (on a Mac)
+
+```bash
+brew install xcodegen
+cd ios
+xcodegen                      # again after every pull
+open BudgetPots.xcodeproj
+```
+
+Set `BUNDLE_ID_BASE` and your signing team first. All the steps are in
+[ios/README.md](../ios/README.md).
+
+## Where things live
+
+| What | Where |
+|---|---|
+| Your database (Docker) | `data/spending.db` |
+| Your database (without Docker) | `backend/data/spending.db` |
+| Backups | `data/backups/` |
+| Settings and secrets | `backend/.env` (from `backend/.env.example`) |
+| Your pots and rules to load | `backend/seed.json` (from `backend/seed.example.json`) |
+| API docs, when running | <http://localhost:8000/docs> |
