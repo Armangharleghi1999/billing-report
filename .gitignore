@@ -4,15 +4,29 @@ __pycache__/
 *.egg-info/
 dist/
 .venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Database
+# Node
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Your data: the database, its backups and reports (Docker uses data/,
+# running from backend/ uses backend/data/)
 data/*.db
 /data/
+data/backups/
 backend/data/
 
 # Personal live-pots seed (payee names, budgets) and legacy rules (names)
 backend/seed.json
 backend/categorisation_rules.json
+
+# Bank statements and payslips
+/Statements/
 
 # Your own terms for the pre-commit personal data check
 .personal-terms
@@ -21,22 +35,11 @@ backend/categorisation_rules.json
 .env
 !.env.example
 
-# Node
-node_modules/
-frontend/dist/
+# Logs
+*.log
+production/
 
-# IDE
-.vscode/
-.idea/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# LLM
-.claude/
-.github/
-# Xcode (project is generated from ios/project.yml)
+# Xcode (the project is generated from ios/project.yml)
 ios/*.xcodeproj/
 ios/BudgetPots/Info.plist
 ios/BudgetPotsWidget/Info.plist
@@ -44,16 +47,19 @@ ios/**/*.entitlements
 xcuserdata/
 DerivedData/
 
-# Bank statements and payslips (personal)
-/Statements/
-*.tsbuildinfo
-
-# Local session logs
-production/
-
 # Apple SF Pro / New York cut for local iPhone mocks (licensed for mock-ups only; never commit)
 design-packs/.local-fonts/
 
-# Impeccable working files (screenshots, caches, references); only the surface briefs are kept
-.impeccable/*
-!.impeccable/surfaces/
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# AI tools: local settings, skills, agents and working files. CLAUDE.md is kept.
+.claude/
+.impeccable/
+.github/agents/
+.github/hooks/
+.github/skills/
+.github/plan.md

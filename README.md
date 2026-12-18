@@ -1,109 +1,147 @@
-# Spending Visualiser
+# Pots
 
-A full-stack app that ingests PDF bank statements (Amex, Chase and Barclaycard), persists data to SQLite, and presents month-to-month financial analytics via an interactive dashboard.
+A self-hosted budgeting app for UK bank data. It reads your bank statements
+(PDFs from Amex, Chase and Barclaycard) and, optionally, syncs your current
+account live through [Lunch Flow](https://www.lunchflow.app). It labels every
+payment and shows what's left in each monthly **pot**: Rent & bills,
+Groceries, Eating out and so on.
 
-## Live pots (iPhone)
+- **Web app:** Pots, To review, Transactions, Dashboard, Budgeting,
+  Labelling, Upload, and Setup & accounts. It works on a desktop and in a
+  phone browser, in light or dark.
+- **iPhone app and widgets** (optional), with an Apple Pay Shortcut that
+  takes a payment off its pot the moment you tap.
+- **Your data stays on your machine:** one SQLite file, which is never
+  committed.
 
-The backend can also sync your bank through Lunch Flow and take Apple Pay taps from an iPhone Shortcut, to show what is left in each monthly pot. See [docs/live-pots-setup.md](docs/live-pots-setup.md).
+Commands for day-to-day use are in the **[cheatsheet](docs/cheatsheet.md)**.
 
-## Prerequisites
+## Quick start with Docker
 
-- Python 3.11+
-- Node.js 18+ & npm
-
-## Quick Start
-
-### 1. Backend
+You need [Docker](https://docs.docker.com/get-docker/) (Docker Desktop on
+Windows or a Mac).
 
 ```bash
-# From the project root
-cd backend
-
-# Create a virtual environment and install dependencies
-python -m venv ../.venv
-../.venv/Scripts/activate       # Linux/macOS: source ../.venv/bin/activate
-pip install -e ".[dev]"
-
-# Run database migrations
-alembic upgrade head
-
-# Start the API server (run from the project root, not backend/)
-cd ..
-uvicorn main:app --reload --port 8000
+git clone https://github.com/Armangharleghi1999/billing-report
+cd billing-report
+cp backend/.env.example backend/.env    # Compose needs this file; leave it as it is to start
+docker compose up -d --build
 ```
 
-The API is now available at `http://localhost:8000`. Docs at `http://localhost:8000/docs`.
+Open <http://localhost:8000>. The first start creates the database at
+`data/spending.db`.
 
-### 2. Frontend
+The port only answers on this machine. To reach it from your phone, see
+[Make it reachable from your phone](docs/live-pots-setup.md#4-make-it-reachable-from-your-phone-tailscale).
+
+## Quick start without Docker
+
+You need Python 3.11+ and Node.js 18+.
 
 ```bash
-# In a second terminal, from the project root
+# Terminal 1: the API on http://localhost:8000
+cd backend
+python -m venv .venv
+source .venv/Scripts/activate     # PowerShell: .venv\Scripts\Activate.ps1   macOS / Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+cp .env.example .env
+python -m uvicorn app.main:app --reload --port 8000
+
+# Terminal 2: the web app on http://localhost:5173 (it calls the API on :8000)
 cd frontend
 npm install
 npm run dev
 ```
 
-The dashboard opens at `http://localhost:5173`. API calls are proxied to the backend automatically.
+Run the API from `backend/`. It reads `backend/.env` from there and keeps its
+database in `backend/data/spending.db`, which is separate from Docker's
+`data/`. To serve the web app from the API without Vite, run
+`npm run build` in `frontend/` once. The API then serves it at
+<http://localhost:8000> too.
 
-## Usage
+## First steps
 
-1. Open the dashboard and go to **Upload**.
-2. Drag & drop one or more Amex, Chase or Barclaycard PDF statements — the source is detected automatically.
-3. The app parses transactions, categorises them, and checks for duplicates.
-4. View spending breakdowns on the **Dashboard** page (charts for monthly spend by category, income vs expenses, top merchants, spending flow).
-5. Confirm or correct categories in **To review** (payments grouped by merchant), or per payment on the **Transactions** page.
-6. Check what was learned, read your rules and manage categories on the **Labelling** page.
-7. Set and track spending budgets on the **Budgeting** page.
+1. **Let this browser in.** Pots, To review and Setup use the same API as
+   the iPhone, which needs a device token. Create one and paste it into
+   **Setup & accounts**:
+   ```bash
+   docker compose exec api python -m app.cli create-device "Browser"   # Docker
+   python -m app.cli create-device "Browser"                           # from backend/, without Docker
+   ```
+   The token is shown once. Each browser or phone gets its own.
+2. **Add some payments.** Either upload statement PDFs on **Upload** (the
+   bank is detected automatically), or connect a bank through Lunch Flow:
+   see [docs/live-pots-setup.md](docs/live-pots-setup.md).
+3. **Make your pots.** On **Pots**, choose *Edit pots* to add pots, set
+   each one's monthly budget and choose which categories count in it. Drag a
+   pot to reorder it. Alternatively, load pots and rules from a file: copy
+   `backend/seed.example.json` to `backend/seed.json`, edit it, and run
+   `python -m app.cli seed seed.json` (see the [cheatsheet](docs/cheatsheet.md)).
+4. **Confirm labels in To review.** Anything the app isn't sure about waits
+   there, grouped by merchant. What you confirm is learned for next time.
+5. Follow your month on **Pots** and look back on **Dashboard**.
 
-## Project Structure
+## How it works
 
 ```
-backend/
-  app/
-    routers/        # FastAPI endpoints (ingest, transactions, analytics, labelling, categories, budgets, phone, ...)
-    labelling/      # Cleaners, merchants, the decision engine, corrections, the switch-over
-    services/       # PDF parsers (Amex, Chase, Barclaycard), dedup, analytics, pots, live sync
-    models/         # SQLAlchemy ORM models
-    schemas/        # Pydantic request/response schemas
-  tests/            # pytest test suite
-frontend/
-  src/
-    pages/          # Dashboard, Upload, Transactions, Labelling, Settings, Budgeting, pots/ (Pots, To review)
-    components/     # Charts (MonthlySpendByCategory, IncomeVsExpenses, SpendingFlow, MerchantBreakdown,
-                    #   CategoryMonthTable, CategoryPieChart, CategoryDrilldown, UnspentMoney),
-                    #   UploadZone, DuplicateReviewModal,
-                    #   labelling/CorrectionSheet, pots/PotsUI,
-                    #   BudgetForm, BudgetCreateChoice, BudgetComparison
-    hooks/          # useCategories, useFetch, useGraphSettings
-    api/            # Typed API client
-data/               # SQLite database (gitignored)
-main.py             # Root entry point for uvicorn
+PDF statements ─┐
+Lunch Flow sync ┼─> transactions ─> labelling ─> category ─> pot ─> web app / iPhone
+Apple Pay taps ─┘      (SQLite)
 ```
 
----
+- **Getting payments in.** Uploaded statements are parsed and
+  de-duplicated. Lunch Flow is polled every hour, and a payment from the
+  bank replaces the Apple Pay tap it matches.
+- **Labelling.** Each payment's description is cleaned and its merchant is
+  found. Transfers between your own accounts are spotted and left out. The
+  category then comes from, in order: your own correction, a rule, the
+  merchant's usual category, or a suggestion. Anything unsure waits in
+  **To review**. Details are in [docs/rules.md](docs/rules.md).
+- **Pots.** Each category belongs to a pot. What's left is the budget,
+  minus spending and taps, plus money paid into the pot. Spending without a pot counts in
+  the default pot.
+- **Dashboard.** It shows net spending: refunds and money from people come
+  off.
 
-## Categories and labelling
+## Project layout
 
-Every payment gets a category, and the category decides its pot. Payments are
-labelled by merchant: each merchant has a usual category, rules cover the
-cases a merchant alone can't, and anything unsure waits in **To review** as a
-suggestion until you confirm it. Categories have a *kind* (spend, income,
-salary, or internal for money moving between your own accounts), so the
-analytics no longer depend on special category names.
+```
+backend/            FastAPI + SQLAlchemy (async) on SQLite
+  app/routers/      HTTP endpoints, all under /api
+  app/labelling/    cleaners, merchants, transfers, rules, the decision engine
+  app/services/     statement parsers, de-duplication, analytics, pots, Lunch Flow sync, taps
+  app/models/       database tables
+  app/cli.py        command-line helpers (python -m app.cli)
+  tests/            pytest
+frontend/           React + TypeScript + Vite
+  src/pages/        one file per page; pots/ holds Pots, Pot detail, To review, Setup
+  src/ui/           the design kit: charts, money, icons, dialog, theme
+ios/                SwiftUI iPhone app and widgets (XcodeGen project)
+scripts/            Docker restart, sandbox, personal data check, merchant list builder
+docs/               setup and design documents
+design-packs/       the Banknote design pack the UI is built from
+DESIGN.md           design system: colours, type, components, motion
+PRODUCT.md          who it's for and the product decisions
+```
 
-- **Correct a label** in To review or on Transactions, and choose how far it
-  reaches: just this one, this and future, or past and future.
-- **Add, rename, hide or choose the pot** for a category on **Labelling ›
-  Categories**. Hiding keeps past payments as they are.
-
-See [docs/rules.md](docs/rules.md) for how it works and
-[docs/rules-v2-design.md](docs/rules-v2-design.md) for the design.
-
----
-
-## Running Tests
+## Development
 
 ```bash
-cd backend
-python -m pytest tests/ -v
+cd backend && python -m pytest                      # backend tests (with backend/.venv active)
+cd frontend && npm test && npx tsc --noEmit         # frontend tests and type check
+git config core.hooksPath .githooks                 # once per clone: blocks personal data in commits
 ```
+
+To try changes on made-up data without touching your own database, use the
+sandbox (`scripts/sandbox/run.sh`). It's in the [cheatsheet](docs/cheatsheet.md#sandbox).
+
+## Documentation
+
+| Document | What's in it |
+|---|---|
+| [docs/cheatsheet.md](docs/cheatsheet.md) | Docker, CLI and script commands |
+| [docs/live-pots-setup.md](docs/live-pots-setup.md) | Lunch Flow, Tailscale, device tokens, the Apple Pay Shortcut, the phone API |
+| [docs/rules.md](docs/rules.md) | How payments are labelled, and how to correct them |
+| [docs/rules-v2-design.md](docs/rules-v2-design.md) | The full labelling design and its reasons |
+| [ios/README.md](ios/README.md) | Building the iPhone app and widgets on a Mac |
+| [DESIGN.md](DESIGN.md) | The Banknote design system |

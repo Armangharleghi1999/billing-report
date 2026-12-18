@@ -601,7 +601,7 @@ The report and CSVs go under `data/`, which git ignores.
 
 ## 11. Measuring accuracy
 
-`scripts/eval_labelling.py` runs the pipeline over the database and reports:
+`python -m app.cli labelling-eval` (from `backend/`) runs the pipeline over the database and reports:
 
 - **Coverage**: the share of payments confirmed without review.
 - **Precision of confirmed labels** against a **gold set**. Today's labels came
