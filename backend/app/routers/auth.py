@@ -107,6 +107,8 @@ class PhoneSignIn(BaseModel):
 class PhoneSignedIn(BaseModel):
     token: str
     name: str
+    # So the app never shows one account's copy to another
+    account: str
 
 
 class DevSignIn(BaseModel):
@@ -242,7 +244,7 @@ async def sign_in_phone(
             raise HTTPException(410, "That sign-in has run out. Try again.")
         _, token = await create_phone(sign_in, waiting.account_id, waiting.phone_name)
         await sign_in.commit()
-    return PhoneSignedIn(token=token, name=person.name)
+    return PhoneSignedIn(token=token, name=person.name, account=waiting.account_id)
 
 
 @router.post("/sign-out", status_code=204)

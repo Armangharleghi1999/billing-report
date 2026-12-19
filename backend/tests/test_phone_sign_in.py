@@ -35,8 +35,9 @@ def _phone() -> AsyncClient:
 
 
 @pytest.mark.asyncio
-async def test_a_code_from_the_browser_becomes_a_token_for_that_account(browsers) -> None:  # noqa: F811
+async def test_a_code_from_the_browser_becomes_a_token_for_that_account(browsers, two) -> None:  # noqa: F811
     # Arrange
+    _, _, sam = two
     code = await _code(browsers["Sam"])
 
     # Act
@@ -48,7 +49,7 @@ async def test_a_code_from_the_browser_becomes_a_token_for_that_account(browsers
     # Assert
     listed = (await browsers["Sam"].get("/api/account/phones")).json()
     others = (await browsers["Alex"].get("/api/account/phones")).json()
-    assert answer.json()["name"] == "Sam"
+    assert (answer.json()["name"], answer.json()["account"]) == ("Sam", sam.id)
     assert pots.status_code == 200
     assert [p["name"] for p in listed] == ["Sam's phone"] and others == []
 
