@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { SIGNED_OUT } from "../api/request";
 
 const INTERVAL_MS = 5000;
 
@@ -21,6 +22,7 @@ export function useLiveRefresh(onChange: () => void, paused = false): void {
       if (document.hidden) return;
       try {
         const res = await fetch("/api/changes");
+        if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT));
         if (!res.ok || stopped) return;
         const { version } = (await res.json()) as { version: string };
         if (seen.current === null) {

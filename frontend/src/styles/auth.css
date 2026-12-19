@@ -1,0 +1,23 @@
+/* The pages in front of the app: Sign Up, Sign in and the privacy notice. One note on paper. */
+
+.door { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 32px 16px calc(32px + env(safe-area-inset-bottom)); }
+.door-in { width: min(420px, 100%); }
+.door-in.wide { width: min(620px, 100%); }
+.door-mark { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 22px; color: var(--act); }
+.door-mark span { font-family: var(--serif); font-variation-settings: var(--serif-vs); font-weight: 600; font-size: 38px; line-height: 1; color: var(--ink); }
+.door .pod-band { height: 44px; }
+.door-b { padding: 22px 24px 24px; }
+.door-b h1 { font-family: var(--serif); font-variation-settings: var(--serif-vs); font-weight: 500; font-size: 30px; line-height: 1.1; margin: 0 0 8px; }
+.door-b > p { margin: 0 0 18px; }
+.door-b > p.err, .door-b form + .err { margin: 14px 0 0; }
+.door-b .btn.block { height: 44px; justify-content: center; }
+.door-b .note { margin: 10px 0 0; }
+.door-b > .note { margin: 0 0 18px; }
+.door-foot { margin-top: 18px; text-align: center; font-size: 13.5px; color: var(--ink-3); }
+.door-foot p { margin: 0 0 6px; }
+.door-dev { margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--hair); display: flex; flex-wrap: wrap; gap: 8px; }
+.door-dev .lbl { width: 100%; margin: 0; }
+.door-words h2 { font-family: var(--serif); font-variation-settings: var(--serif-vs); font-weight: 500; font-size: 20px; margin: 20px 0 6px; }
+.door-words ul { margin: 0 0 22px; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
+.door-words h2 + ul { margin-bottom: 0; }
+.door-words ul:last-child { margin-bottom: 22px; }

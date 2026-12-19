@@ -51,6 +51,7 @@ from app.accounts.invites import find_person, make_invite, owner_of
 from app.accounts.models import Account, Person, PhoneToken
 from app.accounts.phones import create_phone
 from app.accounts.setup import open_all
+from app.config import settings
 from app.services.clock import local_today
 from app.services.seed import apply_seed_file
 from app.services.sync import get_provider, sync_all
@@ -134,6 +135,7 @@ async def cmd_accounts() -> None:
 
 
 async def cmd_invite(note: str) -> None:
+    settings.check()  # the link starts with PUBLIC_URL
     async with get_databases().sign_in() as sign_in:
         sender = await owner_of(sign_in)
         if sender is None:
@@ -144,6 +146,7 @@ async def cmd_invite(note: str) -> None:
 
 
 async def cmd_passkey_link(wanted: str) -> None:
+    settings.check()  # the link starts with PUBLIC_URL
     async with get_databases().sign_in() as sign_in:
         found = await find_person(sign_in, wanted)
         if len(found) != 1:

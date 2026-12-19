@@ -1,44 +1,12 @@
-// Client for the live pots API (/api/app). The same API the iPhone app and the
-// Apple Pay Shortcut use, so every call carries a device token.
+// Client for the live pots API (/api/app): the same API the iPhone app and the
+// Apple Pay Shortcut use. A browser's sign-in opens it too.
 
-const BASE = "/api/app";
-const TOKEN_KEY = "pots.deviceToken";
+import { request as call } from "./request";
 
-export function getToken(): string {
-  return localStorage.getItem(TOKEN_KEY) ?? "";
-}
+// Browsers used to keep a device token here. Signing in replaced it.
+if (typeof localStorage !== "undefined") localStorage.removeItem("pots.deviceToken");
 
-export function setToken(token: string): void {
-  if (token.trim()) localStorage.setItem(TOKEN_KEY, token.trim());
-  else localStorage.removeItem(TOKEN_KEY);
-}
-
-export class AuthError extends Error {}
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${getToken()}`,
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...(init?.headers || {}),
-    },
-  });
-  if (res.status === 401) {
-    throw new AuthError(
-      getToken() ? "This device token was not accepted" : "No device token set"
-    );
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    const detail = Array.isArray(body.detail)
-      ? body.detail.map((d: { msg: string }) => d.msg).join(", ")
-      : body.detail;
-    throw new Error(detail || `HTTP ${res.status}`);
-  }
-  if (res.status === 204) return undefined as T;
-  return res.json();
-}
+const request = <T>(path: string, init?: RequestInit) => call<T>(`/app${path}`, init);
 
 // The API sends money as decimal strings ("12.50") to keep pence exact.
 type Money = string | number;

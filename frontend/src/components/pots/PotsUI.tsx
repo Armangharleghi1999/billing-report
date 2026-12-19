@@ -6,7 +6,6 @@ import { Fig, gbp } from "../../ui/money";
 import { Link } from "react-router-dom";
 import { changeCategory, type Category } from "../../api/labelling";
 import {
-  AuthError,
   clearSplits,
   createPot,
   editPot,
@@ -418,19 +417,8 @@ export function MonthNav({
   );
 }
 
-/** Shown in place of a page when it can't load; asks for a device token when that's why. */
+/** Shown in place of a page when it can't load. */
 export function ErrorPanel({ error, onRetry }: { error: Error; onRetry?: () => void }) {
-  if (error instanceof AuthError) {
-    return (
-      <div className="panel empty">
-        <h3>Connect this browser</h3>
-        <p className="muted">{error.message}. Make a device token on the server and paste it in Setup.</p>
-        <Link className="btn pri" to="/live-setup">
-          Open Setup
-        </Link>
-      </div>
-    );
-  }
   return (
     <div className="panel empty">
       <h3>Couldn't load</h3>

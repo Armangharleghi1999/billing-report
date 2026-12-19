@@ -3,6 +3,10 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-route
 import { fetchStatus } from "./api/labelling";
 import { useLiveRefresh } from "./hooks/useLiveRefresh";
 import { fetchAccounts, timeAgo, type Account } from "./api/pots";
+import Join from "./auth/Join";
+import { Gate } from "./auth/Session";
+import SignIn from "./auth/SignIn";
+import YourData from "./auth/YourData";
 import Budgeting from "./pages/Budgeting";
 import Dashboard from "./pages/Dashboard";
 import LiveSetup from "./pages/pots/LiveSetup";
@@ -102,7 +106,26 @@ function NavItems({ toReview, onPick }: { toReview: number | null; onPick?: () =
   );
 }
 
+/** Sign Up, Sign in and the privacy notice are open to anyone; the rest is behind the gate. */
 export default function App() {
+  return (
+    <Routes>
+      <Route path="/join" element={<Join />} />
+      <Route path="/sign-in" element={<SignIn />} />
+      <Route path="/your-data" element={<YourData />} />
+      <Route
+        path="*"
+        element={
+          <Gate>
+            <Shell />
+          </Gate>
+        }
+      />
+    </Routes>
+  );
+}
+
+function Shell() {
   const toReview = useToReviewCount();
   const syncNote = useSyncNote();
   const [menu, setMenu] = useState(false);

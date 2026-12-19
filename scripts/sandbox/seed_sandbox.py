@@ -1,4 +1,8 @@
-"""Build a sandbox database of made-up data for trying the web app safely.
+"""Build sandbox accounts of made-up data for trying the web app safely.
+
+Two accounts: Alex, who owns the server and has used Pots for a year, and Sam,
+who has just started and is sharing with Robin. `add-person` only adds an owner
+to the first account, for trying the app on a copy of a database.
 
 Every name, amount and person here is invented. The data goes through the real
 sync path (a fake bank provider), so labelling, pots, To review and Apple Pay
@@ -42,7 +46,11 @@ os.environ["LUNCHFLOW_API_KEY"] = ""
 sys.path.insert(0, str(REPO / "backend"))
 
 from app.main import app  # noqa: E402
-from app.accounts.databases import get_databases  # noqa: E402
+from app.accounts.databases import Databases, get_databases  # noqa: E402
+from app.accounts.models import Account, Person  # noqa: E402
+from app.accounts.sessions import cookie_name, start_sign_in  # noqa: E402
+from app.accounts.setup import create_database, open_all  # noqa: E402
+from app.config import settings  # noqa: E402
 from app.services.lunchflow import ProviderAccount, ProviderTransaction  # noqa: E402
 from app.services.seed import apply_seed  # noqa: E402
 from app.services.sync import sync_all  # noqa: E402
@@ -60,7 +68,7 @@ SEED = {
         {"name": "Transport", "budget": 160, "categories": ["Transport"]},
         {"name": "Everything else", "budget": 300, "categories": [], "default": True},
     ],
-    "owner_names": ["Sam Taylor"],
+    "owner_names": ["Alex Taylor"],
     "merchants": [
         *({"list_id": k} for k in (
             "tesco", "sainsburys", "lidl", "waitrose", "pret", "costa", "greggs", "gails",
@@ -155,12 +163,56 @@ def build_transactions() -> list[ProviderTransaction]:
     return out
 
 
+async def add_owner(dbs: Databases, name: str) -> tuple[Account, Person]:
+    """The first account's owner, without a passkey: use "Sandbox: sign in as"."""
+    [account, *_] = await dbs.accounts()
+    async with dbs.sign_in() as sign_in_db:
+        person = Person(account_id=account.id, name=name, is_owner=True)
+        first = await sign_in_db.get(Account, account.id)
+        first.name = name
+        sign_in_db.add(person)
+        await sign_in_db.commit()
+    return account, person
+
+
+async def sign_in(dbs: Databases, person: Person) -> str:
+    async with dbs.sign_in() as sign_in_db:
+        secret = await start_sign_in(sign_in_db, person)
+        await sign_in_db.commit()
+    return secret
+
+
+async def add_sam(dbs: Databases) -> None:
+    """A second account with other pots and a fortnight of payments."""
+    sam = Account(name="Sam", database_file="accounts/sandbox-sam.db")
+    async with dbs.sign_in() as sign_in_db:
+        sign_in_db.add(sam)
+        await sign_in_db.flush()
+        sign_in_db.add_all([Person(account_id=sam.id, name=n) for n in ("Sam", "Robin")])
+        await sign_in_db.commit()
+    await create_database(dbs, sam)
+    recent = [t for t in build_transactions() if (TODAY - t.date).days < 14][::3]
+    async with dbs.session(sam) as session:
+        await apply_seed(session, {"pots": [{"name": "Groceries", "budget": 240},
+                                            {"name": "Transport", "budget": 90}]})
+        await sync_all(session, provider=FakeBank(recent), trigger="sandbox")
+    print("Second account: Sam and Robin,", len(recent), "payments")
+
+
+async def add_person() -> None:
+    dbs = get_databases()
+    await open_all(dbs)
+    await add_owner(dbs, "You")
+    await dbs.close()
+
+
 async def main() -> None:
-    for old in (DB_PATH, DB_PATH.with_name("sign-in.db")):
+    for old in (DB_PATH, DB_PATH.with_name("sign-in.db"), *DB_PATH.parent.glob("accounts/*")):
         old.unlink(missing_ok=True)
     async with app.router.lifespan_context(app):
         dbs = get_databases()
-        [account] = await dbs.accounts()
+        account, alex = await add_owner(dbs, "Alex")
+        cookies = {cookie_name(): await sign_in(dbs, alex)}
         async with dbs.session(account) as session:
             counts = await apply_seed(session, SEED)
             print("Seeded:", counts)
@@ -172,7 +224,8 @@ async def main() -> None:
         import httpx
 
         waiting = {"Pret A Manger", "Deliveroo", "Amazon", "Octopus Energy"}
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://sb") as api:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://sb", cookies=cookies,
+                                     headers={"Origin": settings.public_origin}) as api:
             review = (await api.get("/api/labelling/review")).json()
             for g in review["groups"]:
                 if g["suggested_category_id"] and g["name"] not in waiting:
@@ -190,8 +243,9 @@ async def main() -> None:
                              occurred_at=now - timedelta(hours=1))
             await session.commit()
             print("Taps: 2")
+        await add_sam(dbs)
     print("Sandbox ready:", DB_PATH)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(add_person() if sys.argv[1:] == ["add-person"] else main())

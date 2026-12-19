@@ -11,6 +11,7 @@ import "./styles/pots.css";
 import "./styles/review.css";
 import "./styles/dash.css";
 import "./styles/label.css";
+import "./styles/auth.css";
 import "./index.css";
 import { startTheme } from "./ui/theme";
 

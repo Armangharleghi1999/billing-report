@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchAccounts, getToken, postTap, refreshPots, setToken, timeAgo, type Account, type TapResponse } from "../../api/pots";
+import { fetchAccounts, postTap, refreshPots, timeAgo, type Account, type TapResponse } from "../../api/pots";
 import { ErrorPanel } from "../../components/pots/PotsUI";
 import { Icon } from "../../ui/Icon";
 import { usePhone } from "../../ui/media";
 import { Fig } from "../../ui/money";
 import { Page, Panel } from "../../ui/Page";
 
-/** Setup: linked accounts, this browser's device token, and a test tap. */
+/** Setup: linked accounts and a test tap. */
 export default function LiveSetup() {
   const phone = usePhone();
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [error, setError] = useState<Error | null>(null);
-  const [hasToken, setHasToken] = useState(!!getToken());
 
   const load = useCallback(async () => {
     try {
@@ -24,34 +23,15 @@ export default function LiveSetup() {
   }, []);
 
   useEffect(() => {
-    if (getToken()) load();
+    load();
   }, [load]);
 
-  const side = (
-    <>
-      <DeviceToken
-        onChange={async (saved) => {
-          setHasToken(saved);
-          if (saved) await load();
-          else {
-            setAccounts(null);
-            setError(null);
-          }
-        }}
-      />
-      {accounts && <TapTester accounts={accounts} />}
-    </>
-  );
+  const side = <>{accounts && <TapTester accounts={accounts} />}</>;
 
   const main = (
     <>
       {error ? (
         <ErrorPanel error={error} onRetry={load} />
-      ) : !hasToken ? (
-        <div className="panel empty">
-          <h3>Connect this browser</h3>
-          <p className="muted">Add a device token to see your accounts.</p>
-        </div>
       ) : !accounts ? (
         <p className="faint">Loading…</p>
       ) : (
@@ -189,65 +169,6 @@ function Accounts({ accounts, phone, onSynced }: { accounts: Account[]; phone: b
           </tbody>
         </table>
       )}
-    </Panel>
-  );
-}
-
-function DeviceToken({ onChange }: { onChange: (saved: boolean) => void }) {
-  const [value, setValue] = useState(getToken());
-  const [saved, setSaved] = useState(!!getToken());
-  const [note, setNote] = useState<string | null>(null);
-  const save = (v: string) => {
-    setToken(v);
-    const has = !!v.trim();
-    setSaved(has);
-    setNote(has ? "Saved in this browser." : "Removed from this browser.");
-    onChange(has);
-  };
-  return (
-    <Panel title="Device token">
-      <form
-        className="row-flex"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save(value);
-        }}
-      >
-        <input
-          className="input grow"
-          type="password"
-          placeholder="Paste a device token"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          autoComplete="off"
-          aria-label="Device token"
-        />
-        {saved && value === getToken() ? (
-          <button
-            className="btn"
-            type="button"
-            onClick={() => {
-              setValue("");
-              save("");
-            }}
-          >
-            Remove
-          </button>
-        ) : (
-          <button className="btn pri" type="submit">
-            Save
-          </button>
-        )}
-      </form>
-      {note && (
-        <p className="small in" role="status" style={{ margin: "8px 0 0" }}>
-          {note}
-        </p>
-      )}
-      <p className="note" style={{ margin: "10px 0 0" }}>
-        The pots API only answers registered devices. Make a token for this browser on the server, then paste it here. It is kept in this browser only.
-      </p>
-      <pre className="code">docker compose exec api python -m app.cli create-device "Firefox"</pre>
     </Panel>
   );
 }
