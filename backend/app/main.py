@@ -80,6 +80,25 @@ async def only_from_pots(request: Request, call_next):
     return await call_next(request)
 
 
+# Pages load only Pots' own files. Charts set styles as they draw.
+_POLICY = (
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+
+
+@app.middleware("http")
+async def safe_pages(request: Request, call_next):
+    response = await call_next(request)
+    # The API docs at /docs load their viewer from a CDN.
+    if not request.url.path.startswith(("/docs", "/redoc")):
+        response.headers["Content-Security-Policy"] = _POLICY
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "same-origin"
+    return response
+
+
 @app.middleware("http")
 async def note_changes(request: Request, call_next):
     """Any successful write moves the version the account's open web pages watch."""
@@ -143,8 +162,18 @@ def serve_web_app(app: FastAPI, dist: Path) -> None:
     from starlette.exceptions import HTTPException as StarletteHTTPException
     from starlette.requests import Request
 
-    app.mount("/assets", StaticFiles(directory=dist / "assets", check_dir=False), name="assets")
+    class BuiltFiles(StaticFiles):
+        """Their names change with their contents, so a browser can keep them."""
+
+        def file_response(self, *args, **kwargs):
+            response = super().file_response(*args, **kwargs)
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            return response
+
+    app.mount("/assets", BuiltFiles(directory=dist / "assets", check_dir=False), name="assets")
     root = dist.resolve()
+    # The same names every version: always ask whether they changed.
+    ask_first = {"Cache-Control": "no-cache"}
 
     @app.exception_handler(StarletteHTTPException)
     async def web_app_or_error(request: Request, exc: StarletteHTTPException):
@@ -154,9 +183,10 @@ def serve_web_app(app: FastAPI, dist: Path) -> None:
             return await http_exception_handler(request, exc)
         candidate = (root / path).resolve()
         if path and candidate.is_file() and root in candidate.parents:
-            return FileResponse(candidate)
+            kind = "application/manifest+json" if candidate.suffix == ".webmanifest" else None
+            return FileResponse(candidate, media_type=kind, headers=ask_first)
         # Client-side routes (/pots/3, /to-sort) all load the app shell.
-        return FileResponse(root / "index.html")
+        return FileResponse(root / "index.html", headers=ask_first)
 
 if (WEB_DIST / "index.html").is_file():
     serve_web_app(app, WEB_DIST)

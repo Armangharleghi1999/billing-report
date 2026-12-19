@@ -17,7 +17,10 @@ function resolve(a: Appearance): "light" | "night" {
 }
 
 export function applyTheme(): void {
-  document.documentElement.dataset.theme = resolve(getAppearance());
+  const theme = resolve(getAppearance());
+  document.documentElement.dataset.theme = theme;
+  // The bar a phone draws around the installed app matches the top bar (--side).
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "night" ? "#08070d" : "#2e2744");
 }
 
 export function setAppearance(a: Appearance): void {

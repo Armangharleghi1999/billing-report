@@ -17,6 +17,7 @@ import Labelling from "./pages/Labelling";
 import Settings from "./pages/Settings";
 import Transactions from "./pages/Transactions";
 import Upload from "./pages/Upload";
+import { UpdateBar } from "./pwa/UpdateBar";
 import { Icon, type IconName } from "./ui/Icon";
 import { Mark } from "./ui/marks";
 
@@ -109,19 +110,22 @@ function NavItems({ toReview, onPick }: { toReview: number | null; onPick?: () =
 /** Sign Up, Sign in and the privacy notice are open to anyone; the rest is behind the gate. */
 export default function App() {
   return (
-    <Routes>
-      <Route path="/join" element={<Join />} />
-      <Route path="/sign-in" element={<SignIn />} />
-      <Route path="/your-data" element={<YourData />} />
-      <Route
-        path="*"
-        element={
-          <Gate>
-            <Shell />
-          </Gate>
-        }
-      />
-    </Routes>
+    <>
+      <UpdateBar />
+      <Routes>
+        <Route path="/join" element={<Join />} />
+        <Route path="/sign-in" element={<SignIn />} />
+        <Route path="/your-data" element={<YourData />} />
+        <Route
+          path="*"
+          element={
+            <Gate>
+              <Shell />
+            </Gate>
+          }
+        />
+      </Routes>
+    </>
   );
 }
 
