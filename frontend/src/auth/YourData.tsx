@@ -24,7 +24,7 @@ export default function YourData() {
         </ul>
         <h2>Leaving</h2>
         <ul>
-          <li>Download everything, or delete your account, on the Account page. Deleting removes your file and your passkeys straight away.</li>
+          <li>Download everything, or delete your account, on the Account page. Deleting removes your file and your passkeys straight away. If the person who runs this Pots makes backups, a copy stays in those until they're replaced.</li>
         </ul>
       </div>
       <button className="btn block" onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign("/"))}>

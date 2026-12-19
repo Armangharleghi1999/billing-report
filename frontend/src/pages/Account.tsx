@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import {
   addPasskey,
   cancelLink,
+  deleteAccount,
+  EXPORT_URL,
   fetchAccount,
   fetchLinks,
   fetchPasskeys,
@@ -38,6 +40,7 @@ export default function Account() {
         <div className="settings-side">
           <People />
           <Plan />
+          <YourData />
         </div>
       </div>
     </Page>
@@ -303,6 +306,35 @@ function People() {
           <p style={{ marginTop: 0 }}>
             They're signed out straight away and can't get back in. Your pots and payments stay as they are. If their phone records Apple Pay taps, remove it in{" "}
             <Link to="/live-setup">Setup</Link> too.
+          </p>
+        </Confirm>
+      )}
+    </Panel>
+  );
+}
+
+function YourData() {
+  const [deleting, setDeleting] = useState(false);
+  const { data: people } = useLoaded(fetchPeople);
+  const others = people?.filter((p) => !p.is_you).map((p) => p.name) ?? [];
+  return (
+    <Panel title="Your data">
+      <p className="note" style={{ marginTop: 0 }}>
+        The download has your payments as a spreadsheet, and everything else in a database file. <Link to="/your-data">How Pots looks after your data</Link>
+      </p>
+      <div className="row-flex wrap">
+        <a className="btn" href={EXPORT_URL} download>
+          <Icon name="arrowIn" />
+          Download everything
+        </a>
+        <button className="btn ghost" onClick={() => setDeleting(true)}>
+          Delete account
+        </button>
+      </div>
+      {deleting && (
+        <Confirm title="Delete your account?" keep="Keep it" go="Delete account" working="Deleting…" type="delete" onClose={() => setDeleting(false)} onGo={() => deleteAccount().then(() => window.location.assign("/sign-in"))}>
+          <p style={{ marginTop: 0 }}>
+            Your pots, payments, bank connection and passkeys are deleted for good{others.length > 0 && `, for ${others.join(" and ")} too`}. Download everything first if you might want it.
           </p>
         </Confirm>
       )}

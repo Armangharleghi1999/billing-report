@@ -80,6 +80,13 @@ async def first_start_link(dbs: Databases) -> str | None:
     return url
 
 
+async def show_first_start_link(dbs: Databases) -> None:
+    if link := await first_start_link(dbs):
+        # Printed, not logged, so it shows whatever the log level is.
+        print("\nNobody can sign in to Pots yet. Open this link to set it up. "
+              f"It works once, for 24 hours:\n\n  {link}\n", flush=True)
+
+
 async def owner_of(sign_in: AsyncSession) -> Person | None:
     return (await sign_in.execute(
         select(Person).where(Person.is_owner).order_by(Person.created_at)

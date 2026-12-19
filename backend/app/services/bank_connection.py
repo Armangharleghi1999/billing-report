@@ -79,10 +79,11 @@ async def save_key(session: AsyncSession, key: str) -> None:
         "connected_at": datetime.now().isoformat(timespec="seconds"),
         "problem": None,
     })
-    await _retire_env_key(session)
+    await retire_env_key(session)
 
 
-async def _retire_env_key(session: AsyncSession) -> None:
+async def retire_env_key(session: AsyncSession) -> None:
+    """Stop using the key in .env, even though it's still there."""
     if settings.LUNCHFLOW_API_KEY and session.info.get("is_first"):
         await _put(session, ENV_KEY_DONE, hash_secret(settings.LUNCHFLOW_API_KEY))
 
@@ -93,7 +94,7 @@ async def forget_key(session: AsyncSession) -> None:
         await session.delete(setting)
     # What went wrong with a connection that's gone needs no fixing.
     await session.execute(update(BankAccount).values(last_sync_error=None))
-    await _retire_env_key(session)
+    await retire_env_key(session)
 
 
 async def is_connected(session: AsyncSession) -> bool:

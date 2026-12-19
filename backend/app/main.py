@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.accounts.context import WRITES, current_account
 from app.accounts.databases import close_databases, get_databases
-from app.accounts.invites import first_start_link
+from app.accounts.invites import show_first_start_link
 from app.accounts.models import Account
 from app.accounts.setup import open_all
 from app.config import settings
@@ -39,10 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     keep_queries_out()
     dbs = get_databases()
     await open_all(dbs)
-    if link := await first_start_link(dbs):
-        # Printed, not logged, so it shows whatever the log level is.
-        print("\nNobody can sign in to Pots yet. Open this link to set it up. "
-              f"It works once, for 24 hours:\n\n  {link}\n", flush=True)
+    await show_first_start_link(dbs)
 
     # Pull each account's payments from its own bank connection, on a timer
     stop = asyncio.Event()

@@ -4,12 +4,12 @@ except its money. Only a signed-in browser gets in; a phone's token doesn't."""
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import httpx
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, PlainSerializer, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.context import SignedIn, signed_in
@@ -24,7 +24,8 @@ from app.accounts.passkeys import (
     take_challenge,
 )
 from app.accounts.phones import create_phone
-from app.accounts.removal import remove_person
+from app.accounts.removal import remove_account, remove_person
+from app.accounts.sessions import clear_cookie
 from app.accounts.sign_up import existing_passkeys
 from app.config import settings
 from app.database import get_session
@@ -32,6 +33,8 @@ from app.labelling.live import relabel
 from app.labelling.pipeline import get_owner_names, set_owner_names
 from app.routers.auth import PASSKEY_REFUSED, Name, PersonOut, can_connect_bank, person_out
 from app.services import bank_connection
+from app.services.clock import local_today
+from app.services.export import export_zip
 from app.services.lunchflow import LunchFlowError
 from app.services.sync import sync_all
 
@@ -322,6 +325,44 @@ async def save_names(
     await session.commit()
     await relabel(session)
     return NamesBody(names=await get_owner_names(session))
+
+
+# --- your data ---------------------------------------------------------------------
+
+
+class DeleteIn(BaseModel):
+    confirm: Literal["delete"]
+
+
+@router.get("/export")
+async def download_everything(
+    who: SignedIn = Depends(signed_in), session: AsyncSession = Depends(get_session),
+    dbs: Databases = Depends(get_databases),
+) -> Response:
+    content = await export_zip(session, dbs.file_of(who.account))
+    return Response(content, media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="pots-{local_today()}.zip"',
+    })
+
+
+@router.delete("", status_code=204)
+async def delete_account(
+    body: DeleteIn, response: Response, who: SignedIn = Depends(signed_in),
+    dbs: Databases = Depends(get_databases),
+) -> None:
+    """Delete this account for everyone in it. It can't be undone."""
+    async with dbs.sign_in() as sign_in:
+        owner = await sign_in.scalar(select(Person).where(
+            Person.account_id == who.account.id, Person.is_owner).limit(1))
+        others = await sign_in.scalar(select(func.count()).select_from(Account).where(
+            Account.id != who.account.id))
+    if owner is not None and not who.person.is_owner:
+        raise HTTPException(403, f"Only {owner.name} can delete this account")
+    if owner is not None and others:
+        raise HTTPException(
+            409, "You look after this Pots for other people. Delete their accounts first.")
+    await remove_account(dbs, who.account)
+    clear_cookie(response)
 
 
 # --- your bank connection ----------------------------------------------------------

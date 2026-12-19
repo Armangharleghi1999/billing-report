@@ -30,6 +30,10 @@ def _engine(path: Path) -> AsyncEngine:
     )
 
 
+class AccountGone(RuntimeError):
+    """It was deleted. Opening its file now would make a new, empty one."""
+
+
 class Databases:
     """Every database of one server, all under one data folder."""
 
@@ -44,6 +48,8 @@ class Databases:
         self._engines: dict[str, AsyncEngine] = {}
         # Accounts whose file couldn't be opened at start-up.
         self.broken: set[str] = set()
+        # Accounts deleted since start-up.
+        self.gone: set[str] = set()
 
     async def create_sign_in_tables(self) -> None:
         async with self._sign_in_engine.begin() as conn:
@@ -58,6 +64,8 @@ class Databases:
         return path.parent if path == self.first_file else path.with_suffix("")
 
     def engine(self, account: Account) -> AsyncEngine:
+        if account.id in self.gone:
+            raise AccountGone(account.id)
         if account.id not in self._engines:
             self._engines[account.id] = _engine(self.file_of(account))
         return self._engines[account.id]

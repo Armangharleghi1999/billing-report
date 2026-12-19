@@ -44,6 +44,8 @@ const send = <T>(method: string, path: string, body?: unknown) =>
   request<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 export const fetchAccount = () => request<AccountInfo>("/account");
+export const EXPORT_URL = "/api/account/export";
+export const deleteAccount = () => send<void>("DELETE", "/account", { confirm: "delete" });
 export const renameMe = (name: string) => send<Person>("PATCH", "/account/me", { name });
 
 export const fetchPasskeys = () => request<PasskeyInfo[]>("/account/passkeys");

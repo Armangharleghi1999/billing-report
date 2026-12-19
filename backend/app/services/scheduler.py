@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 async def sync_every_account(dbs: Databases, trigger: str = "schedule") -> None:
     for account in await dbs.accounts():
-        if account.id in dbs.broken:
+        if account.id in dbs.broken or account.id in dbs.gone:
             continue
         try:
             async with dbs.session(account) as session:
