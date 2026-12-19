@@ -69,6 +69,25 @@ Chosen direction (14 Dec 2026): **Banknote** (design-packs/banknote.html). Bindi
 
 No real data may appear in design work. Mocks use synthetic GBP data modelled on `backend/seed.example.json` (Rent & bills £1,500, Groceries £400, Eating out £300, Transport £150, Everything else £200) and must be labelled as sample data.
 
+## Next Phase: Invited Users
+
+Decided 18 Dec 2026. Pots is to become an app other people can use. People the owner invites install it on iPhone or Android, or open it on the web, create an account, link their own UK banks and budget with pots. Updates reach them without effort.
+
+- **A hosted MVP comes first.** Today's app runs online for invited friends, with one database per account and bank data fetched on the owner's server. During this pilot the owner could read friends' data. The owner promises not to, and the privacy notice says so.
+- **Once strangers are invited, the owner can never read anyone's account data.** Before then Pots becomes end-to-end encrypted. Only each person holds the keys, the server stores and relays ciphertext, and bank sync, labelling, pots and the Dashboard run on each person's devices.
+- **Bank connection comes with Pots,** on a provider contract held by the company. Until it is signed, friends use statement uploads and Apple Pay taps, and their own Lunch Flow key if Lunch Flow allows it.
+- **The owner covers the costs at first.** Plans and subscriptions are built in from the start, and every account begins on the free plan.
+- **The banks that matter first** are Chase, Barclays, Amex, Monzo, Revolut, NatWest and Royal Bank of Scotland. Starling is out of scope for now.
+- **Pots are shared only by signing in to the same account.** An account can hold several people's passkeys, and nothing is shared between accounts.
+- **Every install has accounts, self-hosted ones too.** People sign in with a passkey, and no install runs without sign-in. An existing install's data becomes its first account.
+- **People join from an invite link, and Sign Up asks for a name only.** Pots holds no email addresses.
+- **A lost passkey is replaced through the owner,** who makes a one-time link that adds a new passkey for that person.
+- **A new account starts with five starter pots** (Rent & bills, Groceries, Eating out, Transport, Everything else) with their categories in them and every budget at £0.
+- **Apple Pay and Google Pay taps both count.**
+- **It starts with people the owner knows and may become a business.** A company, with Apple and Google developer accounts in its name, comes before strangers are invited.
+- **One cross-platform phone app** (React Native with Expo) for iPhone and Android follows the web MVP and replaces the SwiftUI screens. Widgets stay native, the budgeting engine is shared TypeScript, and iPhone figures use New York. The Python server is likely retired once that app matches it.
+- **The name will be "Pots: …" with a short tagline,** for example "Pots: Finances in one place", rather than Pots on its own. The name hasn't been researched yet.
+
 ## Product Principles
 
 1. What's left, right now, beats history: the live answer comes first.
