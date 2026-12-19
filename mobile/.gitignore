@@ -1,0 +1,16 @@
+# Made by Expo: npx expo prebuild writes these from app.config.ts
+/android/
+/ios/
+.expo/
+expo-env.d.ts
+
+# Builds and signing keys
+dist/
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
