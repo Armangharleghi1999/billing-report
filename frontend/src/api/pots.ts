@@ -290,6 +290,11 @@ export function timeAgo(iso: string | null): string {
   return `${Math.round(hours / 24)} days ago`;
 }
 
+/** "19 December 2026": for dates that may be in another year. */
+export function longDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
 export function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }

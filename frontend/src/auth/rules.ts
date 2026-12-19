@@ -57,7 +57,7 @@ export function passkeyProblem(error: unknown, doing: "making" | "using"): strin
   if (name === "NotAllowedError" || name === "AbortError") {
     return doing === "making" ? "No passkey was made. Try again." : "You weren't signed in. Try again.";
   }
-  if (name === "InvalidStateError") return "This device already has a passkey for Pots. Sign in with it instead.";
+  if (name === "InvalidStateError") return "This device already has a passkey for Pots.";
   if (name === "SecurityError") return "Passkeys don't work at this address.";
   return error instanceof Error && error.message ? error.message : "That didn't work. Try again.";
 }

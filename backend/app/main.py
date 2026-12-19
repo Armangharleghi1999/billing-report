@@ -13,6 +13,7 @@ from app.accounts.models import Account
 from app.accounts.setup import open_all
 from app.config import settings
 from app.routers import (
+    account,
     analytics,
     auth,
     budgets,
@@ -131,6 +132,7 @@ for module in (
 ):
     app.include_router(module.router, dependencies=[Depends(current_account)])
 app.include_router(auth.router)
+app.include_router(account.router)
 
 
 @app.get("/api/changes")

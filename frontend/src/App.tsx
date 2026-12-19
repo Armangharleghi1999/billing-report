@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { fetchStatus } from "./api/labelling";
 import { useLiveRefresh } from "./hooks/useLiveRefresh";
-import { fetchAccounts, timeAgo, type Account } from "./api/pots";
+import { fetchAccounts, timeAgo, type Account as BankAccount } from "./api/pots";
 import Join from "./auth/Join";
 import { Gate } from "./auth/Session";
 import SignIn from "./auth/SignIn";
 import YourData from "./auth/YourData";
+import Account from "./pages/Account";
 import Budgeting from "./pages/Budgeting";
 import Dashboard from "./pages/Dashboard";
 import LiveSetup from "./pages/pots/LiveSetup";
@@ -39,6 +40,7 @@ const navGroups: { label: string; items: { to: string; label: string; icon: Icon
       { to: "/budgeting", label: "Budgeting", icon: "budgeting" },
       { to: "/labelling", label: "Labelling", icon: "labelling" },
       { to: "/settings", label: "Settings", icon: "settings" },
+      { to: "/account", label: "Account", icon: "person" },
     ],
   },
 ];
@@ -68,7 +70,7 @@ function useToReviewCount(): number | null {
 
 /** "Chase synced 4 min ago": the most recently synced account. */
 function useSyncNote(): string | null {
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [accounts, setAccounts] = useState<BankAccount[] | null>(null);
   const location = useLocation();
   useEffect(() => {
     let stale = false;
@@ -199,6 +201,7 @@ function Shell() {
           <Route path="/labelling" element={<Labelling />} />
           <Route path="/rules" element={<Navigate to="/labelling" replace />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/account" element={<Account />} />
           <Route path="*" element={<Navigate to="/pots" replace />} />
         </Routes>
       </main>

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchAccounts, postTap, refreshPots, timeAgo, type Account, type TapResponse } from "../../api/pots";
 import { ErrorPanel } from "../../components/pots/PotsUI";
+import { OwnerNames } from "../../components/setup/OwnerNames";
+import { Phones } from "../../components/setup/Phones";
 import { Icon } from "../../ui/Icon";
 import { usePhone } from "../../ui/media";
 import { Fig } from "../../ui/money";
 import { Page, Panel } from "../../ui/Page";
 
-/** Setup: linked accounts and a test tap. */
+/** Setup: linked accounts, phones, the names on your accounts, and a test tap. */
 export default function LiveSetup() {
   const phone = usePhone();
   const [accounts, setAccounts] = useState<Account[] | null>(null);
@@ -26,7 +28,13 @@ export default function LiveSetup() {
     load();
   }, [load]);
 
-  const side = <>{accounts && <TapTester accounts={accounts} />}</>;
+  const side = (
+    <>
+      <Phones />
+      <OwnerNames />
+      {accounts && <TapTester accounts={accounts} />}
+    </>
+  );
 
   const main = (
     <>

@@ -21,3 +21,17 @@
 .door-words ul { margin: 0 0 22px; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
 .door-words h2 + ul { margin-bottom: 0; }
 .door-words ul:last-child { margin-bottom: 22px; }
+
+/* ---- Account, Setup and the owner's page ---- */
+.list-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--hair-2); }
+.list-row > .ic { color: var(--ink-3); }
+.list-row .btn.ghost { margin: 0 -8px 0 0; }
+.list-row .btn.ghost + .btn.ghost { margin-left: -4px; }
+.list-row + .note { margin-top: 12px; }
+.panel .note + .name-row, .panel .note + .list-row { margin-top: 8px; }
+.add-row { margin-top: 14px; }
+.name-row { margin-bottom: 8px; }
+.row-flex.wrap { flex-wrap: wrap; }
+.secret { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--ink-3); background: var(--card); }
+.secret .field { margin: 0; }
+.secret .note { margin: 8px 0 0; }
