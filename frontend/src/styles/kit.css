@@ -236,3 +236,9 @@ a.callout:hover, button.callout:hover { border-color: var(--ink-3); text-decorat
     content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%);
   }
 }
+
+/* ---- the ••• on a panel ---- */
+.more { position: relative; display: inline-flex; flex: none; margin-right: -8px; }
+.more-menu { top: calc(100% + 4px); right: 0; display: grid; padding: 4px; min-width: 168px; }
+.more-menu > [role="menuitem"] { border: 0; background: transparent; color: var(--ink); font: 500 14px var(--sans); text-align: left; padding: 9px 12px; border-radius: 2px; white-space: nowrap; cursor: pointer; }
+.more-menu > [role="menuitem"]:hover, .more-menu > [role="menuitem"]:focus-visible { background: var(--sel); }

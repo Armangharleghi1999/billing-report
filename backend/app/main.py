@@ -60,7 +60,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="Spending Visualiser",
+    title="Pots",
     version="0.1.0",
     lifespan=lifespan,
 )

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { getGraphVisibility } from "../hooks/useGraphSettings";
+import { Link } from "react-router-dom";
+import { getGraphVisibility, GRAPH_ITEMS, setGraphVisible, type GraphId } from "../hooks/useGraphSettings";
 import {
   fetchCategoryDrilldown,
   fetchImportHistory,
@@ -19,6 +20,7 @@ import CategoryPieChart from "../components/charts/CategoryPieChart";
 import SpendingFlowChart from "../components/charts/SpendingFlow";
 import { useFetch } from "../hooks/useFetch";
 import { Icon } from "../ui/Icon";
+import { MoreMenu } from "../ui/MoreMenu";
 import { inkAt, PotKey, repeats, usePotOrder, type InkPot } from "../ui/ink";
 import { Lines, niceScale, Stack, useWidth, type Series } from "../ui/marks";
 import { usePhone } from "../ui/media";
@@ -90,16 +92,19 @@ function Measured({ children, className }: { children: (w: number) => React.Reac
 }
 
 /** A panel that can be folded away; for the detailed charts below the main ones. */
-function Fold({ title, children, defaultOpen = false }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
+function Fold({ title, children, menu }: { title: string; children: React.ReactNode; menu: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
     <Panel
       title={title}
       extra={
-        <button className="btn sm ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <Icon name={open ? "chevronD" : "chevronR"} />
-          {open ? "Hide" : "Show"}
-        </button>
+        <>
+          <button className="btn sm ghost" aria-expanded={open} aria-label={`${open ? "Close" : "Open"} ${title}`} onClick={() => setOpen((o) => !o)}>
+            <Icon name={open ? "chevronD" : "chevronR"} />
+            {open ? "Close" : "Open"}
+          </button>
+          {menu}
+        </>
       }
       bodyClass={open ? "pb" : null}
     >
@@ -122,7 +127,16 @@ interface PotSeries {
 
 /** Each month stacked by pot, a pot month by month, in and out, merchants, what was saved. */
 export default function Dashboard() {
-  const graphs = getGraphVisibility();
+  const [graphs, setGraphs] = useState(getGraphVisibility);
+  const [justHidden, setJustHidden] = useState<GraphId | null>(null);
+  const show = (id: GraphId, visible: boolean) => {
+    setGraphVisible(id, visible);
+    setGraphs(getGraphVisibility());
+    setJustHidden(visible ? null : id);
+  };
+  const labelOf = (id: GraphId) => GRAPH_ITEMS.find((g) => g.id === id)!.label;
+  /** The ••• on a graph: hide it here, rather than in Settings. */
+  const menu = (id: GraphId, title: string = labelOf(id)) => <MoreMenu label={title} items={[{ label: "Hide this graph", onSelect: () => show(id, false) }]} />;
   const phone = usePhone();
   const [preset, setPreset] = useState<Preset>("12m");
   const [startDate, setStartDate] = useState(() => presetRange("12m").start);
@@ -260,7 +274,8 @@ export default function Dashboard() {
           all: true,
         };
   const showDrill = graphs.pot_drilldown && series.length > 0;
-  const showYear = graphs.monthly_spend || graphs.pot_drilldown;
+  const showYear = graphs.year_summary;
+  const allHidden = !Object.values(graphs).some(Boolean);
 
   return (
     <Page title="Dashboard" sub={rangeLabel} actions={actions}>
@@ -275,6 +290,18 @@ export default function Dashboard() {
         </div>
       )}
 
+      {justHidden && (
+        <div className="toast" role="status">
+          {labelOf(justHidden)} is hidden. You can bring it back in Settings.
+          <button className="btn sm" onClick={() => show(justHidden, true)}>
+            Undo
+          </button>
+          <button className="btn sm ghost icon" aria-label="Dismiss" onClick={() => setJustHidden(null)}>
+            <Icon name="x" />
+          </button>
+        </div>
+      )}
+
       {!monthly || !inOut ? (
         <p className="faint">Loading…</p>
       ) : months.length === 0 ? (
@@ -282,20 +309,30 @@ export default function Dashboard() {
           <h3>Nothing to show yet</h3>
           <p className="muted">Once payments come in from a bank or a statement, each month appears here.</p>
         </div>
+      ) : allHidden ? (
+        <div className="panel empty">
+          <h3>Every graph is hidden</h3>
+          <p className="muted">
+            Choose which ones to show in <Link to="/settings">Settings</Link>.
+          </p>
+        </div>
       ) : (
         <div className="dash">
           {graphs.monthly_spend && (
             <Panel
               title="Each month"
               extra={
-                !phone && !crowded && <span className="dash-legend">
-                  {series.map((p, i) => (
-                    <button key={p.name} className={`cat plain-btn ${i === sel ? "on" : ""}`} aria-pressed={i === sel} onClick={() => pick(i)}>
-                      <PotKey index={p.index} />
-                      {p.name}
-                    </button>
-                  ))}
-                </span>
+                <>
+                  {!phone && !crowded && <span className="dash-legend">
+                    {series.map((p, i) => (
+                      <button key={p.name} className={`cat plain-btn ${i === sel ? "on" : ""}`} aria-pressed={i === sel} onClick={() => pick(i)}>
+                        <PotKey index={p.index} />
+                        {p.name}
+                      </button>
+                    ))}
+                  </span>}
+                  {menu("monthly_spend")}
+                </>
               }
               bodyClass="pb chart-pb"
             >
@@ -334,13 +371,14 @@ export default function Dashboard() {
 
           {(showDrill || showYear) && (
             <div className={`dash-row drill ${showDrill ? "" : "solo"}`}>
-              {showDrill && <PotDrill key={pot.name} pot={pot} months={months} labels={labels} every={every} start={s} end={e} phone={phone} />}
+              {showDrill && <PotDrill key={pot.name} pot={pot} months={months} labels={labels} every={every} start={s} end={e} phone={phone} menu={menu("pot_drilldown", pot.name)} />}
               {showYear && (
                 <YearPanel
                   inOut={inOutShown}
                   months={inOutMonths}
                   totals={totals.filter((_, i) => inOutMonths.includes(months[i]))}
                   budget={budgetTotal}
+                  menu={menu("year_summary")}
                 />
               )}
             </div>
@@ -348,15 +386,15 @@ export default function Dashboard() {
 
           {(graphs.income_vs_expenses || graphs.spending_by_category) && (
             <div className="dash-row two">
-              {graphs.income_vs_expenses && <InAndOut inOut={inOutShown} labels={inOutMonths.map(monthShort)} months={inOutMonths} every={every} />}
-              {graphs.spending_by_category && <WhereItWent series={series} months={months} inOut={inOut ?? []} />}
+              {graphs.income_vs_expenses && <InAndOut inOut={inOutShown} labels={inOutMonths.map(monthShort)} months={inOutMonths} every={every} menu={menu("income_vs_expenses")} />}
+              {graphs.spending_by_category && <WhereItWent series={series} months={months} inOut={inOut ?? []} menu={menu("spending_by_category")} />}
             </div>
           )}
 
           {(graphs.top_merchants || graphs.unspent_money) && (
             <div className="dash-row two rev">
               {graphs.top_merchants && (
-                <Panel title="Top merchants">
+                <Panel title="Top merchants" extra={menu("top_merchants")}>
                   {(merchants ?? []).length === 0 ? (
                     <p className="note">No merchants in these months.</p>
                   ) : (
@@ -377,20 +415,20 @@ export default function Dashboard() {
                   )}
                 </Panel>
               )}
-              {graphs.unspent_money && <SavedEach inOut={inOutShown} months={inOutMonths} />}
+              {graphs.unspent_money && <SavedEach inOut={inOutShown} months={inOutMonths} menu={menu("unspent_money")} />}
             </div>
           )}
 
-          {graphs.spending_by_category && (
-            <Fold title="Spending by category">
+          {graphs.category_rings && (
+            <Fold title="Spending by category" menu={menu("category_rings")}>
               <CategoryPieChart startDate={s} endDate={e} />
             </Fold>
           )}
           {graphs.spending_flow && (
-            <Fold title="Spending flow">{spendingFlow ? <SpendingFlowChart data={spendingFlow} /> : <p className="faint">Loading…</p>}</Fold>
+            <Fold title="Spending flow" menu={menu("spending_flow")}>{spendingFlow ? <SpendingFlowChart data={spendingFlow} /> : <p className="faint">Loading…</p>}</Fold>
           )}
           {graphs.category_month_table && (
-            <Fold title="Categories by month, last 3 months">
+            <Fold title="Categories by month, last 3 months" menu={menu("category_month_table")}>
               <CategoryMonthTable data={categoryTableData ?? []} onDataChanged={refetchCategoryTable} />
             </Fold>
           )}
@@ -444,6 +482,7 @@ function PotDrill({
   start,
   end,
   phone,
+  menu,
 }: {
   pot: PotSeries;
   months: string[];
@@ -452,6 +491,7 @@ function PotDrill({
   start?: string;
   end?: string;
   phone: boolean;
+  menu: React.ReactNode;
 }) {
   const [view, setView] = useState<"total" | "items">("total");
   const [cat, setCat] = useState<string | null>(null);
@@ -521,6 +561,7 @@ function PotDrill({
         </span>
       }
       extra={
+        <>
         <div className="seg sm" role="radiogroup" aria-label="Show">
           {(
             [
@@ -533,6 +574,8 @@ function PotDrill({
             </button>
           ))}
         </div>
+        {menu}
+        </>
       }
     >
       <div className="drill-chips">
@@ -637,7 +680,7 @@ function useCatVals(cat: string | null, months: string[], start?: string, end?: 
   return vals;
 }
 
-function YearPanel({ inOut, months, totals, budget }: { inOut: IncomeVsExpenses[]; months: string[]; totals: number[]; budget: number | null }) {
+function YearPanel({ inOut, months, totals, budget, menu }: { inOut: IncomeVsExpenses[]; months: string[]; totals: number[]; budget: number | null; menu: React.ReactNode }) {
   const n = inOut.length || 1;
   const saved = sum(inOut.map((r) => Number(r.income) - Number(r.expenses)));
   const out = inOut.map((r) => Number(r.expenses));
@@ -646,7 +689,7 @@ function YearPanel({ inOut, months, totals, budget }: { inOut: IncomeVsExpenses[
   const over = budget != null ? totals.filter((t) => t > budget).length : null;
   const title = months.length > 0 && months[0].slice(0, 4) === months[months.length - 1].slice(0, 4) && months[0].endsWith("-01") ? "The year so far" : "These months";
   return (
-    <Panel title={title}>
+    <Panel title={title} extra={menu}>
       <div className="year-top">
         <div>
           <div className="faint small">Saved</div>
@@ -695,7 +738,7 @@ function YearPanel({ inOut, months, totals, budget }: { inOut: IncomeVsExpenses[
   );
 }
 
-function InAndOut({ inOut, labels, months, every }: { inOut: IncomeVsExpenses[]; labels: string[]; months: string[]; every: number }) {
+function InAndOut({ inOut, labels, months, every, menu }: { inOut: IncomeVsExpenses[]; labels: string[]; months: string[]; every: number; menu: React.ReactNode }) {
   const by = new Map(inOut.map((r) => [r.month, r]));
   const inVals = months.map((m) => (by.has(m) ? Number(by.get(m)!.income) : 0));
   const outVals = months.map((m) => Number(by.get(m)?.expenses ?? 0));
@@ -705,16 +748,19 @@ function InAndOut({ inOut, labels, months, every }: { inOut: IncomeVsExpenses[];
     <Panel
       title="In and out"
       extra={
-        <span className="dash-legend">
-          <span className="cat">
-            <i className="pk" style={{ color: "var(--in)" }} />
-            In
+        <>
+          <span className="dash-legend">
+            <span className="cat">
+              <i className="pk" style={{ color: "var(--in)" }} />
+              In
+            </span>
+            <span className="cat">
+              <i className="pk" style={{ color: "var(--ink)" }} />
+              Out
+            </span>
           </span>
-          <span className="cat">
-            <i className="pk" style={{ color: "var(--ink)" }} />
-            Out
-          </span>
-        </span>
+          {menu}
+        </>
       }
     >
       <Measured>
@@ -740,7 +786,7 @@ function InAndOut({ inOut, labels, months, every }: { inOut: IncomeVsExpenses[];
   );
 }
 
-function WhereItWent({ series, months, inOut }: { series: PotSeries[]; months: string[]; inOut: IncomeVsExpenses[] }) {
+function WhereItWent({ series, months, inOut, menu }: { series: PotSeries[]; months: string[]; inOut: IncomeVsExpenses[]; menu: React.ReactNode }) {
   // The last whole month, or the only month there is.
   const now = new Date();
   const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -753,7 +799,7 @@ function WhereItWent({ series, months, inOut }: { series: PotSeries[]; months: s
   const saved = Math.max(0, income - sum(spent.map((x) => x.v)));
   if (!month) return null;
   return (
-    <Panel title={`Where ${monthLong(month).split(" ")[0]}'s money went`}>
+    <Panel title={`Where ${monthLong(month).split(" ")[0]}'s money went`} extra={menu}>
       <div className="went-bar" role="img" aria-label={spent.map((x) => `${x.p.name} ${gbp(x.v, { whole: true })}`).join(", ") + (saved > 0 ? `, saved ${gbp(saved, { whole: true })}` : "")}>
         {spent.map((x) => (
           <span key={x.p.name} style={{ flex: x.v, background: x.p.ink }} />
@@ -789,7 +835,7 @@ function WhereItWent({ series, months, inOut }: { series: PotSeries[]; months: s
   );
 }
 
-function SavedEach({ inOut, months }: { inOut: IncomeVsExpenses[]; months: string[] }) {
+function SavedEach({ inOut, months, menu }: { inOut: IncomeVsExpenses[]; months: string[]; menu: React.ReactNode }) {
   const by = new Map(inOut.map((r) => [r.month, r]));
   const vals = months.map((m) => {
     const r = by.get(m);
@@ -799,7 +845,7 @@ function SavedEach({ inOut, months }: { inOut: IncomeVsExpenses[]; months: strin
   const show = months.length > 14 ? months.slice(-14) : months;
   const off = months.length - show.length;
   return (
-    <Panel title="Saved each month">
+    <Panel title="Saved each month" extra={menu}>
       <div className="saved-bars" role="img" aria-label={show.map((m, i) => `${monthShort(m)} ${gbp(vals[i + off], { whole: true })}`).join(", ")}>
         {show.map((m, k) => {
           const v = vals[k + off];

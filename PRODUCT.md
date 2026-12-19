@@ -48,7 +48,7 @@ Terminology to keep: pot, To review, money in, Apple Pay tap, pending, on pace /
 
 ## Brand Commitments
 
-The pots concept and its vocabulary are binding. The app name ("Spending Visualiser" on web, "Pots" on iPhone) and current copy style are open to change.
+The pots concept and its vocabulary are binding. The app is called "Pots" everywhere.
 
 Chosen direction (14 Dec 2026): **Banknote** (design-packs/banknote.html). Binding until the user says otherwise:
 - **Simple, like the budgeting it provides.** Simple words, simple visuals, as little text as possible. No sentence may repeat what a figure, bar or label on the same screen already says; no legend where the visual is obvious.
