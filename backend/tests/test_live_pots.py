@@ -16,7 +16,7 @@ from app.accounts.state import forget_state
 from app.config import settings
 from app.models.transaction import Transaction
 from app.labelling.live import relabel
-from app.services.device_auth import create_device
+from tests.phones import create_device
 from app.services.lunchflow import (
     LunchFlowClient,
     LunchFlowError,

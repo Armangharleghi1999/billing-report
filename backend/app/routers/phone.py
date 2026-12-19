@@ -1,6 +1,6 @@
 """API for the iPhone app and the Apple Pay Shortcut.
 
-Every route needs a device token (see app/services/device_auth.py).
+A phone signs in with its token (see app/accounts/phones.py).
 
 GET  /api/app/review, /api/app/categories and the confirm / label routes are
 the web app's To review (app/routers/labelling.py) for the phone.
@@ -47,7 +47,6 @@ from app.routers import labelling_rules as web_rules
 from app.routers.categories import CategoryOut
 from app.routers.categories import _full as all_categories
 from app.services.clock import local_today
-from app.services.device_auth import require_device
 from app.services.pots import (
     PotMap,
     compute_month,
@@ -65,9 +64,7 @@ from app.services.sources import (
 from app.services.sync import seconds_since_last_sync, sync_all
 from app.services.taps import record_tap
 
-router = APIRouter(
-    prefix="/api/app", tags=["phone"], dependencies=[Depends(require_device)]
-)
+router = APIRouter(prefix="/api/app", tags=["phone"])
 
 ZERO = Decimal(0)
 

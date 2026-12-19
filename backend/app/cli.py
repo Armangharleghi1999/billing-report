@@ -3,9 +3,9 @@
 Commands about payments, pots and labels work on the first account, unless
 --account gives another one's name or id.
 
-create-device NAME      Create a device token for the phone (shown once)
-list-devices            Show devices
-revoke-device ID        Revoke a device token
+create-device NAME      Create a token for a phone (shown once)
+list-devices            Show phones
+revoke-device ID        Revoke a phone's token
 lunchflow-check         Show linked accounts and recent transactions, to
                         confirm the connection and the +/- sign convention
 sync                    Pull from Lunch Flow now
@@ -43,11 +43,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.databases import close_databases, get_databases
-from app.accounts.models import Account
+from app.accounts.models import Account, PhoneToken
+from app.accounts.phones import create_phone
 from app.accounts.setup import open_all
-from app.models.device import Device
 from app.services.clock import local_today
-from app.services.device_auth import create_device
 from app.services.seed import apply_seed_file
 from app.services.sync import get_provider, sync_all
 
@@ -93,29 +92,31 @@ def _session() -> AsyncSession:
 
 
 async def cmd_create_device(name: str) -> None:
-    async with _session() as session:
-        device, token = await create_device(session, name)
-        await session.commit()
-    print(f"Device {device.id} ({name}) created. Token, shown only once:\n\n{token}\n")
+    async with get_databases().sign_in() as sign_in:
+        phone, token = await create_phone(sign_in, _chosen().id, name)
+        await sign_in.commit()
+    print(f"Phone {phone.id} ({name}) added. Token, shown only once:\n\n{token}\n")
     print("Put it in the iPhone app and the Apple Pay Shortcut as:")
     print(f"  Authorization: Bearer {token}")
 
 
 async def cmd_list_devices() -> None:
-    async with _session() as session:
-        for d in (await session.execute(select(Device))).scalars():
-            state = "revoked" if d.revoked else "active"
-            print(f"{d.id}\t{d.name}\t{state}\tlast seen {d.last_seen_at}")
+    async with get_databases().sign_in() as sign_in:
+        for p in (await sign_in.execute(
+            select(PhoneToken).where(PhoneToken.account_id == _chosen().id)
+        )).scalars():
+            state = "revoked" if p.revoked else "active"
+            print(f"{p.id}\t{p.name}\t{state}\tlast seen {p.last_seen_at}")
 
 
-async def cmd_revoke_device(device_id: int) -> None:
-    async with _session() as session:
-        device = await session.get(Device, device_id)
-        if device is None:
-            sys.exit(f"No device {device_id}")
-        device.revoked = True
-        await session.commit()
-    print(f"Revoked device {device_id}")
+async def cmd_revoke_device(phone_id: int) -> None:
+    async with get_databases().sign_in() as sign_in:
+        phone = await sign_in.get(PhoneToken, phone_id)
+        if phone is None or phone.account_id != _chosen().id:
+            sys.exit(f"No phone {phone_id}")
+        phone.revoked = True
+        await sign_in.commit()
+    print(f"Revoked phone {phone_id}")
 
 
 async def cmd_lunchflow_check() -> None:

@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.device_auth import create_device
+from tests.phones import create_device
 from app.services.pots import compute_month
 from app.services.seed import apply_seed
 from app.services.sync import sync_all

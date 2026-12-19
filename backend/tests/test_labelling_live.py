@@ -519,7 +519,7 @@ async def test_phone_to_review_shows_and_confirms_the_same_groups(
     client, live: AsyncSession
 ) -> None:
     # Arrange: two payments from a list brand, waiting as a suggestion
-    from app.services.device_auth import create_device
+    from tests.phones import create_device
 
     first, second = await _add(live, [
         (date(2026, 11, 2), "GREGGS 1234 LONDON", "2.50"),

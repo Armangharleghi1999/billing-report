@@ -22,14 +22,14 @@ from app.models import Base
 
 
 @pytest_asyncio.fixture
-async def db_session() -> AsyncGenerator[AsyncSession, None]:
+async def db_session(dbs: Databases) -> AsyncGenerator[AsyncSession, None]:
     """Create an in-memory SQLite database for testing."""
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
     session_factory = async_sessionmaker(
-        engine, class_=AsyncSession, expire_on_commit=False, info={"account_id": "test"}
+        engine, class_=AsyncSession, expire_on_commit=False, info={"account_id": "test", "dbs": dbs}
     )
     async with session_factory() as session:
         yield session

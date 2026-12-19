@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text
 
 from app.accounts.databases import Databases
 from app.accounts.models import Account
+from app.accounts.phones import copy_old_devices
 from app.labelling.categories import ensure_categories
 from app.labelling.live import LIVE_KEY, live_since, switch_if_needed
 from app.models import Base
@@ -126,6 +127,7 @@ async def open_all(dbs: Databases, switch: bool = True) -> None:
     for account in await dbs.accounts():
         try:
             await upgrade_database(dbs, account, switch)
+            await copy_old_devices(dbs, account)
         except Exception:
             # One damaged file must not keep everyone else out.
             logger.exception("Account %s can't be opened", account.id)
