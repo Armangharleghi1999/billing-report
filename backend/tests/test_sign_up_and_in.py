@@ -30,7 +30,7 @@ from tests.soft_passkey import SoftPasskey
 PUBLIC = {
     "/api/health", "/api/auth/me", "/api/auth/invite", "/api/auth/sign-up/options",
     "/api/auth/sign-up", "/api/auth/sign-in/options", "/api/auth/sign-in",
-    "/api/auth/dev-sign-in", "/api/auth/sign-out",
+    "/api/auth/dev-sign-in", "/api/auth/sign-out", "/api/auth/phone",
 }
 
 

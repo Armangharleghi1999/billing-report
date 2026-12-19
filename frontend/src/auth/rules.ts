@@ -61,3 +61,16 @@ export function passkeyProblem(error: unknown, doing: "making" | "using"): strin
   if (name === "SecurityError") return "Passkeys don't work at this address.";
   return error instanceof Error && error.message ? error.message : "That didn't work. Try again.";
 }
+
+/** What the phone app put in the address when it opened this page; null if it didn't. */
+export function phoneAsking(search: string): { challenge: string; name: string } | null {
+  const asked = new URLSearchParams(search);
+  const challenge = asked.get("challenge") ?? "";
+  if (!/^[A-Za-z0-9_-]{43}$/.test(challenge)) return null;
+  return { challenge, name: (asked.get("name") ?? "").trim().slice(0, 40) || "Your phone" };
+}
+
+/** Opens the app again. Always the app's own address, never one from the link. */
+export function phoneReturn(code: string): string {
+  return `pots://signed-in?code=${encodeURIComponent(code)}`;
+}

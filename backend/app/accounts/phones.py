@@ -43,6 +43,15 @@ async def account_for_token(sign_in: AsyncSession, token: str) -> Account | None
     return await sign_in.get(Account, phone.account_id)
 
 
+async def forget_phone(sign_in: AsyncSession, token: str) -> None:
+    """The phone signed out: its token opens nothing from now on."""
+    phone = (await sign_in.execute(select(PhoneToken).where(
+        PhoneToken.token_hash == hash_secret(token)))).scalar_one_or_none()
+    if phone is not None:
+        phone.revoked = True
+        await sign_in.commit()
+
+
 async def copy_old_devices(dbs: Databases, account: Account) -> int:
     """Carry over tokens made before accounts, so the owner's phone keeps working."""
     async with dbs.session(account) as session:

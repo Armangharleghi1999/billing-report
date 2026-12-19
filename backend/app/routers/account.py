@@ -12,6 +12,7 @@ from pydantic import BaseModel, PlainSerializer, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.accounts import phone_codes
 from app.accounts.context import SignedIn, signed_in
 from app.accounts.databases import Databases, get_databases
 from app.accounts.invites import make_invite
@@ -95,6 +96,15 @@ class PhoneOut(BaseModel):
 
 class NewPhoneOut(PhoneOut):
     token: str
+
+
+class PhoneCodeIn(NameIn):
+    # SHA-256 of the app's secret, as unpadded base64url
+    challenge: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43}$")]
+
+
+class PhoneCodeOut(BaseModel):
+    code: str
 
 
 class NamesBody(BaseModel):
@@ -294,6 +304,14 @@ async def add_phone(
         await sign_in.commit()
     return NewPhoneOut(id=phone.id, name=phone.name, created_at=phone.created_at,
                        last_seen_at=None, token=token)
+
+
+@router.post("/phone-codes", response_model=PhoneCodeOut)
+async def let_phone_in(body: PhoneCodeIn, who: SignedIn = Depends(signed_in)) -> PhoneCodeOut:
+    """Yes to the phone app that opened this browser. It swaps the code for a token."""
+    return PhoneCodeOut(code=phone_codes.make_code(
+        account_id=who.account.id, person_id=who.person.id, phone_name=body.name,
+        challenge=body.challenge))
 
 
 @router.delete("/phones/{phone_id}", status_code=204)

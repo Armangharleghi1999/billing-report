@@ -12,10 +12,12 @@ import re
 from decimal import Decimal
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.accounts.databases import Databases, get_databases
+from app.accounts.phones import forget_phone
 from app.config import settings
 from app.database import get_session
 from app.models.bank_account import BankAccount
@@ -558,6 +560,18 @@ async def set_pot_budget(
     await save_budgets(session, _editable_month(None), {pot_id: body.monthly_budget})
     await session.commit()
     return await build_pots(session, None)
+
+
+@router.delete("/this-phone", status_code=204)
+async def sign_this_phone_out(
+    request: Request, dbs: Databases = Depends(get_databases)
+) -> None:
+    """The app signing itself out. Its token was checked on the way in."""
+    token = request.headers.get("authorization", "").partition(" ")[2].strip()
+    if not token:
+        raise HTTPException(400, "Only a phone can sign itself out")
+    async with dbs.sign_in() as sign_in:
+        await forget_phone(sign_in, token)
 
 
 @router.get("/accounts", response_model=list[AccountOut])

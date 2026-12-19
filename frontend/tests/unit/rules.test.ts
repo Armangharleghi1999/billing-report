@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSignUp, inviteCode, joinWords, pageAfterSignIn, pageAfterSignUp, passkeyProblem, signInPath } from "../../src/auth/rules";
+import { canSignUp, inviteCode, joinWords, pageAfterSignIn, pageAfterSignUp, passkeyProblem, phoneAsking, phoneReturn, signInPath } from "../../src/auth/rules";
 
 const named = (name: string, message = "browser words") => Object.assign(new Error(message), { name });
 
@@ -62,5 +62,23 @@ describe("Sign Up", () => {
 
   it("passes on what the server said", () => {
     expect(passkeyProblem(new Error("That passkey didn't work. Try again."), "using")).toBe("That passkey didn't work. Try again.");
+  });
+});
+
+describe("signing in on the phone app", () => {
+  const challenge = "a".repeat(43);
+
+  it("reads what the app asked for, and gives a nameless phone a name", () => {
+    expect(phoneAsking(`?challenge=${challenge}&name=Sam%27s%20Pixel`)).toEqual({ challenge, name: "Sam's Pixel" });
+    expect(phoneAsking(`?challenge=${challenge}`)?.name).toBe("Your phone");
+  });
+
+  it("asks nothing when the page wasn't opened by the app", () => {
+    expect(phoneAsking("")).toBeNull();
+    expect(phoneAsking("?challenge=too-short")).toBeNull();
+  });
+
+  it("only ever goes back to the app itself", () => {
+    expect(phoneReturn("a/b?c")).toBe("pots://signed-in?code=a%2Fb%3Fc");
   });
 });

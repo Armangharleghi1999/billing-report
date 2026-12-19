@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, StringConstraints
 from sqlalchemy import select
 
-from app.accounts import rate_limit
+from app.accounts import phone_codes, rate_limit
 from app.accounts.context import SignedIn, signed_in
 from app.accounts.databases import Databases, get_databases
 from app.accounts.invites import InviteGone, open_invite
@@ -21,6 +21,7 @@ from app.accounts.passkeys import (
     sign_in_options,
     take_challenge,
 )
+from app.accounts.phones import create_phone
 from app.accounts.sessions import (
     clear_cookie,
     cookie_name,
@@ -95,6 +96,17 @@ class SignInIn(BaseModel):
 class SignedUpOut(BaseModel):
     person: PersonOut
     kind: str
+
+
+class PhoneSignIn(BaseModel):
+    code: str
+    # The secret the app kept to itself; its hash went with the person to the browser
+    verifier: str
+
+
+class PhoneSignedIn(BaseModel):
+    token: str
+    name: str
 
 
 class DevSignIn(BaseModel):
@@ -216,6 +228,21 @@ async def dev_sign_in(
         await sign_in.commit()
     set_cookie(response, secret)
     return person_out(person)
+
+
+@router.post("/phone", response_model=PhoneSignedIn)
+async def sign_in_phone(
+    body: PhoneSignIn, dbs: Databases = Depends(get_databases)
+) -> PhoneSignedIn:
+    """The app swaps the browser's code for its own token. See phone_codes.py."""
+    waiting = phone_codes.take_code(body.code, body.verifier)
+    async with dbs.sign_in() as sign_in:
+        person = await sign_in.get(Person, waiting.person_id) if waiting else None
+        if waiting is None or person is None or person.account_id != waiting.account_id:
+            raise HTTPException(410, "That sign-in has run out. Try again.")
+        _, token = await create_phone(sign_in, waiting.account_id, waiting.phone_name)
+        await sign_in.commit()
+    return PhoneSignedIn(token=token, name=person.name)
 
 
 @router.post("/sign-out", status_code=204)

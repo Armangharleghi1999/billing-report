@@ -6,6 +6,7 @@ import { fetchAccounts, timeAgo, type Account as BankAccount } from "./api/pots"
 import Join from "./auth/Join";
 import { Gate, usePerson } from "./auth/Session";
 import SignIn from "./auth/SignIn";
+import PhoneSignIn from "./auth/PhoneSignIn";
 import YourData from "./auth/YourData";
 import Account from "./pages/Account";
 import Budgeting from "./pages/Budgeting";
@@ -124,6 +125,14 @@ export default function App() {
         <Route path="/join" element={<Join />} />
         <Route path="/sign-in" element={<SignIn />} />
         <Route path="/your-data" element={<YourData />} />
+        <Route
+          path="/phone-sign-in"
+          element={
+            <Gate>
+              <PhoneSignIn />
+            </Gate>
+          }
+        />
         <Route
           path="*"
           element={

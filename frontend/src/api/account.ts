@@ -64,6 +64,7 @@ export const cancelLink = (id: number) => send<void>("DELETE", `/account/invites
 
 export const fetchPhones = () => request<Phone[]>("/account/phones");
 export const addPhone = (name: string) => post<Phone & { token: string }>("/account/phones", { name });
+export const letPhoneIn = (challenge: string, name: string) => post<{ code: string }>("/account/phone-codes", { challenge, name });
 export const removePhone = (id: number) => send<void>("DELETE", `/account/phones/${id}`);
 
 export const fetchOwnerNames = () => request<{ names: string[] }>("/account/owner-names");
