@@ -216,6 +216,12 @@ accounts**. A token opens one account, and only these routes.
 | `PUT /api/app/pot-order` | `{"pot_ids": [...]}`: every pot once, in the new order |
 | `DELETE /api/app/pots/{id}` | Remove a pot; its categories, payments, split parts and rules go to the default pot (which can't be removed) |
 | `GET /api/app/accounts` | Linked accounts, balance, last sync, errors |
+| `DELETE /api/app/this-phone` | Sign this phone out: its token stops working |
+
+The phone app gets its token by signing in through the browser. It opens
+`/phone-sign-in`, and once the person agrees there, `POST /api/account/phone-codes`
+makes a code that works once, for two minutes. The app swaps it for a token at
+`POST /api/auth/phone`, with a secret only that phone has.
 
 ## Keeping personal data out of git
 

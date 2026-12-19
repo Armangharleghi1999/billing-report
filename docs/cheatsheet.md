@@ -115,7 +115,19 @@ statement, `.env` or seed), or a line that looks like a card number, sort
 code, IBAN, National Insurance number or email address. It also blocks lines
 matching your own terms in `.personal-terms` (git-ignored, one regex a line).
 
-## iPhone app (on a Mac)
+## Phone app
+
+From `mobile/`, after `npm install`. [mobile/README.md](../mobile/README.md) has the
+rest, with the iPhone and Expo's cloud builds.
+
+| Do this | Command |
+|---|---|
+| Run it on an Android emulator or phone | `npx expo run:android` |
+| Build an Android app to install | `npx expo prebuild -p android`, then `./gradlew assembleRelease` in `android/` |
+| Make the iPhone project (on a Mac) | `npx expo prebuild -p ios` |
+| Type check and tests | `npm run typecheck` / `npm test` |
+
+## The earlier SwiftUI iPhone app (on a Mac)
 
 ```bash
 brew install xcodegen

@@ -12,14 +12,18 @@ labels every payment with a category, and each category belongs to a monthly
 **pot** with a budget. Pots shows what's left this month, To review asks
 about payments the app isn't sure of, and the Dashboard looks back.
 
-It has three parts that share one API:
+It has four parts that share one API:
 
 - `backend/`: FastAPI, async SQLAlchemy, SQLite. It also serves the built
   web app.
 - `frontend/`: React, TypeScript and Vite. Pages are in `src/pages/`; the
   design kit (charts, money, icons, theme) is in `src/ui/`.
 - `ios/`: a SwiftUI iPhone app, widgets and Lock Screen widgets. It uses an
-  XcodeGen project and talks to `/api/app/*` with a device token.
+  XcodeGen project and talks to `/api/app/*` with a device token. It gets no
+  more changes: `mobile/` replaces it.
+- `mobile/`: the phone app for iPhone and Android, in React Native with Expo.
+  It also uses `/api/app/*`. Screens read the phone's own copy, so they work
+  with the server down (`src/lib/store.ts`). `mobile/README.md` covers it.
 
 `README.md` covers setup, and `docs/cheatsheet.md` covers commands.
 
@@ -99,6 +103,9 @@ Domain facts that are easy to get wrong:
   (`tests/conftest.py`).
 - **Frontend checks:** from `frontend/`, run `npx tsc --noEmit` and
   `npm test`. Don't run Prettier over existing files.
+- **Phone app checks:** from `mobile/`, run `npx tsc --noEmit` and `npm test`.
+  A new kind of change goes in `src/lib/changes.ts`, with how it's sent and how
+  it's drawn before the server has it. Try it with the server off too.
 - **Tests** have descriptive names and follow Arrange / Act / Assert. Watch
   a new test fail for the right reason before making it pass.
 - **Design** follows `DESIGN.md` (the Banknote system: tokens, type,

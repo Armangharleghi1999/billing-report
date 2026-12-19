@@ -10,8 +10,9 @@ Groceries, Eating out and so on.
 - **Web app:** Pots, To review, Transactions, Dashboard, Budgeting,
   Labelling, Upload, and Setup & accounts. It works on a desktop and in a
   phone browser, in light or dark.
-- **iPhone app and widgets** (optional), with an Apple Pay Shortcut that
-  takes a payment off its pot the moment you tap.
+- **An app for iPhone and Android** (optional), with widgets. It opens on its
+  last good figures even when the server is down. On an iPhone, an Apple Pay
+  Shortcut takes a payment off its pot the moment you tap.
 - **An account for each person:** they join from a link you send, sign in with a
   passkey, and have a database file of their own.
 - **Your data stays on your machine,** in SQLite files that are never committed.
@@ -130,7 +131,8 @@ backend/            FastAPI + SQLAlchemy (async) on SQLite
 frontend/           React + TypeScript + Vite
   src/pages/        one file per page; pots/ holds Pots, Pot detail, To review, Setup
   src/ui/           the design kit: charts, money, icons, dialog, theme
-ios/                SwiftUI iPhone app and widgets (XcodeGen project)
+mobile/             the app for iPhone and Android (React Native and Expo), with its widgets
+ios/                the earlier SwiftUI iPhone app, which mobile/ replaces
 scripts/            Docker restart, sandbox, personal data check, merchant list builder
 docs/               setup and design documents
 design-packs/       the Banknote design pack the UI is built from
@@ -143,6 +145,7 @@ PRODUCT.md          who it's for and the product decisions
 ```bash
 cd backend && python -m pytest                      # backend tests (with backend/.venv active)
 cd frontend && npm test && npx tsc --noEmit         # frontend tests and type check
+cd mobile && npm test && npx tsc --noEmit           # the phone app's
 git config core.hooksPath .githooks                 # once per clone: blocks personal data in commits
 ```
 
@@ -157,5 +160,6 @@ sandbox (`scripts/sandbox/run.sh`). It's in the [cheatsheet](docs/cheatsheet.md#
 | [docs/live-pots-setup.md](docs/live-pots-setup.md) | Lunch Flow, Tailscale, phones, the Apple Pay Shortcut, the phone API |
 | [docs/rules.md](docs/rules.md) | How payments are labelled, and how to correct them |
 | [docs/rules-v2-design.md](docs/rules-v2-design.md) | The full labelling design and its reasons |
-| [ios/README.md](ios/README.md) | Building the iPhone app and widgets on a Mac |
+| [mobile/README.md](mobile/README.md) | The phone app: how it works, and building it for Android and iPhone |
+| [ios/README.md](ios/README.md) | The earlier SwiftUI iPhone app |
 | [DESIGN.md](DESIGN.md) | The Banknote design system |

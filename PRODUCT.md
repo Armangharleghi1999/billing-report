@@ -88,7 +88,7 @@ Decided 18 Dec 2026. Pots is to become an app other people can use. People the o
 - **A new account starts with five starter pots** (Rent & bills, Groceries, Eating out, Transport, Everything else) with their categories in them and every budget at £0.
 - **Apple Pay and Google Pay taps both count.**
 - **It starts with people the owner knows and may become a business.** A company, with Apple and Google developer accounts in its name, comes before strangers are invited.
-- **One cross-platform phone app** (React Native with Expo) for iPhone and Android follows the web MVP and replaces the SwiftUI screens. Widgets stay native, the budgeting engine is shared TypeScript, and iPhone figures use New York. The Python server is likely retired once that app matches it.
+- **One cross-platform phone app** (React Native with Expo) for iPhone and Android follows the web MVP and replaces the SwiftUI screens. iPhone figures use New York. Widgets are drawn by the same code, with a file for each kind of phone.
 - **The name will be "Pots: …" with a short tagline,** for example "Pots: Finances in one place", rather than Pots on its own. The name hasn't been researched yet.
 
 Built 19 Dec 2026 (`feature/accounts`), with choices made along the way:
@@ -96,6 +96,23 @@ Built 19 Dec 2026 (`feature/accounts`), with choices made along the way:
 - **Only the owner can connect a bank,** until `LUNCHFLOW_FOR_EVERYONE` is turned on. Friends upload statements and record taps.
 - **The owner can't delete their own account while others have one,** and nobody else in the owner's account can delete it.
 - **A download leaves out the bank key.**
+
+### One app and a server the owner runs
+
+Decided 19 Dec 2026. Where this differs from the list above, this is the newer plan.
+
+- **People download one app and need nothing else.** They sign up and connect their banks inside it. It talks to a central server that the owner hosts. Running your own copy stays possible but isn't what Pots is built around.
+- **Banks connect inside the app,** most likely through Yapily or TrueLayer, on the owner's contract. Nobody signs up to another service.
+- **The app is light.** It gets its figures from the server, keeps a copy on the phone, and refreshes when it can. The labelling and the sums stay in the Python server, so it isn't retired.
+- **With no server, the app still opens and works** on its last good figures. A banner says the connection has dropped and the figures may be out of date. Changes wait on the phone and are sent later.
+- **Each Dashboard graph has a ••• menu to hide it,** on the web and in the app.
+- **The SwiftUI app gets no more fixes.** It stays until the new app replaces it.
+- **Still to decide: what the owner can see.** A central server that does the sums can read the payments it does them on, so "the owner can never read anyone's data" can't be met by design any more. It needs a new promise before strangers are invited. The end-to-end encrypted design is kept in the design document in case the answer is to go back to it.
+
+Built 19 Dec 2026 (`feature/phone-app`), with choices made along the way:
+
+- **The app signs in through the phone's browser,** so passkeys work without the app being tied to one web address.
+- **Adding, renaming and deleting pots, statements and connecting a bank stay on the web** for now. The app opens them.
 
 ## Product Principles
 
