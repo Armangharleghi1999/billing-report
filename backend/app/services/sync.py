@@ -28,10 +28,11 @@ from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
 from app.models.transaction_split import TransactionSplit
 from app.services import changes
+from app.services.bank_connection import note_problem, provider_for, what_went_wrong
 from app.services.clock import local_now, local_today
 from app.services.lunchflow import (
     AccountDataProvider,
-    LunchFlowClient,
+    LunchFlowError,
     ProviderAccount,
     ProviderTransaction,
 )
@@ -39,12 +40,6 @@ from app.services.taps import match_taps
 from app.labelling.live import relabel
 
 logger = logging.getLogger(__name__)
-
-
-def get_provider() -> AccountDataProvider | None:
-    if not settings.LUNCHFLOW_API_KEY:
-        return None
-    return LunchFlowClient()
 
 
 @dataclass
@@ -270,15 +265,26 @@ async def sync_all(
     provider: AccountDataProvider | None = None,
     trigger: str = "schedule",
 ) -> list[AccountSyncResult]:
-    """Sync every account the provider exposes, then match Apple Pay taps."""
-    provider = provider or get_provider()
+    """Sync every bank account of this Pots account, then match Apple Pay taps.
+
+    Uses the account's own bank connection unless given a provider.
+    """
+    try:
+        provider = provider or await provider_for(session)
+    except LunchFlowError as exc:
+        await note_problem(session, what_went_wrong(exc))
+        raise
     if provider is None:
-        logger.info("Sync skipped: LUNCHFLOW_API_KEY is not set")
         return []
     state = state_of(session)
     async with state.sync_lock:
         results: list[AccountSyncResult] = []
-        accounts = await provider.list_accounts()
+        try:
+            accounts = await provider.list_accounts()
+        except Exception as exc:
+            await note_problem(session, what_went_wrong(exc))
+            raise
+        await note_problem(session, None)
         for pa in accounts:
             try:
                 results.append(await sync_account(session, provider, pa, trigger))

@@ -52,6 +52,7 @@ class PersonOut(BaseModel):
     id: str
     name: str
     is_owner: bool
+    can_connect_bank: bool = False
 
 
 class DevPerson(BaseModel):
@@ -100,8 +101,13 @@ class DevSignIn(BaseModel):
     person_id: str
 
 
+def can_connect_bank(person: Person) -> bool:
+    return person.is_owner or settings.LUNCHFLOW_FOR_EVERYONE
+
+
 def person_out(person: Person) -> PersonOut:
-    return PersonOut(id=person.id, name=person.name, is_owner=person.is_owner)
+    return PersonOut(id=person.id, name=person.name, is_owner=person.is_owner,
+                     can_connect_bank=can_connect_bank(person))
 
 
 @router.get("/me", response_model=MeOut)

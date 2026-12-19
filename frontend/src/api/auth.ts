@@ -7,6 +7,7 @@ export interface Person {
   id: string;
   name: string;
   is_owner: boolean;
+  can_connect_bank: boolean;
 }
 
 export interface Me {

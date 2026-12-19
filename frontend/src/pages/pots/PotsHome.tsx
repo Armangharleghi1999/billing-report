@@ -16,6 +16,7 @@ import {
   type PotsResponse,
 } from "../../api/pots";
 import { fetchFullCategories, fetchStatus, type Category } from "../../api/labelling";
+import { usePerson } from "../../auth/Session";
 import { ErrorPanel, MonthNav, NoPotModal, PotSettingsModal } from "../../components/pots/PotsUI";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { Icon } from "../../ui/Icon";
@@ -412,7 +413,8 @@ function Overview({
 function Notes({ data, notice, error }: { data: PotsResponse; notice: string | null; error: Error | null }) {
   const failing = data.accounts.filter((a) => a.last_sync_error);
   const newHere = data.pots.length > 0 && num(data.total_budget) === 0;
-  if (!notice && !error && failing.length === 0 && data.accounts.length > 0 && !newHere) return null;
+  const noBank = usePerson().can_connect_bank && data.accounts.length === 0 && !newHere;
+  if (!notice && !error && failing.length === 0 && !noBank && !newHere) return null;
   return (
     <div style={{ display: "grid", gap: 8, marginBottom: 20 }}>
       {newHere && (
@@ -423,7 +425,7 @@ function Notes({ data, notice, error }: { data: PotsResponse; notice: string | n
           <Icon name="chevronR" />
         </Link>
       )}
-      {data.accounts.length === 0 && !newHere && (
+      {noBank && (
         <Link to="/live-setup" className="callout">
           <Icon name="setup" />
           No bank account linked yet.

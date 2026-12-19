@@ -19,7 +19,9 @@ from app.config import settings
 
 
 class LunchFlowError(RuntimeError):
-    pass
+    def __init__(self, message: str, refused: bool = False) -> None:
+        super().__init__(message)
+        self.refused = refused  # the key was turned away
 
 
 @dataclass(frozen=True)
@@ -111,7 +113,7 @@ class LunchFlowClient:
     ) -> None:
         self._api_key = api_key if api_key is not None else settings.LUNCHFLOW_API_KEY
         if not self._api_key:
-            raise LunchFlowError("LUNCHFLOW_API_KEY is not set")
+            raise LunchFlowError("There is no Lunch Flow key")
         self._base_url = (base_url or settings.LUNCHFLOW_BASE_URL).rstrip("/")
         self._outflow_negative = (
             settings.LUNCHFLOW_OUTFLOW_NEGATIVE
@@ -136,7 +138,8 @@ class LunchFlowClient:
             except ValueError:
                 detail = resp.text[:200]
             raise LunchFlowError(
-                f"Lunch Flow {path} returned {resp.status_code} ({detail})"
+                f"Lunch Flow {path} returned {resp.status_code} ({detail})",
+                refused=resp.status_code in (401, 403),
             )
         data = resp.json()
         # Lunch Flow answers a wrong host with 200 and {"redirect", "status"}

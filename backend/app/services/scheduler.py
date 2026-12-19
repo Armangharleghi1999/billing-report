@@ -17,12 +17,12 @@ logger = logging.getLogger(__name__)
 
 
 async def sync_every_account(dbs: Databases, trigger: str = "schedule") -> None:
-    # Only the first account has a bank connection so far: the key in .env.
-    for account in (await dbs.accounts())[:1]:
+    for account in await dbs.accounts():
         if account.id in dbs.broken:
             continue
         try:
             async with dbs.session(account) as session:
+                # Without a bank connection this does nothing.
                 results = await sync_all(session, trigger=trigger)
         except Exception as exc:
             logger.error("Account %s: sync failed (%s)", account.id, type(exc).__name__)

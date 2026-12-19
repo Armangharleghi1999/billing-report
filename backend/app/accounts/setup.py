@@ -15,6 +15,7 @@ from app.labelling.live import LIVE_KEY, live_since, switch_if_needed
 from app.models import Base
 from app.models.app_setting import AppSetting
 from app.models.category_name import CategoryName
+from app.services.bank_connection import adopt_env_key
 from app.services.schema_upgrade import upgrade_schema
 from app.services.seed import apply_seed
 
@@ -128,6 +129,9 @@ async def open_all(dbs: Databases, switch: bool = True) -> None:
         try:
             await upgrade_database(dbs, account, switch)
             await copy_old_devices(dbs, account)
+            if switch:
+                async with dbs.session(account) as session:
+                    await adopt_env_key(session)
         except Exception:
             # One damaged file must not keep everyone else out.
             logger.exception("Account %s can't be opened", account.id)

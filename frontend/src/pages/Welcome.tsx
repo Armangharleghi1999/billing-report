@@ -46,14 +46,14 @@ export default function Welcome() {
           <OwnerNamesForm onSaved={load} />
         </Step>
         <Step n={4} title="Add your payments" done={progress?.payments}>
-          <p className="muted">Upload a PDF statement from Amex, Chase or Barclaycard. Pots labels each payment, and asks about the ones it isn't sure of in To review.</p>
+          <p className="muted">{person.can_connect_bank ? "Connect your bank, or upload" : "Upload"} a PDF statement from Amex, Chase or Barclaycard. Pots labels each payment, and asks about the ones it isn't sure of in To review.</p>
           <div className="row-flex wrap">
             <Link className="btn" to="/upload">
               <Icon name="upload" />
               Upload a statement
             </Link>
             <Link className="btn ghost" to="/live-setup">
-              Other ways to add payments
+              {person.can_connect_bank ? "Connect your bank" : "Other ways to add payments"}
             </Link>
           </div>
         </Step>

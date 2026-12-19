@@ -66,3 +66,14 @@ export const removePhone = (id: number) => send<void>("DELETE", `/account/phones
 
 export const fetchOwnerNames = () => request<{ names: string[] }>("/account/owner-names");
 export const saveOwnerNames = (names: string[]) => send<{ names: string[] }>("PUT", "/account/owner-names", { names });
+
+export interface BankConnectionInfo {
+  allowed: boolean; // may you connect or disconnect one
+  can_save: boolean; // the server has a secret to lock the key with
+  connected: boolean;
+  connected_at: string | null;
+  problem: string | null;
+}
+export const fetchBankConnection = () => request<BankConnectionInfo>("/account/bank-connection");
+export const connectBank = (key: string) => send<BankConnectionInfo & { accounts: string[] }>("PUT", "/account/bank-connection", { key });
+export const disconnectBank = () => send<BankConnectionInfo>("DELETE", "/account/bank-connection");

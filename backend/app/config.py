@@ -4,13 +4,19 @@ from urllib.parse import urlsplit
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+_DEFAULT_SECRET = "change-me-in-production"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
 
     APP_ENV: str = "development"
-    SECRET_KEY: str = "change-me-in-production"
+    # Locks the bank keys people save. Make one with:
+    #   python -c "import secrets; print(secrets.token_urlsafe(32))"
+    # Keep it: if it changes, every saved bank key has to be added again.
+    SECRET_KEY: str = _DEFAULT_SECRET
 
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/spending.db"
 
@@ -23,7 +29,12 @@ class Settings(BaseSettings):
 
     # --- Live pots (phone app) -------------------------------------------
     # Lunch Flow personal API (https://www.lunchflow.app/docs/api/personal-api-overview)
+    # Bank keys are added on Setup & accounts. One here is for the first account
+    # only, from before there were accounts.
     LUNCHFLOW_API_KEY: str = ""
+    # Let everyone connect a bank with a Lunch Flow key of their own, not just
+    # the owner. Check Lunch Flow's terms allow it before turning this on.
+    LUNCHFLOW_FOR_EVERYONE: bool = False
     # The bare lunchflow.app host answers API calls with a 308 to www.
     LUNCHFLOW_BASE_URL: str = "https://www.lunchflow.app/api/v1"
     # Lunch Flow does not document its sign convention. True means money
@@ -65,6 +76,10 @@ class Settings(BaseSettings):
     @property
     def is_https(self) -> bool:
         return self.public_origin.startswith("https://")
+
+    @property
+    def can_keep_secrets(self) -> bool:
+        return self.SECRET_KEY != _DEFAULT_SECRET and len(self.SECRET_KEY) >= 12
 
     def check(self) -> None:
         """Stop the server from starting with settings that aren't safe."""

@@ -6,7 +6,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+import httpx
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, PlainSerializer, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,10 +26,14 @@ from app.accounts.passkeys import (
 from app.accounts.phones import create_phone
 from app.accounts.removal import remove_person
 from app.accounts.sign_up import existing_passkeys
+from app.config import settings
 from app.database import get_session
 from app.labelling.live import relabel
 from app.labelling.pipeline import get_owner_names, set_owner_names
-from app.routers.auth import PASSKEY_REFUSED, Name, PersonOut, person_out
+from app.routers.auth import PASSKEY_REFUSED, Name, PersonOut, can_connect_bank, person_out
+from app.services import bank_connection
+from app.services.lunchflow import LunchFlowError
+from app.services.sync import sync_all
 
 router = APIRouter(prefix="/api/account", tags=["account"])
 
@@ -317,3 +322,91 @@ async def save_names(
     await session.commit()
     await relabel(session)
     return NamesBody(names=await get_owner_names(session))
+
+
+# --- your bank connection ----------------------------------------------------------
+
+
+class BankKeyIn(BaseModel):
+    key: str
+
+
+class BankConnectionOut(BaseModel):
+    """Never the key itself: once saved, nobody can read it back."""
+
+    allowed: bool  # may this person add or remove one
+    can_save: bool  # the server has a SECRET_KEY to lock it with
+    connected: bool
+    connected_at: datetime | None = None
+    problem: str | None = None
+
+
+class ConnectedOut(BankConnectionOut):
+    accounts: list[str]
+
+
+async def _connection(session: AsyncSession, person: Person) -> dict[str, Any]:
+    saved = await bank_connection.connection(session) or {}
+    return {
+        "allowed": can_connect_bank(person), "can_save": settings.can_keep_secrets,
+        "connected": await bank_connection.is_connected(session),
+        "connected_at": saved.get("connected_at"), "problem": saved.get("problem"),
+    }
+
+
+def _may_connect(who: SignedIn = Depends(signed_in)) -> Person:
+    if not can_connect_bank(who.person):
+        raise HTTPException(403, "Only the owner can connect a bank here")
+    return who.person
+
+
+async def _first_sync(dbs: Databases, account: Account) -> None:
+    try:
+        async with dbs.session(account) as session:
+            await sync_all(session, trigger="connect")
+    except (LunchFlowError, httpx.HTTPError):
+        pass  # the page shows what went wrong; the timer tries again
+
+
+@router.get("/bank-connection", response_model=BankConnectionOut)
+async def get_connection(
+    who: SignedIn = Depends(signed_in), session: AsyncSession = Depends(get_session)
+) -> dict[str, Any]:
+    return await _connection(session, who.person)
+
+
+@router.put("/bank-connection", response_model=ConnectedOut)
+async def connect_bank(
+    body: BankKeyIn, background: BackgroundTasks, person: Person = Depends(_may_connect),
+    who: SignedIn = Depends(signed_in), session: AsyncSession = Depends(get_session),
+    dbs: Databases = Depends(get_databases),
+) -> dict[str, Any]:
+    """Check a Lunch Flow key, save it, and start fetching payments."""
+    if not settings.can_keep_secrets:
+        raise HTTPException(409, "Set SECRET_KEY in the server's settings before saving a key")
+    key = body.key.strip()
+    if not key or len(key) > 500 or not all("!" <= c <= "~" for c in key):
+        raise HTTPException(400, "That doesn't look like a Lunch Flow key")
+    try:
+        accounts = await bank_connection.LunchFlowClient(api_key=key).list_accounts()
+    except LunchFlowError as exc:
+        # Anything but a refusal is about the server's settings: say what it said.
+        why = "Lunch Flow didn't accept that key" if exc.refused else str(exc)
+        raise HTTPException(400, why) from None
+    except httpx.HTTPError:
+        raise HTTPException(502, "Lunch Flow didn't answer. Try again in a minute.") from None
+    await bank_connection.save_key(session, key)
+    await session.commit()
+    background.add_task(_first_sync, dbs, who.account)
+    return {**await _connection(session, person),
+            "accounts": [" ".join(x for x in (a.institution, a.name) if x) for a in accounts]}
+
+
+@router.delete("/bank-connection", response_model=BankConnectionOut)
+async def disconnect_bank(
+    person: Person = Depends(_may_connect), session: AsyncSession = Depends(get_session)
+) -> dict[str, Any]:
+    """Forget the key. Payments already fetched stay."""
+    await bank_connection.forget_key(session)
+    await session.commit()
+    return await _connection(session, person)

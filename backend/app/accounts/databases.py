@@ -64,7 +64,11 @@ class Databases:
 
     def session(self, account: Account) -> AsyncSession:
         return AsyncSession(
-            self.engine(account), expire_on_commit=False, info={"account_id": account.id}
+            self.engine(account), expire_on_commit=False, info={
+                "account_id": account.id,
+                # The .env bank key from before accounts belongs to this one.
+                "is_first": self.file_of(account) == self.first_file,
+            }
         )
 
     async def accounts(self) -> list[Account]:

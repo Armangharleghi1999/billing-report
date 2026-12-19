@@ -54,7 +54,8 @@ from app.accounts.setup import open_all
 from app.config import settings
 from app.services.clock import local_today
 from app.services.seed import apply_seed_file
-from app.services.sync import get_provider, sync_all
+from app.services.bank_connection import provider_for
+from app.services.sync import sync_all
 
 
 _account: Account | None = None
@@ -161,9 +162,10 @@ async def cmd_passkey_link(wanted: str) -> None:
 
 
 async def cmd_lunchflow_check() -> None:
-    provider = get_provider()
+    async with _session() as session:
+        provider = await provider_for(session)
     if provider is None:
-        sys.exit("Set LUNCHFLOW_API_KEY in backend/.env first.")
+        sys.exit("No bank connected. Add a Lunch Flow key on Setup & accounts.")
     accounts = await provider.list_accounts()
     print(f"{len(accounts)} linked account(s):")
     today = local_today()
@@ -189,7 +191,7 @@ async def cmd_sync() -> None:
     async with _session() as session:
         results = await sync_all(session, trigger="cli")
     if not results:
-        print("Nothing synced (is LUNCHFLOW_API_KEY set?)")
+        print("Nothing synced: no bank connected")
     for r in results:
         status = f"ERROR: {r.error}" if r.error else "ok"
         print(

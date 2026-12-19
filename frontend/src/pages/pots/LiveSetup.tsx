@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { fetchAccounts, postTap, refreshPots, timeAgo, type Account, type TapResponse } from "../../api/pots";
 import { ErrorPanel } from "../../components/pots/PotsUI";
+import { BankConnection } from "../../components/setup/BankConnection";
 import { OwnerNames } from "../../components/setup/OwnerNames";
 import { Phones } from "../../components/setup/Phones";
 import { Icon } from "../../ui/Icon";
@@ -8,7 +10,7 @@ import { usePhone } from "../../ui/media";
 import { Fig } from "../../ui/money";
 import { Page, Panel } from "../../ui/Page";
 
-/** Setup: linked accounts, phones, the names on your accounts, and a test tap. */
+/** Setup: the bank connection, linked accounts, phones, the names on your accounts, and a test tap. */
 export default function LiveSetup() {
   const phone = usePhone();
   const [accounts, setAccounts] = useState<Account[] | null>(null);
@@ -28,6 +30,17 @@ export default function LiveSetup() {
     load();
   }, [load]);
 
+  // The first payments come in behind the scenes, so look again a few times.
+  const [looks, setLooks] = useState(0);
+  useEffect(() => {
+    if (looks === 0) return;
+    const timer = setTimeout(async () => {
+      await load();
+      setLooks(looks - 1);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [looks, load]);
+
   const side = (
     <>
       <Phones />
@@ -38,6 +51,7 @@ export default function LiveSetup() {
 
   const main = (
     <>
+      <BankConnection onConnected={() => setLooks(5)} />
       {error ? (
         <ErrorPanel error={error} onRetry={load} />
       ) : !accounts ? (
@@ -127,10 +141,12 @@ function Accounts({ accounts, phone, onSynced }: { accounts: Account[]; phone: b
       title="Accounts"
       bodyClass={null}
       extra={
-        <button className="btn sm" onClick={sync} disabled={syncing}>
-          <Icon name="refresh" />
-          {syncing ? "Syncing…" : "Sync now"}
-        </button>
+        accounts.length > 0 && (
+          <button className="btn sm" onClick={sync} disabled={syncing}>
+            <Icon name="refresh" />
+            {syncing ? "Syncing…" : "Sync now"}
+          </button>
+        )
       }
     >
       {note && (
@@ -140,7 +156,7 @@ function Accounts({ accounts, phone, onSynced }: { accounts: Account[]; phone: b
       )}
       {accounts.length === 0 ? (
         <p className="pb muted" style={{ margin: 0 }}>
-          No accounts yet. Check the Lunch Flow key in backend/.env, then run setup.
+          No bank accounts here yet. You can still <Link to="/upload">upload a statement</Link>, or record Apple Pay taps.
         </p>
       ) : phone ? (
         <div>

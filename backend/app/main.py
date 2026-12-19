@@ -12,6 +12,7 @@ from app.accounts.invites import first_start_link
 from app.accounts.models import Account
 from app.accounts.setup import open_all
 from app.config import settings
+from app.logs import keep_queries_out
 from app.routers import (
     account,
     analytics,
@@ -35,6 +36,7 @@ from app.services.scheduler import run_scheduler
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings.check()
+    keep_queries_out()
     dbs = get_databases()
     await open_all(dbs)
     if link := await first_start_link(dbs):
@@ -42,7 +44,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         print("\nNobody can sign in to Pots yet. Open this link to set it up. "
               f"It works once, for 24 hours:\n\n  {link}\n", flush=True)
 
-    # Pull from Lunch Flow on a timer (no-op until LUNCHFLOW_API_KEY is set)
+    # Pull each account's payments from its own bank connection, on a timer
     stop = asyncio.Event()
     sync_task = (
         asyncio.create_task(run_scheduler(stop, dbs)) if settings.SYNC_ENABLED else None

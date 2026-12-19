@@ -20,6 +20,7 @@ from app.accounts.context import current_account
 from app.accounts.databases import Databases, get_databases
 from app.accounts.models import Account
 from app.accounts.setup import create_database, ensure_first_account, open_all
+from app.accounts.state import forget_state
 from app.main import app as pots_app
 from app.models.pot import Pot
 from app.models.statement import Statement
@@ -40,6 +41,7 @@ async def two(tmp_path: Path) -> AsyncGenerator[tuple[Databases, Account, Accoun
         session.add_all([alex, sam])
         await session.commit()
     for account in (alex, sam):
+        forget_state(account.id)  # it outlives a test
         await create_database(dbs, account)
     async with dbs.session(alex) as session:
         statement = Statement(source="amex", filename="a.pdf", file_hash="a")

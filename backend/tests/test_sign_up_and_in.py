@@ -129,7 +129,8 @@ async def test_the_first_start_link_makes_the_owner_of_the_first_account(server)
     [account] = await dbs.accounts()
     assert stale.status_code == 410
     assert made.status_code == 200, made.text
-    assert made.json()["person"] | {"id": ""} == {"id": "", "name": "Alex", "is_owner": True}
+    assert made.json()["person"] | {"id": ""} == {
+        "id": "", "name": "Alex", "is_owner": True, "can_connect_bank": True}
     assert (account.name, account.database_file) == ("Alex", "spending.db")
     assert await first_start_link(dbs) is None
 
