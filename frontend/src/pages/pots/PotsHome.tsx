@@ -144,6 +144,15 @@ export default function PotsHome() {
     setDrafts(Object.fromEntries(data.pots.map((p) => [p.id, num(p.budget).toFixed(2)])));
   };
 
+  // Getting started opens Edit pots directly.
+  const askedToEdit = params.get("edit") === "1";
+  useEffect(() => {
+    if (!askedToEdit || !data) return;
+    startEditing();
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedToEdit, data]);
+
   const saveBudgets = async () => {
     if (parsed.invalid.size > 0) return;
     if (Object.keys(changed).length === 0) {
@@ -402,10 +411,19 @@ function Overview({
 /** The bank-data line, a refresh's message and any sync errors. */
 function Notes({ data, notice, error }: { data: PotsResponse; notice: string | null; error: Error | null }) {
   const failing = data.accounts.filter((a) => a.last_sync_error);
-  if (!notice && !error && failing.length === 0 && data.accounts.length > 0) return null;
+  const newHere = data.pots.length > 0 && num(data.total_budget) === 0;
+  if (!notice && !error && failing.length === 0 && data.accounts.length > 0 && !newHere) return null;
   return (
     <div style={{ display: "grid", gap: 8, marginBottom: 20 }}>
-      {data.accounts.length === 0 && (
+      {newHere && (
+        <Link to="/welcome" className="callout">
+          <Icon name="pots" />
+          Your pots have no budgets yet. Finish getting started.
+          <span className="grow" />
+          <Icon name="chevronR" />
+        </Link>
+      )}
+      {data.accounts.length === 0 && !newHere && (
         <Link to="/live-setup" className="callout">
           <Icon name="setup" />
           No bank account linked yet.

@@ -18,6 +18,7 @@ import Labelling from "./pages/Labelling";
 import Settings from "./pages/Settings";
 import Transactions from "./pages/Transactions";
 import Upload from "./pages/Upload";
+import Welcome from "./pages/Welcome";
 import { UpdateBar } from "./pwa/UpdateBar";
 import { Icon, type IconName } from "./ui/Icon";
 import { Mark } from "./ui/marks";
@@ -201,6 +202,7 @@ function Shell() {
           <Route path="/labelling" element={<Labelling />} />
           <Route path="/rules" element={<Navigate to="/labelling" replace />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/welcome" element={<Welcome />} />
           <Route path="/account" element={<Account />} />
           <Route path="*" element={<Navigate to="/pots" replace />} />
         </Routes>

@@ -13,6 +13,7 @@ import "./styles/dash.css";
 import "./styles/label.css";
 import "./styles/auth.css";
 import "./index.css";
+import "./pwa/install"; // hears the browser offer to install, which comes early
 import { startTheme } from "./ui/theme";
 
 startTheme();
