@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
-from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, update
 
+import app as pots_package
 from app.accounts import passkeys, rate_limit
 from app.accounts.databases import Databases, get_databases
 from app.accounts.invites import first_start_link, make_invite
@@ -82,8 +82,10 @@ def _files(dbs: Databases) -> list[str]:
 async def test_every_route_needs_a_sign_in_except_a_short_public_list(server) -> None:
     # Arrange: every route the app has, not a list somebody has to keep up to date
     _, browser = server
-    closed = [(method, r.path) for r in pots_app.routes if isinstance(r, APIRoute)
-              for method in r.methods if r.path.startswith("/api") and r.path not in PUBLIC]
+    closed = [(method.upper(), path) for path, methods in pots_app.openapi()["paths"].items()
+              for method in methods if path.startswith("/api") and path not in PUBLIC]
+    hidden = [p.name for p in Path(pots_package.__path__[0]).rglob("*.py")
+              if "include_in_schema" in p.read_text(encoding="utf-8")]
 
     # Act
     answers = {}
@@ -92,6 +94,7 @@ async def test_every_route_needs_a_sign_in_except_a_short_public_list(server) ->
         answers[method, path] = (await browser.request(method, url)).status_code
 
     # Assert
+    assert hidden == []  # a route left out of the list above would go unchecked
     assert len(closed) > 60
     assert {k: v for k, v in answers.items() if v != 401} == {}
 

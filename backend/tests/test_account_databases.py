@@ -219,3 +219,19 @@ async def test_making_the_first_account_leaves_no_half_made_file(
     assert not dbs.first_file.exists()
     assert await dbs.accounts() == []
     await dbs.close()
+
+
+@pytest.mark.asyncio
+async def test_a_new_database_file_is_started_before_its_connections_open(tmp_path: Path) -> None:
+    # Arrange: on Docker Desktop's shared folders, a connection that opens an
+    # empty file can write to it only once, so nothing could start.
+    dbs = Databases(tmp_path / "spending.db")
+    account = Account(id="jo", name="Jo", database_file="accounts/jo.db")
+
+    # Act
+    dbs.engine(account)
+
+    # Assert: nothing has connected to either yet
+    assert (tmp_path / "sign-in.db").stat().st_size > 0
+    assert dbs.file_of(account).stat().st_size > 0
+    await dbs.close()

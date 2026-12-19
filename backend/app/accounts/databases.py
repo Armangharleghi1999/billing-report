@@ -6,6 +6,7 @@ carries its id in `session.info["account_id"]`.
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 from sqlalchemy import select
@@ -20,8 +21,23 @@ from app.accounts.models import Account, SignInBase
 from app.config import settings
 
 
+def _start_file(path: Path) -> None:
+    """Write a new file's first page, on a connection that's then closed.
+
+    On Docker Desktop's shared folders an empty file's id changes once it has
+    something in it. SQLite takes that for another file, and the connection that
+    started it can't write again.
+    """
+    if path.exists() and path.stat().st_size:
+        return
+    started = sqlite3.connect(path)
+    started.execute("PRAGMA user_version = 0")
+    started.close()
+
+
 def _engine(path: Path) -> AsyncEngine:
     path.parent.mkdir(parents=True, exist_ok=True)
+    _start_file(path)
     return create_async_engine(
         f"sqlite+aiosqlite:///{path.as_posix()}",
         echo=settings.APP_ENV == "development",
