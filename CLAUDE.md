@@ -4,8 +4,9 @@ Guidance for AI assistants working in this repository.
 
 ## The project
 
-**Pots** is a self-hosted budgeting app for one person's UK bank data. It is
-meant to be cloned and run with `docker compose up`. It reads statement PDFs
+**Pots** is a self-hosted budgeting app for UK bank data. It is meant to be
+cloned and run with `docker compose up`, for its owner and the people they
+invite. Each account has its own pots and its own database. It reads statement PDFs
 (Amex, Chase, Barclaycard) and syncs a current account through Lunch Flow. It
 labels every payment with a category, and each category belongs to a monthly
 **pot** with a budget. Pots shows what's left this month, To review asks
@@ -24,6 +25,11 @@ It has three parts that share one API:
 
 ## How it works
 
+0. **Accounts** (`app/accounts/`). `data/sign-in.db` holds people, passkeys,
+   invites and phone tokens, and never anything about money. Each account's data
+   is in its own SQLite file (`spending.db` for the first, `accounts/<id>.db` for
+   the rest). A browser signs in with a passkey and gets a cookie; a phone sends
+   a token, which only opens `/api/app/*`. `current_account` picks the file.
 1. **Payments come in** from three places: uploaded PDFs
    (`services/pdf_parser/`, de-duplicated by `services/deduplication.py`),
    the hourly Lunch Flow sync (`services/sync.py`, `services/scheduler.py`),
@@ -46,6 +52,13 @@ It has three parts that share one API:
 
 Domain facts that are easy to get wrong:
 
+- There is no shared database session. Get one from `get_session` in a route, or
+  `dbs.session(account)` elsewhere. Anything remembered between requests goes in
+  `accounts/state.py`, per account.
+- Every new route needs `current_account`, `signed_in` or `require_owner`. A
+  test fails if one has none.
+- Logs say which account (its id) and the type of an error, never names,
+  payees, amounts or bank details.
 - Amounts are stored positive. Direction is `is_credit`.
 - A category's behaviour comes from its `kind` (spend, income, salary,
   internal), never from its name. Shared SQL filters (`IS_SPENDING`,
@@ -68,6 +81,8 @@ Domain facts that are easy to get wrong:
   on another port. Use made-up data only, in tests, docs and screenshots.
 - **Run `python scripts/check_personal_data.py` before committing.** It is
   also the pre-commit hook (`git config core.hooksPath .githooks`).
+- **Never show the owner other people's money.** The owner's page has names,
+  dates and sizes only.
 - **Never commit Apple fonts.** `design-packs/.local-fonts/` is for local
   mock-ups only.
 - **The iPhone code can't be compiled on Windows.** Keep Swift changes

@@ -17,7 +17,6 @@ and the old `category` column are kept, unread, for one release.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import sqlite3
 from dataclasses import dataclass, field
@@ -27,6 +26,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.accounts.state import state_of
 from app.labelling.categories import CategoryIndex, load_category_index
 from app.labelling.pipeline import rescan
 from app.labelling.shadow import ShadowResult, shadow_run
@@ -38,8 +38,6 @@ from app.models.transaction import Transaction
 logger = logging.getLogger(__name__)
 
 LIVE_KEY = "rules_v2_live"
-
-_relabel_lock = asyncio.Lock()
 
 
 class AlreadyLive(RuntimeError):
@@ -177,7 +175,7 @@ async def relabel(session: AsyncSession) -> None:
     It takes about a second for a few thousand payments, so it simply runs in
     full; one at a time, so a sync and a correction never write together.
     """
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         await rescan(session, legacy_manual=False)
         await session.commit()
 

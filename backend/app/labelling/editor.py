@@ -18,7 +18,7 @@ from decimal import Decimal
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.labelling.live import _relabel_lock
+from app.accounts.state import state_of
 from app.labelling.pipeline import PINNED_SOURCES, rescan
 from app.labelling.rules import (
     CompiledRule,
@@ -139,7 +139,7 @@ async def save_rule(session: AsyncSession, rule_id: int | None, conditions: dict
                     actions: dict, note: str | None = None,
                     enabled: bool | None = None) -> Rule:
     """Create (rule_id None) or change a rule, then relabel and commit."""
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         try:
             if rule_id is None:
                 rule = make_rule(conditions, actions, "editor", note=note)
@@ -168,7 +168,7 @@ async def save_rule(session: AsyncSession, rule_id: int | None, conditions: dict
 
 
 async def set_enabled(session: AsyncSession, rule_id: int, enabled: bool) -> Rule:
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         rule = await session.get(Rule, rule_id)
         if rule is None:
             raise RuleError("Rule not found")
@@ -180,7 +180,7 @@ async def set_enabled(session: AsyncSession, rule_id: int, enabled: bool) -> Rul
 
 
 async def delete_rule(session: AsyncSession, rule_id: int) -> None:
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         rule = await session.get(Rule, rule_id)
         if rule is None:
             raise RuleError("Rule not found")

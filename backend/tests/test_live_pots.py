@@ -12,10 +12,11 @@ import pytest_asyncio
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from app.accounts.state import forget_state
 from app.config import settings
 from app.models.transaction import Transaction
 from app.labelling.live import relabel
-from app.services.device_auth import create_device
+from tests.phones import create_device
 from app.services.lunchflow import (
     LunchFlowClient,
     LunchFlowError,
@@ -72,7 +73,7 @@ def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     for module in (sync, taps, phone):
         monkeypatch.setattr(module, "local_today", lambda: TODAY, raising=False)
         monkeypatch.setattr(module, "local_now", lambda: NOW, raising=False)
-    monkeypatch.setattr(sync, "_last_sync_finished", None)
+    forget_state("test")
     yield
 
 
@@ -528,6 +529,7 @@ async def test_schema_upgrade_adds_columns_to_old_table() -> None:
 
 @pytest.mark.asyncio
 async def test_phone_api_requires_token(client, seeded: AsyncSession) -> None:
+    client.cookies.clear()  # only the token lets a phone in
     assert (await client.get("/api/app/pots")).status_code == 401
     bad = await client.get("/api/app/pots", headers={"Authorization": "Bearer nope"})
     assert bad.status_code == 401

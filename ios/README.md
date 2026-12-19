@@ -170,8 +170,8 @@ pots' own order. Three tabs: **Pots**, **To review** (with a badge) and
      Distribute App > TestFlight Internal Only, then install from TestFlight
      (builds last 90 days).
 5. On the phone, open Pots > Settings, enter the server's Tailscale address
-   (e.g. `https://budget-pi.tail1234.ts.net`) and the device token from
-   `python -m app.cli create-device iPhone`, then tap *Save and test connection*.
+   (e.g. `https://budget-pi.tail1234.ts.net`) and a token from
+   **Phones** on **Setup & accounts** in the web app, then tap *Save and test connection*.
 6. Add the widgets: long-press the Home Screen > Edit > Add Widget > Pots.
    For the Lock Screen ones, long-press the Lock Screen > Customize > Lock
    Screen > the widget row.

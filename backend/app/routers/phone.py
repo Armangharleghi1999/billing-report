@@ -1,6 +1,6 @@
 """API for the iPhone app and the Apple Pay Shortcut.
 
-Every route needs a device token (see app/services/device_auth.py).
+A phone signs in with its token (see app/accounts/phones.py).
 
 GET  /api/app/review, /api/app/categories and the confirm / label routes are
 the web app's To review (app/routers/labelling.py) for the phone.
@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,7 +48,7 @@ from app.routers import labelling_rules as web_rules
 from app.routers.categories import CategoryOut
 from app.routers.categories import _full as all_categories
 from app.services.clock import local_today
-from app.services.device_auth import require_device
+from app.services.lunchflow import LunchFlowError
 from app.services.pots import (
     PotMap,
     compute_month,
@@ -65,9 +66,7 @@ from app.services.sources import (
 from app.services.sync import seconds_since_last_sync, sync_all
 from app.services.taps import record_tap
 
-router = APIRouter(
-    prefix="/api/app", tags=["phone"], dependencies=[Depends(require_device)]
-)
+router = APIRouter(prefix="/api/app", tags=["phone"])
 
 ZERO = Decimal(0)
 
@@ -173,17 +172,22 @@ async def get_pots(
 @router.post("/refresh", response_model=RefreshOut)
 async def refresh(session: AsyncSession = Depends(get_session)) -> RefreshOut:
     """Pull the latest from Lunch Flow (debounced), then return the pots."""
-    since = seconds_since_last_sync()
+    since = seconds_since_last_sync(session)
     if since is not None and since < settings.REFRESH_DEBOUNCE_SECONDS:
         return RefreshOut(
             synced=False,
             message="Synced a moment ago",
             pots=await build_pots(session, None),
         )
-    results = await sync_all(session, trigger="app")
+    try:
+        results = await sync_all(session, trigger="app")
+    except (LunchFlowError, httpx.HTTPError):
+        # Why is on Setup & accounts, where it can be put right.
+        return RefreshOut(synced=False, message="Couldn't reach your bank connection",
+                          pots=await build_pots(session, None))
     errors = [r for r in results if r.error]
     if not results:
-        message = "No bank connection configured"
+        message = "No bank connected"
     elif errors:
         message = f"Could not refresh {', '.join(r.name for r in errors)}"
     else:

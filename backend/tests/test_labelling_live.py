@@ -519,7 +519,7 @@ async def test_phone_to_review_shows_and_confirms_the_same_groups(
     client, live: AsyncSession
 ) -> None:
     # Arrange: two payments from a list brand, waiting as a suggestion
-    from app.services.device_auth import create_device
+    from tests.phones import create_device
 
     first, second = await _add(live, [
         (date(2026, 11, 2), "GREGGS 1234 LONDON", "2.50"),
@@ -532,9 +532,10 @@ async def test_phone_to_review_shows_and_confirms_the_same_groups(
     coffee = await _cat(live, "coffee_snacks")
 
     # Act
+    web = (await client.get("/api/labelling/review")).json()
+    client.cookies.clear()  # only the token lets a phone in
     refused = await client.get("/api/app/review")
     before = (await client.get("/api/app/review", headers=headers)).json()
-    web = (await client.get("/api/labelling/review")).json()
     cats = (await client.get("/api/app/categories", headers=headers)).json()
     confirmed = await client.post("/api/app/review/confirm", headers=headers,
                                   json={"merchant_id": first.merchant_id, "category_id": coffee})

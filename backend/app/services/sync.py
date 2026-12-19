@@ -11,7 +11,6 @@ is labelled again by the rules v2 pipeline (app/labelling/live.py).
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -20,6 +19,7 @@ from decimal import Decimal
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.accounts.state import state_of
 from app.config import settings
 from app.models.bank_account import BankAccount
 from app.models.statement import Statement
@@ -28,10 +28,11 @@ from app.models.tap_event import TapEvent
 from app.models.transaction import Transaction
 from app.models.transaction_split import TransactionSplit
 from app.services import changes
+from app.services.bank_connection import note_problem, provider_for, what_went_wrong
 from app.services.clock import local_now, local_today
 from app.services.lunchflow import (
     AccountDataProvider,
-    LunchFlowClient,
+    LunchFlowError,
     ProviderAccount,
     ProviderTransaction,
 )
@@ -39,15 +40,6 @@ from app.services.taps import match_taps
 from app.labelling.live import relabel
 
 logger = logging.getLogger(__name__)
-
-_sync_lock = asyncio.Lock()
-_last_sync_finished: datetime | None = None
-
-
-def get_provider() -> AccountDataProvider | None:
-    if not settings.LUNCHFLOW_API_KEY:
-        return None
-    return LunchFlowClient()
 
 
 @dataclass
@@ -250,7 +242,8 @@ async def sync_account(
     try:
         balance = await provider.get_balance(pa.id)
     except Exception as exc:  # balance is nice-to-have
-        logger.warning("Balance fetch failed for %s: %s", account.name, exc)
+        logger.warning("Account %s: balance fetch failed for bank account %s: %s",
+                       session.info["account_id"], account.id, type(exc).__name__)
         balance = None
     if balance is not None:
         account.balance = balance
@@ -272,22 +265,35 @@ async def sync_all(
     provider: AccountDataProvider | None = None,
     trigger: str = "schedule",
 ) -> list[AccountSyncResult]:
-    """Sync every account the provider exposes, then match Apple Pay taps."""
-    global _last_sync_finished
-    provider = provider or get_provider()
+    """Sync every bank account of this Pots account, then match Apple Pay taps.
+
+    Uses the account's own bank connection unless given a provider.
+    """
+    try:
+        provider = provider or await provider_for(session)
+    except LunchFlowError as exc:
+        await note_problem(session, what_went_wrong(exc))
+        raise
     if provider is None:
-        logger.info("Sync skipped: LUNCHFLOW_API_KEY is not set")
         return []
-    async with _sync_lock:
+    state = state_of(session)
+    async with state.sync_lock:
         results: list[AccountSyncResult] = []
-        accounts = await provider.list_accounts()
+        try:
+            accounts = await provider.list_accounts()
+        except Exception as exc:
+            await note_problem(session, what_went_wrong(exc))
+            raise
+        await note_problem(session, None)
         for pa in accounts:
             try:
                 results.append(await sync_account(session, provider, pa, trigger))
                 await session.commit()
             except Exception as exc:
                 await session.rollback()
-                logger.exception("Sync failed for account %s", pa.name)
+                # The message goes to the account's own page; the log gets no bank details.
+                logger.error("Account %s: a bank account failed to sync (%s)",
+                             session.info["account_id"], type(exc).__name__)
                 account = (
                     await session.execute(
                         select(BankAccount).where(
@@ -319,13 +325,14 @@ async def sync_all(
         await match_taps(session)
         await session.commit()
         await relabel(session)
-        _last_sync_finished = local_now()
+        state.last_sync_finished = local_now()
         if any(r.inserted or r.updated or r.removed_pending for r in results):
-            changes.bump()
+            changes.bump(session.info["account_id"])
         return results
 
 
-def seconds_since_last_sync() -> float | None:
-    if _last_sync_finished is None:
+def seconds_since_last_sync(session: AsyncSession) -> float | None:
+    finished = state_of(session).last_sync_finished
+    if finished is None:
         return None
-    return (local_now() - _last_sync_finished).total_seconds()
+    return (local_now() - finished).total_seconds()

@@ -1,25 +1,9 @@
 // Client for rules v2 labelling: To review, corrections, "Check what we
 // learned", rules (read-only) and categories. See backend/app/routers/labelling.py.
 
+import { post, request } from "./request";
+
 type Money = string | number;
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
-    ...init,
-    headers: { ...(init?.body ? { "Content-Type": "application/json" } : {}), ...(init?.headers || {}) },
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    const detail = Array.isArray(body.detail)
-      ? body.detail.map((d: { msg: string }) => d.msg).join(", ")
-      : body.detail;
-    throw new Error(detail || `HTTP ${res.status}`);
-  }
-  return res.json();
-}
-
-const post = <T>(path: string, body: unknown) =>
-  request<T>(path, { method: "POST", body: JSON.stringify(body) });
 
 // --- categories ---
 

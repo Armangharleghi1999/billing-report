@@ -25,10 +25,9 @@ from app.models.transaction import Transaction
 from app.models.transaction_split import TransactionSplit
 from app.routers.phone import _editable_month, build_pots
 from app.schemas.phone import PotsOut
-from app.services.device_auth import require_device
 from app.services.pots import save_budgets
 
-router = APIRouter(prefix="/api/app", tags=["pots"], dependencies=[Depends(require_device)])
+router = APIRouter(prefix="/api/app", tags=["pots"])
 
 # Categories a pot can hold: spending and money in, not salary or transfers.
 _POTTABLE = ("spend", "income")

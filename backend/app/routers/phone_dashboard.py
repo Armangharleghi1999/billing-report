@@ -1,6 +1,6 @@
 """The web Dashboard for the iPhone app.
 
-Every route needs a device token (see app/services/device_auth.py) and calls
+A phone signs in with its token (see app/accounts/phones.py). Each route calls
 the same code as the web routes it mirrors, so both apps show the same figures:
 
 GET   /api/app/dashboard              each month by category, in and out, top
@@ -44,11 +44,8 @@ from app.services.analytics import (
     monthly_spend_by_category,
     spending_flow,
 )
-from app.services.device_auth import require_device
 
-router = APIRouter(
-    prefix="/api/app", tags=["phone"], dependencies=[Depends(require_device)]
-)
+router = APIRouter(prefix="/api/app", tags=["phone"])
 
 
 

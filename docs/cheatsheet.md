@@ -21,8 +21,7 @@ its virtual environment active.
 
 `scripts/restart-docker.ps1` starts Docker Desktop if it isn't running, clears
 the build cache and rebuilds with no cache. It then stops the app, copies
-`data/spending.db` to `data/backups/spending-before-restart-<time>.db` (it
-keeps the last 10) and starts the new image. Finally it waits until the app
+everyone's data to `data/backups/before-restart-<time>/` (it keeps the last 10) and starts the new image. Finally it waits until the app
 answers.
 
 | From | Command |
@@ -36,12 +35,16 @@ answers.
 
 ```bash
 docker compose stop
-cp data/spending.db data/backups/spending-$(date +%F).db    # back up
-cp data/backups/<file>.db data/spending.db                  # or restore one
+b=data/backups/$(date +%F); mkdir -p "$b"
+cp -r data/spending.db data/sign-in.db data/accounts "$b"/     # back up
+cp -r data/backups/<date>/. data/                              # or restore
 docker compose start
 ```
 
-Stop the app first, so a sync can't write halfway through the copy.
+Stop the app first, so a sync can't write halfway through the copy. `accounts/`
+is only there once someone else has joined. Keep the three together:
+`sign-in.db` says who each account belongs to, and without it nobody can sign in.
+Keep a copy of `SECRET_KEY` too, or saved bank keys have to be added again.
 
 ## The app's command line
 
@@ -50,8 +53,12 @@ Docker. Without Docker, run it from `backend/` as shown.
 
 | Do this | Command |
 |---|---|
-| Let a browser or phone in (the token is shown once) | `python -m app.cli create-device "iPhone"` |
-| List devices / revoke one | `python -m app.cli list-devices` / `python -m app.cli revoke-device <id>` |
+| Make a link for a new account | `python -m app.cli invite "Jo"` |
+| Make a link for someone who lost their passkey, or for yourself | `python -m app.cli passkey-link "Alex"` |
+| List the accounts | `python -m app.cli accounts` |
+| Use another account than the first, with any command below | `python -m app.cli --account "Jo" pots` |
+| Let a phone in (the token is shown once; also on Setup & accounts) | `python -m app.cli create-device "iPhone"` |
+| List phones / remove one | `python -m app.cli list-devices` / `python -m app.cli revoke-device <id>` |
 | What's left in each pot | `python -m app.cli pots` or `python -m app.cli pots 2026-11` |
 | Check the Lunch Flow connection and its +/- sign | `python -m app.cli lunchflow-check` |
 | Sync with Lunch Flow now | `python -m app.cli sync` |
@@ -73,15 +80,15 @@ docker compose exec api python -m app.cli setup seed.json
 ## Sandbox
 
 The sandbox serves a database of made-up payments on port 8100. It doesn't
-sync with Lunch Flow and doesn't ask for a device token. Use it to try changes
-without touching your real data. It keeps its files in your temp folder, or
+sync with Lunch Flow, and lets you sign in as a made-up person without a
+passkey. Use it to try changes without touching your real data. It keeps its files in your temp folder, or
 in `SANDBOX_DIR` if set, and refuses to use `data/`.
 
 ```bash
 scripts/sandbox/run.sh seed     # build (or rebuild) the made-up database
 scripts/sandbox/run.sh serve    # API on http://localhost:8100
 API_TARGET=http://localhost:8100 npm --prefix frontend run dev -- --port 5180
-                                # web app on http://localhost:5180, using the sandbox
+                                # web app on http://localhost:5180: pick a person to sign in as
 scripts/sandbox/run.sh copy     # serve a read-only snapshot of data/spending.db on :8101
 ```
 
@@ -124,8 +131,10 @@ Set `BUNDLE_ID_BASE` and your signing team first. All the steps are in
 
 | What | Where |
 |---|---|
-| Your database (Docker) | `data/spending.db` |
-| Your database (without Docker) | `backend/data/spending.db` |
+| The first account's payments and pots | `data/spending.db` |
+| Everyone else's | `data/accounts/` |
+| Names, passkeys, invites and phone tokens | `data/sign-in.db` |
+| All of those without Docker | `backend/data/` |
 | Backups | `data/backups/` |
 | Settings and secrets | `backend/.env` (from `backend/.env.example`) |
 | Your pots and rules to load | `backend/seed.json` (from `backend/seed.example.json`) |

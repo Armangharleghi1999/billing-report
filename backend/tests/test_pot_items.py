@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.labelling.live import relabel
 from app.models.rule import Rule
-from app.services.device_auth import create_device
+from tests.phones import create_device
 from tests.test_labelling_editor import _add, _cat, live  # noqa: F401  (fixture)
 
 

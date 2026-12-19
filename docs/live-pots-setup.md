@@ -44,13 +44,22 @@ laptop that never sleeps, or the home PC. Turn on disk encryption
 ```bash
 git clone https://github.com/Armangharleghi1999/billing-report
 cd billing-report
-cp backend/.env.example backend/.env       # then paste your Lunch Flow API key
+cp backend/.env.example backend/.env       # then set PUBLIC_URL and SECRET_KEY, below
 cp /path/to/seed.json backend/seed.json    # your personal pots and rules (git-ignored)
 mkdir -p data
 # Optional: start from a database you already have (keeps your rules).
 # It is personal, so it is not in git. Never copy over an existing
 # data/spending.db: it would overwrite your history.
 ```
+
+In `backend/.env`:
+
+- **`PUBLIC_URL`** is the address you'll open Pots at. With Tailscale it's the
+  `https://` address from [step 4](#4-make-it-reachable-from-your-phone-tailscale),
+  so do that step first. Passkeys work only at this address, and Pots refuses
+  changes sent from any other.
+- **`SECRET_KEY`** locks the bank keys people save. Make one with
+  `python -c "import secrets; print(secrets.token_urlsafe(32))"` and keep a copy.
 
 In Lunch Flow, make sure each bank account is **activated** for the API;
 until then `lunchflow-check` lists 0 accounts.
@@ -67,10 +76,16 @@ WSL (a second engine there cannot see Docker Desktop's containers).
 
 ```bash
 docker compose up -d --build
+docker compose logs api      # open the link in it, and make your passkey
+```
+
+Then, in Pots, open **Setup & accounts** and paste your Lunch Flow key under
+**Bank connection**. Pots checks it, saves it locked, and fetches your payments.
+
+```bash
 docker compose exec api python -m app.cli lunchflow-check   # card payments should say OUT
 docker compose cp backend/seed.json api:/app/backend/seed.json   # the image leaves it out
-docker compose exec api python -m app.cli setup seed.json   # pots, rules, first sync
-docker compose exec api python -m app.cli create-device "iPhone"   # copy the token
+docker compose exec api python -m app.cli setup seed.json   # pots and rules from your file
 docker compose exec api python -m app.cli pots              # what's left this month
 ```
 
@@ -87,13 +102,12 @@ on Windows, double-click `scripts\restart-docker.cmd`, or run
 or Git Bash, run `scripts/restart-docker.sh` (it hands over to the same
 PowerShell script). It starts
 Docker Desktop if needed, clears the build cache, rebuilds the image with no
-cache, backs up `data\spending.db` to `data\backups\` while the app is stopped
+cache, backs up everyone's data to `data\backups\` while the app is stopped
 (keeping the last 10), starts the new image and waits for it to answer. Add
 `-KeepCache` for a quicker rebuild.
 
 The web app is served by the same container at <http://localhost:8000>: **Pots**,
-**To review** and **Setup & accounts** (paste a device token there, created with
-`create-device "Firefox"`), plus the older dashboards under **History**. Setup
+**To review** and **Setup & accounts**, plus the older dashboards under **History**. Setup
 also has a form that sends a test Apple Pay tap exactly as the Shortcut does.
 
 Running without Docker (from `backend/`): `pip install -e .`, then
@@ -123,6 +137,29 @@ in development, run `npm run dev` in `frontend/` and open <http://localhost:5173
 
 Do not forward port 8000 on your router.
 
+People you invite need to reach this address too. On Tailscale, that means
+sharing this machine with them from your Tailscale admin page.
+
+Sign-in allows 30 tries a minute from one address. Behind Tailscale Serve or
+another proxy, everyone can look like one address. If people get "Too many
+tries", set `FORWARDED_ALLOW_IPS` in `backend/.env` to your proxy's address, so
+Pots counts each person separately. Never set it to `*` if the port can be reached
+without going through the proxy.
+
+## Moving an older install to accounts
+
+An install from before accounts keeps all its data. It becomes the first account.
+
+1. Back up the `data/` folder.
+2. Set `PUBLIC_URL` and `SECRET_KEY` in `backend/.env`, as in step 2.
+3. Rebuild and start it, then open the link in `docker compose logs api` and make
+   your passkey. Until you do, nobody can open the web app.
+
+The iPhone app, its widgets and the Apple Pay Shortcut keep working with the
+tokens they have. `LUNCHFLOW_API_KEY` moves into your account, after which you
+can delete it from `backend/.env`. Without a `SECRET_KEY` it stays where it is and
+still works.
+
 ## 5. The Apple Pay Shortcut
 
 In the **Shortcuts** app on the iPhone:
@@ -133,7 +170,8 @@ In the **Shortcuts** app on the iPhone:
 3. Add **Get Contents of URL**:
    - URL: `https://<your-address>/api/app/taps`
    - Method: **POST**
-   - Headers: `Authorization` = `Bearer <your device token>`
+   - Headers: `Authorization` = `Bearer <your token>`. Make one under **Phones** on
+     **Setup & accounts**; it's shown once
    - Request Body: **JSON** with three Text fields:
      `amount` = *Shortcut Input → Amount*,
      `merchant` = *Shortcut Input → Merchant*,
@@ -152,7 +190,8 @@ in-app Apple Pay purchases may not trigger it; refunds never do.
 
 ## Phone API
 
-All routes need `Authorization: Bearer <device token>`.
+All routes need `Authorization: Bearer <token>`, from **Phones** on **Setup &
+accounts**. A token opens one account, and only these routes.
 
 | Method and path | Purpose |
 | --- | --- |

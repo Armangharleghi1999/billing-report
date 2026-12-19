@@ -23,7 +23,7 @@ Live and personal: Chase transactions arrive through Lunch Flow, every Apple Pay
 ## Operating Context
 
 - Phone: quick glance after a tap; tabs Pots, To review (with a badge) and Settings; Home Screen and Lock Screen widgets; pull to refresh; Face ID lock.
-- Web: sidebar app with two groups. **Live pots**: Pots, Pot detail, To review (with a count badge), Setup & accounts. **History**: Dashboard, Upload, Transactions, Budgeting, Labelling, Settings.
+- Web: sidebar app with two groups. **Live pots**: Pots, Pot detail, To review (with a count badge), Setup & accounts. **History**: Dashboard, Upload, Transactions, Budgeting, Labelling, Settings, Account, and People and invites for the owner. Sign Up, Sign in and the privacy notice sit outside it. It installs on a Home Screen, and shows a bar when there's a new version.
 - Data sources: Chase via Lunch Flow (booked and pending), Apple Pay taps, uploaded PDF statements (Amex, Chase, Barclaycard).
 
 ## Capabilities and Constraints
@@ -38,7 +38,10 @@ Every current feature must remain in any redesign; no new features are added in 
 - **Transactions:** searchable, filterable list; per-payment category correction with reach (just this one, this and future, past and future); splits; merchant details.
 - **Budgeting:** create (from history template or blank), compare budget vs actual.
 - **Labelling:** tabs Learned, Rules, Merchants, Categories (add, rename, hide, choose pot; category kinds spend / income / salary / internal).
-- **Setup & accounts / Settings:** device token, linked accounts with last sync and errors, test an Apple Pay tap.
+- **Setup & accounts / Settings:** bank connection (a Lunch Flow key, kept locked), linked accounts with last sync and errors, phones, the names on your bank accounts, test an Apple Pay tap.
+- **Sign Up, Sign in and Getting started:** join from an invite link with a name and a passkey, then four steps: Home Screen, budgets, names, payments.
+- **Account:** your name, passkeys, the people who share your pots, plan, download everything, delete the account.
+- **People and invites** (owner only): invite links, accounts with who and when but never money, new passkey links, delete an account.
 - Transfers between own accounts never count. Salary shows as income, not in a pot.
 
 Terminology to keep: pot, To review, money in, Apple Pay tap, pending, on pace / ahead / over, upfront.
@@ -68,6 +71,31 @@ Chosen direction (14 Dec 2026): **Banknote** (design-packs/banknote.html). Bindi
 ## Evidence on Hand
 
 No real data may appear in design work. Mocks use synthetic GBP data modelled on `backend/seed.example.json` (Rent & bills £1,500, Groceries £400, Eating out £300, Transport £150, Everything else £200) and must be labelled as sample data.
+
+## Next Phase: Invited Users
+
+Decided 18 Dec 2026. Pots is to become an app other people can use. People the owner invites install it on iPhone or Android, or open it on the web, create an account, link their own UK banks and budget with pots. Updates reach them without effort.
+
+- **A hosted MVP comes first.** Today's app runs online for invited friends, with one database per account and bank data fetched on the owner's server. During this pilot the owner could read friends' data. The owner promises not to, and the privacy notice says so.
+- **Once strangers are invited, the owner can never read anyone's account data.** Before then Pots becomes end-to-end encrypted. Only each person holds the keys, the server stores and relays ciphertext, and bank sync, labelling, pots and the Dashboard run on each person's devices.
+- **Bank connection comes with Pots,** on a provider contract held by the company. Until it is signed, friends use statement uploads and Apple Pay taps, and their own Lunch Flow key if Lunch Flow allows it.
+- **The owner covers the costs at first.** Plans and subscriptions are built in from the start, and every account begins on the free plan.
+- **The banks that matter first** are Chase, Barclays, Amex, Monzo, Revolut, NatWest and Royal Bank of Scotland. Starling is out of scope for now.
+- **Pots are shared only by signing in to the same account.** An account can hold several people's passkeys, and nothing is shared between accounts.
+- **Every install has accounts, self-hosted ones too.** People sign in with a passkey, and no install runs without sign-in. An existing install's data becomes its first account.
+- **People join from an invite link, and Sign Up asks for a name only.** Pots holds no email addresses.
+- **A lost passkey is replaced through the owner,** who makes a one-time link that adds a new passkey for that person.
+- **A new account starts with five starter pots** (Rent & bills, Groceries, Eating out, Transport, Everything else) with their categories in them and every budget at £0.
+- **Apple Pay and Google Pay taps both count.**
+- **It starts with people the owner knows and may become a business.** A company, with Apple and Google developer accounts in its name, comes before strangers are invited.
+- **One cross-platform phone app** (React Native with Expo) for iPhone and Android follows the web MVP and replaces the SwiftUI screens. Widgets stay native, the budgeting engine is shared TypeScript, and iPhone figures use New York. The Python server is likely retired once that app matches it.
+- **The name will be "Pots: …" with a short tagline,** for example "Pots: Finances in one place", rather than Pots on its own. The name hasn't been researched yet.
+
+Built 19 Dec 2026 (`feature/accounts`), with choices made along the way:
+
+- **Only the owner can connect a bank,** until `LUNCHFLOW_FOR_EVERYONE` is turned on. Friends upload statements and record taps.
+- **The owner can't delete their own account while others have one,** and nobody else in the owner's account can delete it.
+- **A download leaves out the bank key.**
 
 ## Product Principles
 
