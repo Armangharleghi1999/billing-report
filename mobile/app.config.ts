@@ -80,6 +80,10 @@ const config: ExpoConfig = {
     ["expo-sqlite", { useSQLCipher: true, enableFTS: false }],
     "expo-secure-store",
     ["expo-local-authentication", { faceIDPermission: "Unlock Pots with Face ID" }],
+    [
+      "@react-native-community/datetimepicker",
+      { android: { datePicker: { colorAccent: { light: "#2E2744", dark: "#B991FF" } } } },
+    ],
     "expo-background-task",
     "expo-web-browser",
     [

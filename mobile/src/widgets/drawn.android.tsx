@@ -2,7 +2,7 @@
 // app, so everything it uses is inside it.
 
 import { Box, Column, LinearProgressIndicator, Row, Spacer, Text } from "@expo/ui/jetpack-compose";
-import { background, cornerRadius, fillMaxSize, fillMaxWidth, height, paddingAll, weight, width } from "@expo/ui/jetpack-compose/modifiers";
+import { background, cornerRadius, fillMaxSize, fillMaxWidth, height, paddingAll, width } from "@expo/ui/jetpack-compose/modifiers";
 import { type WidgetEnvironment, createWidget } from "expo-widgets";
 import type { WidgetFigures } from "@/lib/widgets";
 
@@ -28,13 +28,14 @@ const PotsLeft = (p: WidgetFigures, env: WidgetEnvironment) => {
         <Text color={c.ink2} maxLines={1} style={{ fontSize: 12 }}>{p.day}</Text>
       </Column>
       <Spacer modifiers={[width(12)]} />
-      <Column modifiers={[weight(1)]}>
+      <Column modifiers={[fillMaxWidth()]}>
         {p.pots.map((pot) => (
           <Column key={pot.name} modifiers={[fillMaxWidth()]}>
-            <Row modifiers={[fillMaxWidth()]}>
-              <Text color={c.ink} maxLines={1} style={{ fontSize: 12 }} modifiers={[weight(1)]}>{pot.name}</Text>
-              <Text color={pot.over ? c.over : c.ink} maxLines={1} style={{ fontSize: 12, fontWeight: "500" }}>{pot.left}</Text>
-            </Row>
+            {/* One over the other: a widget can't share out a row's width */}
+            <Box modifiers={[fillMaxWidth()]}>
+              <Text color={c.ink} maxLines={1} style={{ fontSize: 12 }}>{pot.name.length > 17 ? `${pot.name.slice(0, 16)}…` : pot.name}</Text>
+              <Text color={pot.over ? c.over : c.ink} maxLines={1} style={{ fontSize: 12, textAlign: "right" }} modifiers={[fillMaxWidth()]}>{pot.left}</Text>
+            </Box>
             <LinearProgressIndicator progress={pot.spent} color={pot.over ? c.over : c.pots[pot.index % 5]!} trackColor={c.hair} modifiers={[fillMaxWidth(), height(4)]} />
             <Spacer modifiers={[height(5)]} />
           </Column>

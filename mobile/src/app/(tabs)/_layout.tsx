@@ -24,6 +24,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: c.link,
         tabBarInactiveTintColor: c.ink2,
         tabBarStyle: { backgroundColor: c.cell, borderTopColor: c.hair, borderTopWidth: 1, elevation: 0 },
+        // Four names have to fit side by side, and the bar is short; everything above it grows.
+        tabBarAllowFontScaling: false,
         tabBarLabelStyle: { fontFamily: fonts.smallStrong.fontFamily, fontWeight: "600", fontSize: 11 },
         tabBarBadgeStyle: { backgroundColor: c.act, color: c.actInk, fontSize: 11 },
         sceneStyle: { backgroundColor: c.paper },
