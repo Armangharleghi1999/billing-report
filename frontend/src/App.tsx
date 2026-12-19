@@ -4,7 +4,7 @@ import { fetchStatus } from "./api/labelling";
 import { useLiveRefresh } from "./hooks/useLiveRefresh";
 import { fetchAccounts, timeAgo, type Account as BankAccount } from "./api/pots";
 import Join from "./auth/Join";
-import { Gate } from "./auth/Session";
+import { Gate, usePerson } from "./auth/Session";
 import SignIn from "./auth/SignIn";
 import YourData from "./auth/YourData";
 import Account from "./pages/Account";
@@ -14,6 +14,7 @@ import LiveSetup from "./pages/pots/LiveSetup";
 import PotDetail from "./pages/pots/PotDetail";
 import PotsHome from "./pages/pots/PotsHome";
 import ToReview, { LABELS_CHANGED } from "./pages/pots/ToReview";
+import Owner from "./pages/Owner";
 import Labelling from "./pages/Labelling";
 import Settings from "./pages/Settings";
 import Transactions from "./pages/Transactions";
@@ -45,6 +46,9 @@ const navGroups: { label: string; items: { to: string; label: string; icon: Icon
     ],
   },
 ];
+
+/** Only for the person who runs this Pots. The server refuses everyone else. */
+const ownerItem = { to: "/owner", label: "People and invites", icon: "key" } as const;
 
 /** How many payments wait in To review, kept fresh as you label things. */
 function useToReviewCount(): number | null {
@@ -88,12 +92,13 @@ function useSyncNote(): string | null {
 }
 
 function NavItems({ toReview, onPick }: { toReview: number | null; onPick?: () => void }) {
+  const { is_owner } = usePerson();
   return (
     <>
-      {navGroups.map((group) => (
+      {navGroups.map((group, i) => (
         <div key={group.label}>
           <div className="grp">{group.label}</div>
-          {group.items.map((item) => (
+          {(is_owner && i === navGroups.length - 1 ? [...group.items, ownerItem] : group.items).map((item) => (
             <NavLink key={item.to} to={item.to} onClick={onPick} className={({ isActive }) => `nav-a ${isActive ? "on" : ""}`}>
               <Icon name={item.icon} />
               {item.label}
@@ -135,6 +140,7 @@ export default function App() {
 function Shell() {
   const toReview = useToReviewCount();
   const syncNote = useSyncNote();
+  const { is_owner } = usePerson();
   const [menu, setMenu] = useState(false);
   const location = useLocation();
   useEffect(() => setMenu(false), [location.pathname]);
@@ -204,6 +210,7 @@ function Shell() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/welcome" element={<Welcome />} />
           <Route path="/account" element={<Account />} />
+          {is_owner && <Route path="/owner" element={<Owner />} />}
           <Route path="*" element={<Navigate to="/pots" replace />} />
         </Routes>
       </main>

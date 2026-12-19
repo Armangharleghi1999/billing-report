@@ -24,6 +24,7 @@ from app.routers import (
     labelling_merchants,
     labelling_rules,
     merchant_notes,
+    owner,
     phone,
     phone_dashboard,
     pot_admin,
@@ -132,6 +133,7 @@ for module in (
     app.include_router(module.router, dependencies=[Depends(current_account)])
 app.include_router(auth.router)
 app.include_router(account.router)
+app.include_router(owner.router)
 
 
 @app.get("/api/changes")

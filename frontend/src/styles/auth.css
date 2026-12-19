@@ -29,6 +29,8 @@
 .list-row .btn.ghost + .btn.ghost { margin-left: -4px; }
 .list-row + .note { margin-top: 12px; }
 .panel .note + .name-row, .panel .note + .list-row { margin-top: 8px; }
+.panel .note + .row-flex:not(.add-row), .panel .note + .field, .panel .note + .btn, .dialog p + .field { margin-top: 12px; }
+.list-row + .kv { margin-top: 10px; }
 .add-row { margin-top: 14px; }
 .name-row { margin-bottom: 8px; }
 .row-flex.wrap { flex-wrap: wrap; }

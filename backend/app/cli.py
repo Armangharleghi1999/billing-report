@@ -156,7 +156,8 @@ async def cmd_passkey_link(wanted: str) -> None:
         [(person, _)] = found
         sender = await owner_of(sign_in)
         _, url = await make_invite(sign_in, "passkey", person_id=person.id,
-                                   invited_by=sender.name if sender else None)
+                                   invited_by=sender.name if sender else None,
+                                   note=person.name)
         await sign_in.commit()
     print(f"This link adds a passkey for {person.name}. It works once, for 7 days:\n\n  {url}\n")
 
