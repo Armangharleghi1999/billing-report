@@ -14,8 +14,8 @@
   2. Clears Docker's build cache and rebuilds the image with no cache,
      pulling fresh base images. The running app keeps going meanwhile, so
      a failed build changes nothing.
-  3. Stops the app and backs up data\spending.db to data\backups\
-     (keeps the last 10 of these backups).
+  3. Stops the app and backs up everyone's data (spending.db, sign-in.db and
+     accounts\) to data\backups\before-restart-<time>\ (keeps the last 10).
   4. Starts the app on the new image and waits until it answers.
   5. Removes the old, now unused images.
 
@@ -87,22 +87,27 @@ if ($KeepCache) {
 Step "Stopping the app"
 Invoke-Docker compose down --remove-orphans
 
-$db = Join-Path $root "data\spending.db"
-if (Test-Path $db) {
-    Step "Backing up the database"
-    $backups = Join-Path $root "data\backups"
-    New-Item -ItemType Directory -Force $backups | Out-Null
+$data = Join-Path $root "data"
+# Each account's payments, and who may open them: useless apart, so kept together.
+$parts = "spending.db", "sign-in.db", "accounts" |
+    ForEach-Object { Join-Path $data $_ } | Where-Object { Test-Path $_ }
+if ($parts) {
+    Step "Backing up everyone's data"
+    $backups = Join-Path $data "backups"
     $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-    $copy = Join-Path $backups "spending-before-restart-$stamp.db"
-    try { Copy-Item $db $copy -ErrorAction Stop }
-    catch { Fail "couldn't back up the database: $_. Start the app again with: docker compose up -d" }
+    $copy = Join-Path $backups "before-restart-$stamp"
+    try {
+        New-Item -ItemType Directory -Force $copy -ErrorAction Stop | Out-Null
+        foreach ($part in $parts) { Copy-Item $part $copy -Recurse -ErrorAction Stop }
+    }
+    catch { Fail "couldn't back up the data: $_. Start the app again with: docker compose up -d" }
     Write-Host "Saved $copy"
     # Keep the 10 newest restart backups (other backups are left alone).
-    Get-ChildItem $backups -Filter "spending-before-restart-*.db" |
+    Get-ChildItem $backups -Directory -Filter "before-restart-*" |
         Sort-Object Name -Descending | Select-Object -Skip 10 |
-        ForEach-Object { Remove-Item $_.FullName -Confirm:$false }
+        ForEach-Object { Remove-Item $_.FullName -Recurse -Confirm:$false }
 } else {
-    Write-Host "No data\spending.db yet: the app will create one."
+    Write-Host "No data yet: the app will create it."
 }
 
 # --- 4. Start ----------------------------------------------------------------

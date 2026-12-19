@@ -26,6 +26,8 @@ mkdir -p "$dir/$which"
 
 export DATABASE_URL="sqlite+aiosqlite:///$dbdir/$which/spending.db"
 export SYNC_ENABLED=false LUNCHFLOW_API_KEY="" APP_ENV=production
+# Not yours: a bank key saved in a copy of your data can't be opened here.
+export SECRET_KEY=only-for-the-sandbox
 # Lets you sign in as a made-up person without a passkey. Passkeys work too, at this address.
 export DEV_SIGN_IN=true PUBLIC_URL="${PUBLIC_URL:-http://localhost:5180}"
 cd "$repo/backend"
