@@ -1,4 +1,7 @@
-"""Command-line helpers. Run from backend/:  python -m app.cli <command>
+"""Command-line helpers. Run from backend/:  python -m app.cli [--account NAME] <command>
+
+Commands about payments, pots and labels work on the first account, unless
+--account gives another one's name or id.
 
 create-device NAME      Create a device token for the phone (shown once)
 list-devices            Show devices
@@ -37,28 +40,60 @@ from datetime import timedelta
 from pathlib import Path
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import async_session, engine
-from app.models import Base
+from app.accounts.databases import close_databases, get_databases
+from app.accounts.models import Account
+from app.accounts.setup import open_all
 from app.models.device import Device
 from app.services.clock import local_today
 from app.services.device_auth import create_device
-from app.services.schema_upgrade import upgrade_schema
 from app.services.seed import apply_seed_file
 from app.services.sync import get_provider, sync_all
 
 
-async def _prepare() -> None:
-    from app.config import settings
+_account: Account | None = None
 
-    settings.db_path.parent.mkdir(parents=True, exist_ok=True)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        await conn.run_sync(upgrade_schema)
+
+def _account_option(argv: list[str]) -> tuple[str | None, list[str]]:
+    """Take `--account NAME` out of the arguments."""
+    if "--account" not in argv:
+        return None, argv
+    i = argv.index("--account")
+    if i + 1 >= len(argv):
+        sys.exit("--account needs an account's name or id")
+    return argv[i + 1], argv[:i] + argv[i + 2:]
+
+
+async def _prepare(wanted: str | None) -> None:
+    """Open the databases and choose the account the command works on."""
+    global _account
+    dbs = get_databases()
+    # The switch-over has its own command, and a dry run that must come first.
+    await open_all(dbs, switch=False)
+    accounts = await dbs.accounts()
+    if wanted is None:
+        _account = accounts[0] if accounts else None
+        return
+    found = [a for a in accounts if wanted in (a.id, a.name)]
+    if len(found) != 1:
+        problem = "No account is" if not found else "More than one account is"
+        sys.exit(f"{problem} called {wanted!r}. Accounts: "
+                 + ", ".join(f"{a.name} ({a.id})" for a in accounts))
+    _account = found[0]
+
+
+def _chosen() -> Account:
+    assert _account is not None
+    return _account
+
+
+def _session() -> AsyncSession:
+    return get_databases().session(_chosen())
 
 
 async def cmd_create_device(name: str) -> None:
-    async with async_session() as session:
+    async with _session() as session:
         device, token = await create_device(session, name)
         await session.commit()
     print(f"Device {device.id} ({name}) created. Token, shown only once:\n\n{token}\n")
@@ -67,14 +102,14 @@ async def cmd_create_device(name: str) -> None:
 
 
 async def cmd_list_devices() -> None:
-    async with async_session() as session:
+    async with _session() as session:
         for d in (await session.execute(select(Device))).scalars():
             state = "revoked" if d.revoked else "active"
             print(f"{d.id}\t{d.name}\t{state}\tlast seen {d.last_seen_at}")
 
 
 async def cmd_revoke_device(device_id: int) -> None:
-    async with async_session() as session:
+    async with _session() as session:
         device = await session.get(Device, device_id)
         if device is None:
             sys.exit(f"No device {device_id}")
@@ -109,7 +144,7 @@ async def cmd_lunchflow_check() -> None:
 
 
 async def cmd_sync() -> None:
-    async with async_session() as session:
+    async with _session() as session:
         results = await sync_all(session, trigger="cli")
     if not results:
         print("Nothing synced (is LUNCHFLOW_API_KEY set?)")
@@ -122,7 +157,7 @@ async def cmd_sync() -> None:
 
 
 async def cmd_seed(path: str) -> None:
-    async with async_session() as session:
+    async with _session() as session:
         counts = await apply_seed_file(session, Path(path))
     print("Seeded:", ", ".join(f"{k} {v}" for k, v in counts.items()))
 
@@ -130,7 +165,7 @@ async def cmd_seed(path: str) -> None:
 async def cmd_pots(month: str | None) -> None:
     from app.routers.phone import build_pots
 
-    async with async_session() as session:
+    async with _session() as session:
         pots = await build_pots(session, month)
     print(f"{pots.month}: day {pots.day_of_month} of {pots.days_in_month}")
     for p in pots.pots:
@@ -146,15 +181,13 @@ async def cmd_pots(month: str | None) -> None:
 
 
 def _data_dir() -> Path:
-    from app.config import settings
-
-    return settings.db_path.parent
+    return get_databases().folder_of(_chosen())
 
 
 async def cmd_owner_names(names: list[str]) -> None:
     from app.labelling.pipeline import get_owner_names, set_owner_names
 
-    async with async_session() as session:
+    async with _session() as session:
         if names:
             await set_owner_names(session, names)
             await session.commit()
@@ -176,7 +209,7 @@ async def cmd_labelling_shadow(args: list[str]) -> None:
         else:
             report_dir = arg
     out = Path(report_dir) if report_dir else _data_dir() / "reports"
-    async with async_session() as session:
+    async with _session() as session:
         result = await shadow_run(session, out, decisions if decisions.exists() else None)
         await session.commit()
     states: dict[str, int] = {}
@@ -192,16 +225,15 @@ async def cmd_labelling_shadow(args: list[str]) -> None:
 
 
 async def cmd_labelling_switch() -> None:
-    from app.config import settings
     from app.labelling.categories import ensure_categories
     from app.labelling.live import live_since, switch_if_needed
 
-    async with async_session() as session:
+    async with _session() as session:
         if since := await live_since(session):
             sys.exit(f"Already on rules v2 (since {since})")
         await ensure_categories(session)
         await session.commit()
-        report = await switch_if_needed(session, settings.db_path)
+        report = await switch_if_needed(session, get_databases().file_of(_chosen()))
     assert report is not None
     states: dict[str, int] = {}
     for d in report.shadow.diffs:
@@ -232,7 +264,7 @@ async def cmd_labelling_eval(args: list[str]) -> None:
             nxt = next(it, None)
             if nxt:
                 gold_path = Path(nxt)
-    async with async_session() as session:
+    async with _session() as session:
         cats = await load_category_index(session)
         rows = await load_rows(session)
         if not any(r.txn.label_state for r in rows):
@@ -257,10 +289,13 @@ async def cmd_labelling_eval(args: list[str]) -> None:
 def main(argv: list[str]) -> None:
     if not argv:
         sys.exit(__doc__)
+    account, argv = _account_option(argv)
+    if not argv:
+        sys.exit(__doc__)
     cmd, args = argv[0], argv[1:]
 
     async def run() -> None:
-        await _prepare()
+        await _prepare(account)
         if cmd == "create-device":
             await cmd_create_device(" ".join(args) or "iPhone")
         elif cmd == "list-devices":
@@ -290,7 +325,7 @@ def main(argv: list[str]) -> None:
             await cmd_labelling_eval(args)
         else:
             sys.exit(__doc__)
-        await engine.dispose()
+        await close_databases()
 
     asyncio.run(run())
 

@@ -5,7 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_session
 from app.labelling.categories import CategoryIndex, load_category_index
 from app.labelling.corrections import label_one
-from app.labelling.live import _relabel_lock, relabel
+from app.accounts.state import state_of
+from app.labelling.live import relabel
 from app.labelling.present import name_of, why
 from app.labelling.sql import CATEGORY_NAME, with_category
 from app.models.bank_account import BankAccount
@@ -157,7 +158,7 @@ async def bulk_update_transactions(
     """Set the category of several payments, each 'just this one'."""
     cats = await load_category_index(session)
     updated = []
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         for item in items:
             txn = await session.get(Transaction, item.id)
             if txn:
@@ -180,7 +181,7 @@ async def update_transaction(
         raise HTTPException(404, "Transaction not found.")
     if body.category is not None:
         cats = await load_category_index(session)
-        async with _relabel_lock:
+        async with state_of(session).relabel_lock:
             await label_one(session, txn, await _category_id(cats, body.category))
             await session.commit()
     cats, merchants, rules = await _lookups(session)

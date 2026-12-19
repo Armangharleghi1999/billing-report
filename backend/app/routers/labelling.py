@@ -36,7 +36,8 @@ from app.labelling.corrections import (
     repeated_one_offs,
     set_usual,
 )
-from app.labelling.live import _relabel_lock, live_since, relabel
+from app.accounts.state import state_of
+from app.labelling.live import live_since, relabel
 from app.labelling.merchant_list import bundled_list
 from app.labelling.pipeline import rescan
 from app.labelling.present import name_of, why
@@ -323,7 +324,7 @@ async def dismiss_older(body: DismissIn,
     left: the bank's payment replaces them."""
     await _require_live(session)
     confirmed = dismissed = 0
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         items, _, _ = await _waiting(session)
         ids = [i.id for i in items if i.kind == "transaction" and i.date < body.before]
         txns = (await session.execute(
@@ -377,7 +378,7 @@ async def confirm_payment(txn_id: int, session: AsyncSession = Depends(get_sessi
         raise HTTPException(404, "Transaction not found")
     if txn.suggested_category_id is None:
         raise HTTPException(422, "This payment has no suggestion: choose a category")
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         await label_one(session, txn, txn.suggested_category_id)
         await session.commit()
     return LabelOut(changed=1)
@@ -530,7 +531,7 @@ async def check_learned(body: LearnedIn, session: AsyncSession = Depends(get_ses
     await _require_live(session)
     cats = (await load_pot_map(session)).cats
     now = datetime.now()
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         try:
             await _check_learned(session, cats, body.actions, now)
         except CorrectionError as exc:

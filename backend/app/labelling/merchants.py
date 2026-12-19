@@ -18,8 +18,8 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.accounts.state import state_of
 from app.labelling.corrections import checked_every_time, set_usual
-from app.labelling.live import _relabel_lock
 from app.labelling.pipeline import rescan
 from app.models.app_setting import AppSetting
 from app.models.merchant import Merchant, MerchantAlias
@@ -78,7 +78,7 @@ async def update_merchant(session: AsyncSession, merchant: Merchant, *,
                           always_review: bool | None = None) -> None:
     """Rename, set or clear the usual categories, or ask every time; then
     relabel. `out_category` / `in_category` are (change it?, new id or None)."""
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         try:
             if name is not None:
                 name = name.strip()
@@ -120,7 +120,7 @@ async def merge(session: AsyncSession, keep: Merchant, others: list[Merchant]) -
             raise MerchantError(f"{m.display_name} is already merged")
     usage = await usage_by_merchant(session)
     moved = sum(usage.get(m.id, Usage()).payments for m in others)
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         try:
             ids = {m.id for m in others}
             for m in others:
@@ -155,7 +155,7 @@ async def unmerge(session: AsyncSession, merged: Merchant) -> None:
     """Undo a merge: the merchant and the aliases it brought come back."""
     if merged.merged_into_id is None:
         raise MerchantError(f"{merged.display_name} isn't merged")
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         try:
             for alias in (await session.execute(select(MerchantAlias).where(
                     MerchantAlias.source == f"merge:{merged.id}"))).scalars():

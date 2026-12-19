@@ -173,7 +173,7 @@ async def get_pots(
 @router.post("/refresh", response_model=RefreshOut)
 async def refresh(session: AsyncSession = Depends(get_session)) -> RefreshOut:
     """Pull the latest from Lunch Flow (debounced), then return the pots."""
-    since = seconds_since_last_sync()
+    since = seconds_since_last_sync(session)
     if since is not None and since < settings.REFRESH_DEBOUNCE_SECONDS:
         return RefreshOut(
             synced=False,

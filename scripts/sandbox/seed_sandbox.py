@@ -42,7 +42,7 @@ os.environ["LUNCHFLOW_API_KEY"] = ""
 sys.path.insert(0, str(REPO / "backend"))
 
 from app.main import app  # noqa: E402
-from app.database import async_session  # noqa: E402
+from app.accounts.databases import get_databases  # noqa: E402
 from app.services.lunchflow import ProviderAccount, ProviderTransaction  # noqa: E402
 from app.services.seed import apply_seed  # noqa: E402
 from app.services.sync import sync_all  # noqa: E402
@@ -156,13 +156,15 @@ def build_transactions() -> list[ProviderTransaction]:
 
 
 async def main() -> None:
-    if DB_PATH.exists():
-        DB_PATH.unlink()
+    for old in (DB_PATH, DB_PATH.with_name("sign-in.db")):
+        old.unlink(missing_ok=True)
     async with app.router.lifespan_context(app):
-        async with async_session() as session:
+        dbs = get_databases()
+        [account] = await dbs.accounts()
+        async with dbs.session(account) as session:
             counts = await apply_seed(session, SEED)
             print("Seeded:", counts)
-        async with async_session() as session:
+        async with dbs.session(account) as session:
             results = await sync_all(session, provider=FakeBank(build_transactions()), trigger="sandbox")
             print("Synced:", [(r.inserted, r.error) for r in results])
         # As someone who has used the app for a while: most merchants confirmed, older
@@ -180,7 +182,7 @@ async def main() -> None:
             r = await api.post("/api/labelling/review/dismiss", json={"before": cut.isoformat()})
             print("Cleared before", cut, r.json())
             print("Waiting:", (await api.get("/api/labelling/status")).json())
-        async with async_session() as session:
+        async with dbs.session(account) as session:
             now = datetime.now().replace(second=0, microsecond=0)
             await record_tap(session, amount="£2.80", merchant="Pret A Manger", card="Debit",
                              occurred_at=now - timedelta(hours=2))

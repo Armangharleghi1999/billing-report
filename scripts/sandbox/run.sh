@@ -16,10 +16,12 @@ mkdir -p "$dir"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) dbdir="$(cygpath -m "$dir")" ;; *) dbdir="$dir" ;; esac
 py="$repo/backend/.venv/Scripts/python.exe"; [ -x "$py" ] || py="$repo/backend/.venv/bin/python"
 
-db="sandbox.db"
-[ "${1:-}" = "copy" ] && db="copy.db"
+# Each has its own folder, because the sign-in database sits next to it.
+which="made-up"
+[ "${1:-}" = "copy" ] && which="copy"
+mkdir -p "$dir/$which"
 
-export DATABASE_URL="sqlite+aiosqlite:///$dbdir/$db"
+export DATABASE_URL="sqlite+aiosqlite:///$dbdir/$which/spending.db"
 export SYNC_ENABLED=false LUNCHFLOW_API_KEY="" DEVICE_AUTH_ENABLED=false AUTH_ENABLED=false APP_ENV=production
 cd "$repo/backend"
 
@@ -28,7 +30,7 @@ case "${1:-serve}" in
   copy)
     # A read-only snapshot through SQLite's backup API, so a live write can't tear it.
     "$py" -c "import sqlite3,sys; s=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); d=sqlite3.connect(sys.argv[2]); s.backup(d); d.close(); s.close()" \
-      "$repo/data/spending.db" "$dbdir/copy.db"
+      "$repo/data/spending.db" "$dbdir/copy/spending.db"
     exec "$py" -m uvicorn app.main:app --host 127.0.0.1 --port "${PORT:-8101}" ;;
   serve) exec "$py" -m uvicorn app.main:app --host 127.0.0.1 --port "${PORT:-8100}" ;;
   *) echo "usage: $0 seed|serve|copy" >&2; exit 2 ;;

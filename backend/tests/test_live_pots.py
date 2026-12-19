@@ -12,6 +12,7 @@ import pytest_asyncio
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from app.accounts.state import forget_state
 from app.config import settings
 from app.models.transaction import Transaction
 from app.labelling.live import relabel
@@ -72,7 +73,7 @@ def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     for module in (sync, taps, phone):
         monkeypatch.setattr(module, "local_today", lambda: TODAY, raising=False)
         monkeypatch.setattr(module, "local_now", lambda: NOW, raising=False)
-    monkeypatch.setattr(sync, "_last_sync_finished", None)
+    forget_state("test")
     yield
 
 

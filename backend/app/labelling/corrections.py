@@ -23,8 +23,8 @@ from decimal import Decimal
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.accounts.state import state_of
 from app.labelling.clean.common import is_processor_only
-from app.labelling.live import _relabel_lock
 from app.labelling.pipeline import rescan
 from app.labelling.rules import make_rule
 from app.models.merchant import Merchant
@@ -184,7 +184,7 @@ async def correct(session: AsyncSession, txn: Transaction, category_id: int, sco
     merchant = await session.get(Merchant, txn.merchant_id) if txn.merchant_id else None
     if scope != "one" and merchant is None:
         raise CorrectionError("This payment has no merchant yet")
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         try:
             before = _shown(txn)
             if scope == "one":
@@ -232,7 +232,7 @@ async def confirm_merchant(session: AsyncSession, merchant: Merchant, is_credit:
                            category_id: int) -> list[Change]:
     """To review's Confirm for a group: the usual category from now on, and
     for its unconfirmed payments; confirmed ones keep theirs."""
-    async with _relabel_lock:
+    async with state_of(session).relabel_lock:
         try:
             changes = await _set_usual_keeping_past(
                 session, merchant, is_credit, category_id, "review", before=None)
