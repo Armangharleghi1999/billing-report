@@ -40,6 +40,7 @@ async def test_the_phone_dashboard_gives_each_months_spending_in_and_out_and_top
 
     # Act
     resp = await client.get(f"/api/app/dashboard?{RANGE}", headers=headers)
+    client.cookies.clear()  # only the token lets a phone in
     refused = await client.get(f"/api/app/dashboard?{RANGE}")
 
     # Assert

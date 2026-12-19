@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app.accounts.context import current_account
+from app.accounts.context import WRITES, current_account
 from app.accounts.databases import close_databases, get_databases
+from app.accounts.invites import first_start_link
 from app.accounts.models import Account
 from app.accounts.setup import open_all
 from app.config import settings
@@ -32,8 +33,13 @@ from app.services.scheduler import run_scheduler
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings.check()
     dbs = get_databases()
     await open_all(dbs)
+    if link := await first_start_link(dbs):
+        # Printed, not logged, so it shows whatever the log level is.
+        print("\nNobody can sign in to Pots yet. Open this link to set it up. "
+              f"It works once, for 24 hours:\n\n  {link}\n", flush=True)
 
     # Pull from Lunch Flow on a timer (no-op until LUNCHFLOW_API_KEY is set)
     stop = asyncio.Event()
@@ -58,15 +64,20 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
-_WRITES = {"POST", "PUT", "PATCH", "DELETE"}
+@app.middleware("http")
+async def only_from_pots(request: Request, call_next):
+    """Refuse a write that another website sends with someone's cookie."""
+    origin = request.headers.get("origin")
+    if (
+        request.method in WRITES
+        and request.url.path.startswith("/api/")
+        and origin is not None
+        and origin.lower() != settings.public_origin
+    ):
+        return JSONResponse(
+            {"detail": f"Open Pots at {settings.public_origin} to make changes"}, 403)
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -76,7 +87,7 @@ async def note_changes(request: Request, call_next):
     account_id = getattr(request.state, "account_id", None)
     if (
         account_id is not None
-        and request.method in _WRITES
+        and request.method in WRITES
         and request.url.path.startswith("/api/")
         and response.status_code < 400
     ):

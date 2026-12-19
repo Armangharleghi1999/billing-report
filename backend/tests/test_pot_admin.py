@@ -206,6 +206,7 @@ async def test_the_phone_can_save_a_rule_that_always_splits_a_merchant(
 
     # Act
     resp = await client.post("/api/app/rules", json=body, headers=headers)
+    client.cookies.clear()  # only the token lets a phone in
     refused = await client.post("/api/app/rules", json=body)
 
     # Assert

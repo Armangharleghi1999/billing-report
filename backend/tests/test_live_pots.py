@@ -529,6 +529,7 @@ async def test_schema_upgrade_adds_columns_to_old_table() -> None:
 
 @pytest.mark.asyncio
 async def test_phone_api_requires_token(client, seeded: AsyncSession) -> None:
+    client.cookies.clear()  # only the token lets a phone in
     assert (await client.get("/api/app/pots")).status_code == 401
     bad = await client.get("/api/app/pots", headers={"Authorization": "Bearer nope"})
     assert bad.status_code == 401

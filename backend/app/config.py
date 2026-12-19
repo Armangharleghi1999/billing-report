@@ -1,4 +1,5 @@
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -13,7 +14,12 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/spending.db"
 
-    AUTH_ENABLED: bool = False
+    # The address people open Pots at. Passkeys belong to it and work nowhere
+    # else, so set it before anyone signs up. Use https, except on localhost.
+    PUBLIC_URL: str = "http://localhost:8000"
+    # Development only: sign in without a passkey. Refused unless PUBLIC_URL
+    # is on this computer.
+    DEV_SIGN_IN: bool = False
 
     # --- Live pots (phone app) -------------------------------------------
     # Lunch Flow personal API (https://www.lunchflow.app/docs/api/personal-api-overview)
@@ -43,11 +49,33 @@ class Settings(BaseSettings):
     # example a declined payment) stops counting after this many days.
     TAP_MATCH_EXPIRY_DAYS: int = 7
 
-    # Phone endpoints require a device token (create one with
-    # `python -m app.cli create-device`).
-    DEVICE_AUTH_ENABLED: bool = True
-
     TIMEZONE: str = "Europe/London"
+
+    @property
+    def public_origin(self) -> str:
+        """PUBLIC_URL as a browser writes it in an Origin header."""
+        url = urlsplit(self.PUBLIC_URL.strip())
+        return f"{url.scheme}://{url.netloc}".lower()
+
+    @property
+    def public_host(self) -> str:
+        """The name passkeys are tied to."""
+        return urlsplit(self.public_origin).hostname or ""
+
+    @property
+    def is_https(self) -> bool:
+        return self.public_origin.startswith("https://")
+
+    def check(self) -> None:
+        """Stop the server from starting with settings that aren't safe."""
+        local = self.public_host == "localhost"
+        if not self.public_host or not (self.is_https or local):
+            raise RuntimeError(
+                "PUBLIC_URL must be a full https:// address, or http://localhost with a port. "
+                f"It is {self.PUBLIC_URL!r}."
+            )
+        if self.DEV_SIGN_IN and not local:
+            raise RuntimeError("DEV_SIGN_IN lets anyone in, so it only works on localhost.")
 
     @property
     def db_path(self) -> Path:

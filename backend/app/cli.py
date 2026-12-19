@@ -6,6 +6,10 @@ Commands about payments, pots and labels work on the first account, unless
 create-device NAME      Create a token for a phone (shown once)
 list-devices            Show phones
 revoke-device ID        Revoke a phone's token
+accounts                List the accounts and the people in them
+invite [NOTE]           Make a link that lets someone create an account
+passkey-link PERSON     Make a link for someone who lost their passkey
+
 lunchflow-check         Show linked accounts and recent transactions, to
                         confirm the connection and the +/- sign convention
 sync                    Pull from Lunch Flow now
@@ -43,7 +47,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.databases import close_databases, get_databases
-from app.accounts.models import Account, PhoneToken
+from app.accounts.invites import find_person, make_invite, owner_of
+from app.accounts.models import Account, Person, PhoneToken
 from app.accounts.phones import create_phone
 from app.accounts.setup import open_all
 from app.services.clock import local_today
@@ -117,6 +122,39 @@ async def cmd_revoke_device(phone_id: int) -> None:
         phone.revoked = True
         await sign_in.commit()
     print(f"Revoked phone {phone_id}")
+
+
+async def cmd_accounts() -> None:
+    async with get_databases().sign_in() as sign_in:
+        people = list((await sign_in.execute(select(Person))).scalars())
+    for a in await get_databases().accounts():
+        names = [p.name + (" (owner)" if p.is_owner else "") for p in people
+                 if p.account_id == a.id]
+        print(f"{a.id}\t{a.name}\t{a.database_file}\t{', '.join(names) or 'nobody yet'}")
+
+
+async def cmd_invite(note: str) -> None:
+    async with get_databases().sign_in() as sign_in:
+        sender = await owner_of(sign_in)
+        if sender is None:
+            sys.exit("Set yourself up first: the link is in the server's log.")
+        _, url = await make_invite(sign_in, "account", invited_by=sender.name, note=note or None)
+        await sign_in.commit()
+    print(f"Send them this link. It works once, for 7 days:\n\n  {url}\n")
+
+
+async def cmd_passkey_link(wanted: str) -> None:
+    async with get_databases().sign_in() as sign_in:
+        found = await find_person(sign_in, wanted)
+        if len(found) != 1:
+            sys.exit(f"{'Nobody' if not found else 'More than one person'} is called {wanted!r}."
+                     + "".join(f"\n  {p.id}  {p.name}, in {a.name}" for p, a in found))
+        [(person, _)] = found
+        sender = await owner_of(sign_in)
+        _, url = await make_invite(sign_in, "passkey", person_id=person.id,
+                                   invited_by=sender.name if sender else None)
+        await sign_in.commit()
+    print(f"This link adds a passkey for {person.name}. It works once, for 7 days:\n\n  {url}\n")
 
 
 async def cmd_lunchflow_check() -> None:
@@ -303,6 +341,12 @@ def main(argv: list[str]) -> None:
             await cmd_list_devices()
         elif cmd == "revoke-device" and args:
             await cmd_revoke_device(int(args[0]))
+        elif cmd == "accounts":
+            await cmd_accounts()
+        elif cmd == "invite":
+            await cmd_invite(" ".join(args))
+        elif cmd == "passkey-link" and args:
+            await cmd_passkey_link(" ".join(args))
         elif cmd == "lunchflow-check":
             await cmd_lunchflow_check()
         elif cmd == "sync":

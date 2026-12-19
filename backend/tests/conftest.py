@@ -3,6 +3,7 @@ import os
 # Never the owner's settings: backend/.env may hold a real bank key.
 os.environ.update({
     "APP_ENV": "test", "LUNCHFLOW_API_KEY": "", "SYNC_ENABLED": "false",
+    "PUBLIC_URL": "http://test", "DEV_SIGN_IN": "false", "SECRET_KEY": "only-for-tests",
     "DATABASE_URL": "sqlite+aiosqlite:///./no-such-folder/never-used.db",
 })
 
@@ -14,8 +15,10 @@ from pathlib import Path
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.accounts import rate_limit
 from app.accounts.databases import Databases, get_databases
-from app.accounts.models import Account
+from app.accounts.models import Account, Person
+from app.accounts.sessions import cookie_name, start_sign_in
 from app.database import get_session
 from app.main import app
 from app.models import Base
@@ -47,8 +50,23 @@ async def dbs(tmp_path: Path) -> AsyncGenerator[Databases, None]:
     async with databases.sign_in() as session:
         session.add(Account(id="test", name="Test pots", database_file="spending.db"))
         await session.commit()
+    rate_limit.forget()
     yield databases
     await databases.close()
+
+
+async def sign_in_as(dbs: Databases, client: AsyncClient, account_id: str,
+                     name: str = "Alex", is_owner: bool = False) -> Person:
+    """Make a person in the account and sign this client in as them."""
+    async with dbs.sign_in() as session:
+        person = Person(account_id=account_id, name=name, is_owner=is_owner)
+        session.add(person)
+        await session.flush()
+        secret = await start_sign_in(session, person)
+        await session.commit()
+    client.cookies.set(cookie_name(), secret)
+    client.headers["Origin"] = "http://test"
+    return person
 
 
 @pytest_asyncio.fixture
@@ -62,5 +80,6 @@ async def client(db_session: AsyncSession, dbs: Databases) -> AsyncGenerator[Asy
     app.dependency_overrides[get_databases] = lambda: dbs
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
+        await sign_in_as(dbs, c, "test")
         yield c
     app.dependency_overrides.clear()
